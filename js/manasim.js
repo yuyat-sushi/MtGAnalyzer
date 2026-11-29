@@ -32,6 +32,8 @@
   // 「ライブラリーから土地を探す」文を読む（相手が探すもの、土地以外を探すものは除く）
   function searchSpec(card) {
     const text = frontOracle(card);
+    // Scapeshift（土地を好きな数だけ生け贄にして同じ数を探す）は土地を増やさないので、土地サーチとしては扱わない
+    if (/sacrifice any number of lands/i.test(text)) return null;
     for (const line of text.split('\n')) {
       const m = line.match(/search your library for (.+?)(?:,? (?:and )?put |,? reveal|, then|\.|$)/i);
       if (!m) continue;
@@ -55,7 +57,9 @@
         }
         ability = { cost: genericCost(cost), tap: /\{T\}/.test(cost) };
       }
+      const nm = phrase.match(/up to (two|three|four)\b/i);
       return {
+        n: nm ? num(nm[1].toLowerCase()) : 1, // 一度に探す枚数（Primeval Titan は2枚）
         basic: /\bbasic\b/i.test(phrase),
         types: types.length ? types : null,
         dest: toBf ? 'battlefield' : 'hand',
@@ -166,9 +170,20 @@
     }
     p.colors = (card.producedMana || []).filter(x => /^[WUBRGC]$/.test(x));
     // 信心の能力の色（好きな色）は、信心があるときだけ出る。ふだんの色は、ほかのマナ能力に書かれている色だけ
+    // 出たときに好きな色を1つ出す土地（Crumbling Vestige）は、タップで出る色だけを普段の色にする（出たときのマナは別に数える）
+    if (/When [^.]*? enters[^.]*?, add one mana of any color/i.test(text)) {
+      const tc = [...new Set((text.match(/\{T\}: Add ((?:\{[WUBRGC]\})+)/g) || []).flatMap(x => x.match(/[WUBRGC](?=\})/g)))];
+      if (tc.length) p.colors = tc;
+    }
     if (p.devotion) p.colors = [...new Set((text.match(/\{T\}: Add ((?:\{[WUBRGC]\})+)/g) || []).flatMap(x => x.match(/[WUBRGC](?=\})/g)))];
     if (!p.colors.length) p.colors = ['C'];
     p.bounce = /return a land you control to its owner's hand/i.test(text);
+    p.haste = /target creature gains haste/i.test(text); // Hanweir Battlements など
+    p.etbMana = /When [^.]*? enters[^.]*?, add (?:one mana|\{[WUBRGC]\})/i.test(text) ? 1 : 0; // Crumbling Vestige
+    // Urza's Saga: 3章（出た2ターン後）でマナ・コストが{0}か{1}のアーティファクトを戦場に出し、生け贄になる
+    p.saga = /\bSaga\b/.test(typeStr) && /search your library for an artifact card with mana cost \{0\} or \{1\}/i.test(text);
+    // Urza's Saga の2章: 「{2}, {T}: 0/0 の構築物トークン（アーティファクト1つにつき+1/+1）」
+    p.construct = p.saga && /\{2\}, \{T\}: Create a 0\/0 colorless Construct/i.test(text);
     const sp = searchSpec(card);
     if (sp && sp.dest === 'battlefield') p.fetch = sp;
     return p;
@@ -213,7 +228,7 @@
     for (const l of bf) if (!l.sick) total += landMana(l.p, bf, l);
     return total;
   }
-  function entersTapped(p, bf) {
+  function entersTappedBase(p, bf) {
     if (p.tapped === 'yes') return true;
     if (p.tapped === 'no') return false;
     if (p.tapped.fewer != null) return bf.length > p.tapped.fewer;
@@ -531,6 +546,26 @@
       info.alts = land ? [] : altCostsOf(c);
       info.selfRed = land ? [] : selfReduceOf(c);
       info.cyc = land ? null : cyclingOf(c);
+      // 目標のクリーチャー: 出たときに土地を2枚以上戦場に出すクリーチャー（Primeval Titan）
+      info.goal = !land && info.creature && !!info.search && info.search.dest === 'battlefield' && (info.search.n || 1) >= 2;
+      info.attackSearch = info.goal && /enters or attacks/i.test(frontOracle(c));
+      // Summoner's Pact 型: 0マナでクリーチャーを探し、次のアップキープに支払う
+      const pm2 = frontOracle(c).match(/At the beginning of your next upkeep, pay ((?:\{[^}]+\})+)\. If you don't, you lose the game/i);
+      const pw = frontOracle(c).match(/search your library for an? ((?:white|blue|black|red|green)?)\s*creature card/i);
+      info.pact = !land && pm2 && pw ? { debt: costOf({ manaCost: pm2[1], cmc: symCount(pm2[1]) }),
+        find: x => x.creature && (!pw[1] || (x.card.colors || []).includes(COLOR_WORDS[pw[1].toLowerCase()])) } : null;
+      // Green Sun's Zenith 型: X 以下の緑のクリーチャーを戦場に出す
+      info.scapeshift = !land && /sacrifice any number of lands/i.test(frontOracle(c)); // 一人回しでは唱えない（未対応）
+      info.gsz = !land && /search your library for a green creature card with mana value X or less[^.]*onto the battlefield/i.test(frontOracle(c));
+      // 上 N 枚からパーマネントを1枚手札に（Malevolent Rumble）
+      const dp = !land && frontOracle(c).match(/look at the top (\w+) cards of your library\. You may reveal a permanent card from among them and put it into your hand/i);
+      info.digPerm = dp ? num(dp[1].toLowerCase()) : 0;
+      if (info.digPerm) info.dig = null;
+      // 変成（Tolaria West）: 手札から捨てて、同じMVのカードを探す
+      const tm = frontOracle(c).match(/Transmute ((?:\{[^}]+\})+)/i);
+      info.transmute = tm ? { cost: costOf({ manaCost: tm[1], cmc: symCount(tm[1]) }), mv: Math.round(c.cmc || 0) } : null;
+      // このターンだけ追加の土地プレイ（Explore など）
+      info.extraNow = !land && /you may play an additional land this turn/i.test(frontOracle(c)) ? 1 : 0;
       info.susp = land ? null : suspendOf(c);
       info.cascade = land ? 0 : cascadeOf(c);
       info.discover = land ? 0 : discoverOf(c);
@@ -573,6 +608,16 @@
     const types = ['Creature', 'Artifact', 'Enchantment', 'Planeswalker', 'Battle'].filter(t => new RegExp(`\\b${t}\\b`).test(front)).map(t => t.toLowerCase());
     const out = { types, power: ptOf(c.power), toughness: ptOf(c.toughness), etbTokens: [], turnTokens: [], landFx: null, reduce: [] };
     const text = frontOracle(c).toLowerCase();
+    // 精力の護符: タップ状態で出たパーマネントをアンタップする
+    out.amulet = /whenever a permanent you control enters tapped, untap it/.test(text);
+    // 土地がアンタップ状態で出る（Spelunking）
+    out.landsUntapped = /lands you control enter(?: the battlefield)? untapped/.test(text);
+    // 毎ターンの追加の土地プレイ（Azusa: 2、Dryad of the Ilysian Grove: 1）
+    const xd = text.match(/you may play (an|one|two|three) additional lands? on each of your turns/);
+    out.extraDrops = xd ? num(xd[1]) : 0;
+    // 出たときに手札の土地を戦場に出す（Arboreal Grazer、Spelunking）
+    out.putLand = /put a land card from your hand onto the battlefield/.test(text);
+    out.putLandTapped = /put a land card from your hand onto the battlefield tapped/.test(text);
     // 土地への常在効果（自分の土地にもかかる）
     if (/nonbasic lands are mountains/.test(text)) out.landFx = 'moon';
     else if (/nonbasic lands don't untap/.test(text)) out.landFx = 'b2b';
@@ -610,18 +655,30 @@
   }
 
   // ---------- 1ゲーム ----------
-  function playGame(deck, onPlay, turns, rng) {
+  function playGame(deck, onPlay, turns, rng, doTrace) {
     const lib = shuffle(deck.cards.slice(), rng);
     const hand = lib.splice(0, 7);
     const bf = [];    // 土地 {p, sick, card, used, condOn}
     const rocks = []; // マナを出すパーマネント {amt, colors, sick, used}
     const perms = []; // 起動型のサーチを持つパーマネント（Expedition Map など）
     const tron = deck.tronTypes;
-    const g = { mana: [], idle: [], unused: [], held: [], inHand: [], cast: {}, seen: {}, board: [], combo: [], names: [], lands: [], groups: [], acts: [], colorMana: [], curve: {}, alt: {}, cycled: {}, via: {} };
+    const g = { mana: [], idle: [], unused: [], held: [], inHand: [], cast: {}, seen: {}, board: [], combo: [], names: [], lands: [], groups: [], acts: [], colorMana: [], curve: {}, alt: {}, cycled: {}, via: {}, haste: {}, lost: 0 };
+    if (doTrace) { g.trace = []; g.castNames = []; }
     const dev = { W: 0, U: 0, B: 0, R: 0, G: 0 }; // 信心（戦場のパーマネントの色マナ・シンボルの数）
     // そのターンの行動の回数（相手の行動干渉が効くもの）。fetch はフェッチランドの生け贄起動、search は呪文・能力でのサーチ
     let ev = { fetch: 0, search: 0, draw: 0, life: 0, extra: 0 };
     const dashBack = []; // 疾駆で唱えて、ターンの終わりに手札に戻るカード
+    // 精力の護符の枚数と、土地がアンタップで出る効果（Spelunking）。タップ状態で出る土地はアンタップで出る扱い
+    const untapFx = { amulet: 0, lands: false };
+    const entersTapped = (p, b) => entersTappedBase(p, b) && !(untapFx.amulet > 0 || untapFx.lands);
+    // 護符が2枚以上あると、タップ状態で出たバウンスランドは誘発ごとに「タップして2マナ → アンタップ」を繰り返せる
+    const amuletBonus = p => {
+      if (!p.bounce || untapFx.lands || untapFx.amulet < 2 || !entersTappedBase(p, bf)) return;
+      const extra = landMana(p, bf, null) * (untapFx.amulet - 1);
+      floated = { amt: (floated ? floated.amt - floated.used : 0) + extra, used: 0 };
+    };
+    let landsLeft = 1, extraDrops = 0; // このターンに置ける土地の残り、毎ターンの追加の土地プレイ
+    const pactDebt = []; // Summoner's Pact の次のアップキープの支払い
     const plusUsers = []; // 戦場にいて、毎ターンプラスの忠誠度能力で行動するPW
     // rm: 自分で除去できるカード → { r: 唱えたターン, by: ターン → その札がした行動 }
     const rm = {};
@@ -705,6 +762,19 @@
     const addPerm = c => {
       const pm = c.perm;
       if (!pm) return;
+      if (pm.amulet) untapFx.amulet++;
+      if (pm.landsUntapped) untapFx.lands = true;
+      if (pm.extraDrops) { extraDrops += pm.extraDrops; landsLeft += pm.extraDrops; landDrop = landsLeft > 0; }
+      if (pm.putLand) {
+        // 手札の土地を1枚戦場に出す（土地プレイは使わない）。置く土地の選び方は土地プレイと同じ
+        const ls = hand.filter(x => x.land);
+        if (ls.length) {
+          let best = ls[0], bs = -Infinity;
+          ls.forEach(x => { const sc = scoreLand(x); if (sc > bs) { bs = sc; best = x; } });
+          hand.splice(hand.indexOf(best), 1);
+          putLand(best, pm.putLandTapped);
+        }
+      }
       // 信心: 戦場に出したパーマネントのマナ・コストの色マナ・シンボル
       if (pm.types.length) Object.entries(pipsOf(c.card)).forEach(([k, v]) => { dev[k] += v; });
       if (pm.landFx && !fx[pm.landFx]) { fx[pm.landFx] = true; applyFx(); }
@@ -799,12 +869,14 @@
     };
     const matches = (spec, c) => c.land && (!spec.basic || /\bBasic\b/.test(c.p.typeStr)) && (!spec.types || spec.types.some(t => c.p.typeStr.includes(t)));
     // サーチ先を選ぶ（足りないTronパーツ → このターン・次のターンのマナが一番増える土地）
-    const pickTarget = (spec, dest) => {
+    // prefer: 'haste' なら速攻を与える土地（Hanweir Battlements）を最優先（戦場になければ）
+    const pickTarget = (spec, dest, prefer) => {
       let best = -1, bv = -Infinity;
       const miss = tron.length ? missingTron() : [];
       lib.forEach((c, i) => {
         if (!matches(spec, c)) return;
         let v = miss.some(t => c.p.every || c.p.typeStr.includes(t)) ? 100 : 0;
+        if (prefer === 'haste' && c.p.haste && !bf.some(l => l.p.haste)) v += 200;
         const test = bf.concat([{ p: c.p, sick: dest === 'battlefield' && (spec.tapped || entersTapped(c.p, bf)) }]);
         v += manaOf(test) + manaOf(test.map(l => ({ p: l.p })));
         if (v > bv) { bv = v; best = i; }
@@ -812,17 +884,19 @@
       return best;
     };
     const takeFromLib = i => { const c = lib.splice(i, 1)[0]; shuffle(lib, rng); return c; };
-    const newSlot = (c, sick) => ({ p: fxProfile(c.p), orig: c.p, sick, card: c, used: 0, dev, condOn: !!(c.p.cond && rng() < deck.ratio(c.p.cond.kw)) });
+    const newSlot = (c, sick) => ({ p: fxProfile(c.p), orig: c.p, sick, card: c, used: 0, dev, entered: turn, condOn: !!(c.p.cond && rng() < deck.ratio(c.p.cond.kw)) });
 
     // ---- 土地 ----
-    const putLand = c => {
-      const tapped = entersTapped(c.p, bf);
+    const putLand = (c, forceTapped) => {
+      const tapped = (forceTapped || entersTappedBase(c.p, bf)) && !(untapFx.amulet > 0 || untapFx.lands);
       if (c.p.fetch) {
         const i = pickTarget(c.p.fetch, 'battlefield');
         if (i >= 0) { const t = takeFromLib(i); ev.fetch++; gy.n++; bf.push(newSlot(t, c.p.fetch.tapped || entersTapped(t.p, bf) || tapped)); return; }
       }
       const slot = newSlot(c, tapped);
       bf.push(slot);
+      amuletBonus(c.p);
+      if (c.p.etbMana) floated = { amt: (floated ? floated.amt - floated.used : 0) + c.p.etbMana, used: 0 };
       if (c.p.bounce) {
         // 一番マナの少ない土地（なければ自分）を手札に戻す。戻す前にマナを出しておく
         let ri = -1, rv = Infinity;
@@ -871,7 +945,8 @@
       ls.forEach(c => { const s = scoreLand(c); if (s > bs) { bs = s; best = c; } });
       hand.splice(hand.indexOf(best), 1);
       putLand(best);
-      landDrop = false;
+      landsLeft--;
+      landDrop = landsLeft > 0;
       return true;
     };
 
@@ -883,23 +958,30 @@
       if (spec.dest === 'battlefield') return lib.some(c => matches(spec, c));
       return landsInHand() === 0 && landDrop && lib.some(c => matches(spec, c));
     };
-    const doSearch = spec => {
-      const i = pickTarget(spec, spec.dest);
+    const doSearch = (spec, prefer) => {
+      for (let k = 0; k < (spec.n || 1); k++) doSearch1(spec, prefer, k === 0);
+    };
+    const doSearch1 = (spec, prefer, first) => {
+      const i = pickTarget(spec, spec.dest, prefer);
       if (i < 0) return;
       const c = takeFromLib(i);
-      ev.search++;
+      if (first) ev.search++;
       if (spec.dest === 'battlefield') {
         if (spec.sacLand) {
           let si = -1, sv = Infinity;
           bf.forEach((l, k) => { const v = landMana(l.p, bf, l) + (tron.some(t => l.p.typeStr.includes(t)) ? 5 : 0); if (v < sv) { sv = v; si = k; } });
           if (si >= 0) bf.splice(si, 1);
         }
-        bf.push(newSlot(c, spec.tapped || entersTapped(c.p, bf)));
-        if (spec.alsoHand) { const j = pickTarget(spec, 'hand'); if (j >= 0) hand.push(takeFromLib(j)); }
+        bf.push(newSlot(c, (spec.tapped || entersTappedBase(c.p, bf)) && !(untapFx.amulet > 0 || untapFx.lands)));
+        amuletBonus(c.p);
+        if (c.p.etbMana) floated = { amt: (floated ? floated.amt - floated.used : 0) + c.p.etbMana, used: 0 };
+        if (spec.alsoHand && first) { const j = pickTarget(spec, 'hand'); if (j >= 0) hand.push(takeFromLib(j)); }
       } else hand.push(c);
     };
     const record = c => {
       castThisTurn++;
+      if (g.trace) g.castNames.push(c.name);
+      if (c.extraNow) { landsLeft += c.extraNow; landDrop = true; }
       if (c.selfRm && (!c.selfRm.needColor || twoOf(c.selfRm.needColor))) rmOn.add(c.name);
       if (c.acts) {
         addActs(c.acts, c);
@@ -1023,21 +1105,189 @@
       else { draw(1); ev.draw++; }
       return true;
     };
+    // 目標のクリーチャー（Primeval Titan）が出たとき: 土地を2枚（速攻を与える土地を優先）。速攻を与える土地が使えて{R}{R}を払えれば、
+    // 出たターンに攻撃して、攻撃時にもう一度土地を探す
+    const goalEnters = c => {
+      doSearch(c.search, 'haste');
+      if (!c.attackSearch) return;
+      const h = bf.find(l => l.p.haste && !l.sick && l.used < Math.max(1, landMana(l.p, bf, l)));
+      if (!h) return;
+      const before = h.used;
+      h.used = landMana(h.p, bf, h) || 1; // 起動にタップする（マナには使えない）
+      if (pay({ generic: 0, pips: { R: 2 } })) { if (!(c.name in g.haste)) g.haste[c.name] = turn; doSearch(c.search, 'haste'); }
+      else h.used = before;
+    };
+    // Scapeshift の計画: 戦場の土地を全部生け贄にして同じ数を探す。返り値 { picks: ライブラリーの位置, mana, viaTW } か null
+    const landYield = p => (landMana(p, bf, null) || 1) * (p.bounce && !untapFx.lands ? Math.max(1, untapFx.amulet) : 1) + (p.etbMana || 0);
+    const scapeshiftPlan = ss => {
+      const n = bf.length;
+      if (n < 3) return null;
+      const goalInHand = hand.find(c => c.goal);
+      const tw = lib.findIndex(c => c.land && c.transmute);
+      const viaTW = !goalInHand && !hand.some(c => c.pact) && tw >= 0 && lib.some(c => c.pact) && lib.some(c => c.goal);
+      if (!goalInHand && !viaTW && !hand.some(c => c.pact)) return null;
+      // 優先順位: Tolaria West（変成ルート）→ Hanweir Battlements → バウンスランド → 出たときにマナが出る土地 → マナの多い土地
+      const order = lib.map((c, i) => ({ c, i })).filter(x => x.c.land).sort((a, b) => {
+        const sc = x => (viaTW && x.i === tw ? 1000 : 0) + (x.c.p.haste ? 500 : 0) + (x.c.p.bounce ? 100 : 0) + (x.c.p.etbMana ? 50 : 0) + landYield(x.c.p);
+        return sc(b) - sc(a);
+      });
+      const picks = order.slice(0, n);
+      const bounces = picks.filter(x => x.c.p.bounce).length;
+      if (viaTW && !bounces) return null; // Tolaria West を手札に戻せない
+      // 入れ替えで出るマナ（今のマナの残りは生け贄で失う。浮いているマナは残る）
+      const fl = floated ? floated.amt - floated.used : 0;
+      // 速攻を与える土地（Hanweir Battlements）はタイタンの攻撃に使うので、マナには数えない
+      const after = fl + pool.n - pool.used + picks.reduce((s2, x) => s2 + (x.c.p.haste ? 0 : landYield(x.c.p)), 0);
+      const titan = goalInHand || lib.find(c => c.goal);
+      const need = Math.round(titan.cmc) + (viaTW ? lib[tw].transmute.cost.generic + Object.values(lib[tw].transmute.cost.pips).reduce((a, b) => a + b, 0) : 0);
+      return after >= need ? { picks, viaTW } : null;
+    };
+    const doScapeshift = (ss, plan2) => {
+      castFromHand(ss); // Scapeshift のコストは今の土地から払う
+      const old = bf.splice(0, bf.length);
+      gy.n += old.length;
+      const cards = plan2.picks.map(x => x.c);
+      cards.forEach(c => { lib.splice(lib.indexOf(c), 1); });
+      shuffle(lib, rng);
+      // すべてアンタップで出て、すぐにタップしてマナを出す（バウンスランドは護符の数だけ）。マナは浮かせておく
+      // 速攻を与える土地はアンタップのまま残す（タイタンに速攻を付けるため）
+      const mana = cards.reduce((s2, c) => s2 + (c.p.haste ? 0 : landYield(c.p)), 0);
+      floated = { amt: (floated ? floated.amt - floated.used : 0) + mana, used: 0 };
+      const slots = cards.map(c => { const sl = newSlot(c, false); sl.used = c.p.haste ? 0 : (landMana(c.p, bf, sl) || 1); return sl; });
+      bf.push(...slots);
+      ev.search++;
+      // バウンスランドの誘発: Tolaria West（変成ルート）を最優先で手札に戻す。ほかは速攻の土地以外でマナの少ない土地
+      cards.filter(c => c.p.bounce).forEach(() => {
+        let ri = plan2.viaTW ? bf.findIndex(l => l.card && l.card.transmute && !hand.includes(l.card)) : -1;
+        if (ri < 0) { let rv = Infinity; bf.forEach((l, i) => { if (l.p.haste || l.p.bounce) return; const v = landMana(l.p, bf, l); if (v < rv) { rv = v; ri = i; } }); }
+        if (ri < 0) return;
+        hand.push(bf.splice(ri, 1)[0].card);
+      });
+      // 変成ルート: 手札に戻した Tolaria West で Summoner's Pact を探す（このあと Pact → タイタンは通常の手順で唱える）
+      if (plan2.viaTW) {
+        const twc = hand.find(c => c.land && c.transmute);
+        const pi = lib.findIndex(c => c.pact);
+        if (twc && pi >= 0 && pay(twc.transmute.cost)) { hand.splice(hand.indexOf(twc), 1); gy.n++; hand.push(takeFromLib(pi)); }
+      }
+    };
+    // 目標のクリーチャーをこのターンに唱えるために、マナを取っておくべきか
+    const reserve0 = () => {
+      const gc = hand.find(c => c.goal) || (hand.some(c => c.pact) ? lib.find(c => c.goal) : null);
+      if (!gc || canPay(effCost(gc))) return false;
+      const need = Math.round(gc.cmc);
+      const best = Math.max(0, ...hand.filter(c => c.land).map(c => landMana(c.p, bf, null) * (c.p.bounce && untapFx.amulet > 1 ? untapFx.amulet : 1)));
+      return avail() < need && avail() + (landDrop ? best : 0) >= need;
+    };
     // 1回分の行動。何かしたら true
     const step = (lateCantrips) => {
       // 1. 戦場にあるサーチの起動（Expedition Map など）
       const pi = perms.findIndex(x => x.ready && useful(x.spec) && canPay(GENERIC(x.spec.ability.cost)));
       if (pi >= 0) { const x = perms.splice(pi, 1)[0]; pay(GENERIC(x.spec.ability.cost)); castThisTurn++; doSearch(x.spec); return true; }
       // 2. 手札の土地サーチ
-      const sc = hand.find(c => c.search && useful(c.search) && canPay(effCost(c)));
+      // 目標のクリーチャー（タイタン）を唱えられるなら、ほかの土地サーチ（Sowing Mycospawn など）より先に唱える
+      const scs = hand.filter(c => c.search && useful(c.search) && canPay(effCost(c)));
+      const sc = scs.find(c => c.goal) || scs[0];
       if (sc) {
         castFromHand(sc);
         if (sc.search.ability) {
           const x = { spec: sc.search, ready: !(sc.search.ability.tap && sc.creature) };
           if (x.ready && pay(GENERIC(sc.search.ability.cost))) doSearch(sc.search);
           else perms.push(x);
-        } else doSearch(sc.search);
+        } else if (sc.goal) goalEnters(sc); else doSearch(sc.search);
         return true;
+      }
+      // 目標のクリーチャーを確定できる手段が手札にあるか（目標そのもの・Summoner's Pact・Green Sun's Zenith・Tolaria West）
+      const goalSecured = () => hand.some(c => c.goal || c.pact || c.gsz || c.transmute != null);
+      // 1c. Green Sun's Zenith: 目標（タイタン）を出せるだけのマナがあれば X=MV で戦場に出す。手札に目標を唱える手段がないとき
+      const gz = hand.find(c => c.gsz);
+      if (gz) {
+        const ti = lib.findIndex(c => c.goal && c.creature && (c.card.colors || []).includes('G'));
+        if (ti >= 0 && !hand.some(c => c.goal && canPay(effCost(c)))) {
+          const x = Math.round(lib[ti].cmc);
+          const cost = { generic: x, pips: { G: 1 } };
+          if (canPay(cost)) {
+            pay(cost); hand.splice(hand.indexOf(gz), 1); record(gz); lib.push(gz); shuffle(lib, rng);
+            const t = takeFromLib(lib.findIndex(c => c.goal && c.creature)); if (!(t.name in g.cast)) g.via[t.name] = 'gsz';
+            record(t); addPerm(t); goalEnters(t);
+            return true;
+          }
+        }
+        // 目標に届かないときは、土地を増やすクリーチャー（追加の土地プレイ: 手札に土地があるとき）か、土地でもあるクリーチャー（Dryad Arbor）を出す。
+        // ただし、このGSZのほかにも目標を確定できる手段（タイタン・Pact・別のGSZ・Tolaria West）が手札にあって被っているときだけ
+        const dup = hand.some(c => c !== gz && (c.goal || c.pact || c.gsz || c.transmute != null));
+        if (dup && !reserve0()) {
+          const cands = lib.map((c, i) => ({ c, i })).filter(({ c }) => c.creature && (c.card.colors || []).includes('G') &&
+            ((c.perm && (c.perm.extraDrops || c.perm.putLand) && landsInHand() >= 1 && !(c.perm.extraDrops && extraDrops)) || (c.land && /\bCreature\b/.test(frontType(c.card)) && landDrop === false)));
+          cands.sort((a, b) => a.c.cmc - b.c.cmc);
+          const pick = cands.find(({ c }) => canPay({ generic: Math.round(c.cmc), pips: { G: 1 } }));
+          if (pick) {
+            pay({ generic: Math.round(pick.c.cmc), pips: { G: 1 } }); hand.splice(hand.indexOf(gz), 1); record(gz);
+            const t = lib.splice(pick.i, 1)[0]; lib.push(gz); shuffle(lib, rng);
+            if (t.land) bf.push(newSlot(t, true)); else { record(t); addPerm(t); }
+            return true;
+          }
+        }
+      }
+      // 目標のクリーチャー（またはPactで探せる目標）を、このターンの残りの土地プレイで唱えられそうなら、ほかの呪文にマナを使わずに取っておく
+      const reserve = reserve0();
+      // 1c2. Scapeshift: 精力の護符か Spelunking があり、入れ替えたあとのマナでこのターンにタイタンを唱えられるときだけ
+      //      （手札のタイタン、または Tolaria West をバウンスランドで手札に戻して変成 → Summoner's Pact → タイタン）
+      const ss = hand.find(c => c.scapeshift && canPay(effCost(c)));
+      if (ss && (untapFx.amulet > 0 || untapFx.lands)) {
+        const plan2 = scapeshiftPlan(ss);
+        if (plan2) { doScapeshift(ss, plan2); return true; }
+      }
+      // 1d. Malevolent Rumble 型（上 N 枚からパーマネントを手札に）: 目標を確定できる手段が手札になければ目標を最優先、
+      //     あれば精力の護符（未設置）→ 土地を増やすカード → 土地（手札になければ）→ 目標の順
+      const rb = !reserve && hand.find(c => c.digPerm && canPay(effCost(c)));
+      if (rb) {
+        castFromHand(rb);
+        const top = lib.splice(0, Math.min(rb.digPerm, lib.length));
+        const sc2 = x => {
+          if (!(x.land || x.perm)) return -1;
+          if (x.goal) return goalSecured() ? 5 : 100;
+          if (x.perm && x.perm.amulet) return untapFx.amulet ? 3 : 50;
+          if (x.perm && (x.perm.extraDrops || x.perm.putLand)) return 30;
+          if (x.land) return landsInHand() ? 4 : 40;
+          return x.cmc;
+        };
+        let bi = -1, bv = -1;
+        top.forEach((x, i) => { const v = sc2(x); if (v > bv) { bv = v; bi = i; } });
+        if (bi >= 0 && bv >= 0) hand.push(top.splice(bi, 1)[0]);
+        lib.push(...top);
+        return true;
+      }
+      // 1e. Tolaria West の変成: 目標を確定できるほかの手段がなく、置ける土地がほかにあるとき、捨てて Summoner's Pact（MV0）を探す
+      const tw = hand.find(c => c.transmute != null);
+      if (tw && !hand.some(c => c.goal || c.pact || c.gsz) && (landsInHand() > 1 || !landDrop) && canPay(tw.transmute.cost)) {
+        const pi = lib.findIndex(c => c.pact && Math.round(c.cmc) === tw.transmute.mv);
+        if (pi >= 0) { pay(tw.transmute.cost); hand.splice(hand.indexOf(tw), 1); gy.n++; hand.push(takeFromLib(pi)); return true; }
+      }
+      // 1a. 土地を増やすカード: 精力の護符は最優先。追加の土地プレイ・手札の土地を出すカードは、手札に置ける土地があるとき
+      const landsHand = landsInHand();
+      const rampers = hand.filter(c => !c.land && canPay(effCost(c)) && c.perm && (
+        c.perm.amulet || c.perm.landsUntapped ||
+        ((c.perm.extraDrops || c.perm.putLand) && landsHand >= 1) ||
+        (c.extraNow && landsHand >= 1 && !landDrop)));
+      if (rampers.length) {
+        rampers.sort((a, b) => (b.perm.amulet ? 1 : 0) - (a.perm.amulet ? 1 : 0) || a.cmc - b.cmc);
+        const c = rampers[0];
+        if (c.dig) { castFromHand(c); draw(c.dig.draw || 0); } else castFromHand(c);
+        return true;
+      }
+      // 1b. Summoner's Pact: 目標のクリーチャーをこのターンに唱えられるときだけ使う（次のターンの支払いは、出したクリーチャーで払える前提）
+      const pc = hand.find(c => c.pact);
+      if (pc) {
+        const goalInHand = hand.some(c => c.goal && canPay(effCost(c)));
+        const gi = lib.findIndex(c => c.goal && pc.pact.find(c));
+        if (!goalInHand && gi >= 0 && canPay(effCost(lib[gi]))) {
+          hand.splice(hand.indexOf(pc), 1);
+          record(pc);
+          gy.n++; gy.is++;
+          hand.push(takeFromLib(gi));
+          pactDebt.push(pc.pact.debt);
+          return true;
+        }
       }
       // 2b. 土地が手札になく、まだ土地を置けるならランドサイクリング（損のない場面）
       if (landDrop && !landsInHand()) {
@@ -1056,12 +1306,12 @@
         if (d.dig) dig(d.dig, d.digLand);
         return true;
       };
-      if (!landsInHand() && landDrop && digs.length) return castDig(digs[0]);
+      if (!reserve && !landsInHand() && landDrop && digs.length) return castDig(digs[0]);
       // 5. 主力 → それ以外（妨害は構えるので唱えない）。重いものから唱えてマナを使い切る
       // 普通に払えなければ代替コスト（想起・疾駆・威迫・「rather than pay」など）を使う
       // 待機は、普通にも代替コストでも唱えられないときに、待機コストを払えれば待機する（唱えられるターンに唱える）
-      const spells = hand.filter(c => !c.land && !c.disrupt && !c.rock && !c.search && !c.dig && !(c.fast && c.fast.hand) && (canHard(c) || altOpt(c) || (c.susp && canPay(c.susp.cost))));
-      if (spells.length) {
+      const spells = hand.filter(c => !c.land && !c.disrupt && !c.rock && !c.search && !c.dig && !c.pact && !c.gsz && !c.digPerm && !c.scapeshift && !(c.fast && c.fast.hand) && (canHard(c) || altOpt(c) || (c.susp && canPay(c.susp.cost))));
+      if (spells.length && !reserve) {
         spells.sort((a, b) => (b.key - a.key) || (b.cmc - a.cmc));
         const c = spells[0];
         const before = avail();
@@ -1072,6 +1322,22 @@
       }
       // 6. 余ったマナで占術・キャントリップ
       if (lateCantrips && digs.length) return castDig(digs[0]);
+      // 6b. Urza's Saga の2章（出た次のターン）: 呪文を優先し、余った土地・マナ・アーティファクトのマナ（即席マナは使わない）で構築物を出す
+      if (lateCantrips) {
+        const sg = bf.find(l => l.p.construct && turn - l.entered === 1 && !l.sick && l.used === 0);
+        if (sg) {
+          const srcs = sources().filter(x => !x.fast && x.ref !== sg);
+          if (srcs.reduce((a, x) => a + x.amt, 0) >= 2) {
+            let need = 2;
+            for (const x of srcs) { const k = Math.min(x.amt, need); x.ref.used += k; need -= k; if (!need) break; }
+            sg.used = landMana(sg.p, bf, sg) || 1; // 起動にタップする
+            const arts = countFor('artifact') + 1; // 自分自身もアーティファクト
+            board.creatures.push({ power: arts, toughness: arts, name: "Construct トークン（Urza's Saga）", artifact: true });
+            castThisTurn++;
+            return true;
+          }
+        }
+      }
       // 7. そのターンに唱えられるものがもう何もなければ、唱えられないカードをサイクリング（構える妨害は残す）
       if (lateCantrips) {
         const cc = hand.find(c => c.cyc && !c.disrupt && !canPay(effCost(c)) && !altOpt(c) && canPay(c.cyc.cost));
@@ -1093,9 +1359,22 @@
       bf.forEach(l => { l.sick = !!l.p.noUntap; l.used = 0; l.condOn = !!(l.p.cond && rng() < deck.ratio(l.p.cond.kw)); });
       rocks.forEach(r => { r.sick = false; r.used = 0; });
       perms.forEach(x => { x.ready = true; });
-      floated = null; landDrop = true; castThisTurn = 0; otherSpent = 0;
+      floated = null; landsLeft = 1 + extraDrops; landDrop = true; castThisTurn = 0; otherSpent = 0;
       ev = { fetch: 0, search: 0, draw: 0, life: 0, extra: 0 };
       hand.push(...dashBack.splice(0));
+      // Urza's Saga の3章: マナ・コストが{0}か{1}のアーティファクトを戦場に出す（精力の護符を優先）。Saga は生け贄
+      for (let i = bf.length - 1; i >= 0; i--) {
+        const l = bf[i];
+        if (!(l.p.saga && turn - l.entered === 2)) continue;
+        bf.splice(i, 1); gy.n++;
+        const ok = x => !x.land && /\bArtifact\b/.test(frontType(x.card)) && /^(\{0\}|\{1\}|)$/.test(String(x.card.manaCost || '').trim()) && !/X/.test(x.card.manaCost || '');
+        let ai = lib.findIndex(x => ok(x) && x.perm && x.perm.amulet && !untapFx.amulet);
+        if (ai < 0) ai = lib.findIndex(x => ok(x) && x.perm && x.perm.amulet);
+        if (ai < 0) ai = lib.findIndex(ok);
+        if (ai >= 0) { const x = takeFromLib(ai); addPerm(x); if (x.rock) rocks.push({ amt: x.rock.amt, colors: x.rock.colors, sick: false, used: 0 }); }
+      }
+      // Summoner's Pact の支払い（払えなければ負け）
+      while (pactDebt.length) { const d = pactDebt.shift(); if (!pay(d)) g.lost = g.lost || turn; }
       // アップキープ: 待機中のカードの時間カウンターを1つ取り除き、0になったら唱える
       for (let i = suspended.length - 1; i >= 0; i--) {
         if (--suspended[i].n <= 0) { const x = suspended.splice(i, 1)[0]; castFree(x.c, 'suspend'); }
@@ -1108,7 +1387,7 @@
       if (!landsInHand()) act(false); // 土地がなければ先に探す
       playLand();
       act(false);
-      if (playLand()) act(false);
+      for (let k = 0; k < 10 && playLand(); k++) act(false); // 追加の土地プレイ・バウンスで戻した土地
       act(true);
       // 集計: 出せるマナ（使った分も含む）、何もできなかったか、使い残し、妨害を構えられたか
       const total = manaOf(bf) + rocks.reduce((s, r) => s + (r.sick ? 0 : r.amt), 0) + (floated ? floated.amt : 0);
@@ -1174,6 +1453,9 @@
         cyCards.forEach(({ c }) => { (g.cycOk = g.cycOk || {})[c.name] = canPay(c.cyc.cost); });
         bf.forEach((l, i) => { l.used = saved[i]; }); rocks.forEach((r, i) => { r.used = savedR[i]; });
       }
+      // 目標のクリーチャーに届く手段（目標そのもの・Pact・GSZ・変成）を手札に持ったか、すでに出したか
+      if (!g.access && (hand.some(c => c.goal || c.pact || c.gsz || c.transmute != null) || deck.cards.some(c => c.goal && c.name in g.cast))) g.access = turn;
+      if (g.trace) g.trace.push({ t: turn, mana: total, left, lands: bf.map(l => (l.card && l.card.name || l.p.name) + (l.sick ? '(T)' : '')), hand: hand.map(c => c.name), cast: g.castNames.splice(0), amulet: untapFx.amulet, drops: 1 + extraDrops });
       g.mana.push(total);
       // 色ごとに出せるマナ（その色だけを出すとしたときの最大。土地とマナを出すパーマネント）
       const cm = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
@@ -1194,6 +1476,7 @@
     const sum = Array(turns).fill(0), unused = Array(turns).fill(0), idle = Array(turns).fill(0), held = Array(turns).fill(0), inHand = Array(turns).fill(0), keyBy = Array(turns).fill(0);
     const ge = Array.from({ length: turns }, () => Array(12).fill(0));
     const castBy = {}, seenBy = {};
+    const traces = []; // 確認用: 最初の数ゲームのターンごとの様子（deck.traceN）
     const BK = ['creatures', 'power', 'toughness', 't1', 't2', 't3', 'artifact', 'enchantment', 'planeswalker'];
     const board = Array.from({ length: turns }, () => Object.fromEntries(BK.map(k => [k, 0])));
     const wide = Array(turns).fill(0), combo = Array(turns).fill(0);
@@ -1208,11 +1491,15 @@
     const rmAgg = {};
     const curveAgg = {}; // カード名 → { ok, mana, color, miss: {色: 回数}, cyc, either }
     const cycledAgg = {}; // カード名 → サイクリングした回数
-    const viaAgg = {};    // カード名 → 手段 → ターンごとの「そのターンまでに、その手段で最初に唱えた」回数 // カード名 → 唱えたターン r → ターン t → 行動の合計
+    const viaAgg = {};
+    const hasteAgg = {}; // 目標のクリーチャー → 出たターンに速攻で攻撃した（そのターンまでの）回数
+    const lostAgg = Array(turns).fill(0);
+    const accessAgg = Array(turns).fill(0); // 目標のクリーチャーに届く手段を手札に持った（そのターンまでの）回数 // Summoner's Pact を払えずに負けた    // カード名 → 手段 → ターンごとの「そのターンまでに、その手段で最初に唱えた」回数 // カード名 → 唱えたターン r → ターン t → 行動の合計
     const names = Object.fromEntries(NT.map(k => [k, {}])); // 種類 → カード名 → ターンごとの「戦場にある」回数
     const keys = new Set(keyNames);
     for (let n = 0; n < iters; n++) {
-      const r = playGame(deck, onPlay, turns, rng);
+      const r = playGame(deck, onPlay, turns, rng, onPlay && n < (deck.traceN || 0));
+      if (r.trace) traces.push(r.trace);
       r.mana.forEach((m, t) => { sum[t] += m; for (let k = 0; k <= Math.min(11, m); k++) ge[t][k]++; });
       r.unused.forEach((m, t) => { unused[t] += m; });
       r.idle.forEach((x, t) => { if (x) idle[t]++; });
@@ -1230,6 +1517,9 @@
         if (ok || (r.curve[name] && r.curve[name].ok)) o.either = (o.either || 0) + 1;
       }
       for (const [name, n] of Object.entries(r.cycled)) { cycledAgg[name] = (cycledAgg[name] || 0) + n; }
+      for (const [name, t] of Object.entries(r.haste)) { const a = (hasteAgg[name] = hasteAgg[name] || Array(turns).fill(0)); for (let k = t - 1; k < turns; k++) a[k]++; }
+      if (r.lost) for (let k = r.lost - 1; k < turns; k++) lostAgg[k]++;
+      if (r.access) for (let k = r.access - 1; k < turns; k++) accessAgg[k]++;
       for (const [name, t] of Object.entries(r.cast)) {
         const v = r.via[name] || 'hard';
         const arr = ((viaAgg[name] = viaAgg[name] || {})[v] = viaAgg[name][v] || Array(turns).fill(0));
@@ -1274,6 +1564,11 @@
       // 色ごとに出せるマナの平均（その色だけを出すとしたとき）
       colorMana: cmAgg.map(a => Object.fromEntries(CK.map(k => [k, a[k] / iters]))),
       // カーブどおり（MVと同じターン）にコストを払えた率と、払えなかった理由（マナ不足・色不足と足りない色）
+      // 目標のクリーチャー（Primeval Titan など）を唱えた率・出たターンに速攻で攻撃した率、Summoner's Pact を払えずに負けた率
+      goal: [...new Set(deck.cards.filter(c => c.goal).map(c => c.name))].map(n => ({ name: n, cast: f(castBy[n] || Array(turns).fill(0)), haste: f(hasteAgg[n] || Array(turns).fill(0)) })),
+      pactLost: f(lostAgg),
+      traces,
+      goalAccess: f(accessAgg),
       // 待機を持つカード・マナ・コストを持たないカードを、そのターンまでに唱えた率と手段の内訳（hard: 普通に、alt: 代替コスト、suspend: 待機、cascade: 続唱）
       suspend: deck.cards.filter((c, i, a) => (c.susp || c.noCost) && a.findIndex(x => x.name === c.name) === i).map(c => ({
         name: c.name, qty: deck.cards.filter(x => x.name === c.name).length, n: c.susp ? c.susp.n : null, noCost: c.noCost,
@@ -1315,7 +1610,8 @@
     const autoKey = false;
     const deck = prepare(entries, keyNames);
     deck.combos = opts.combos || []; // [{ name, pieces: [[カード名…], …] }]
-    deck.groups = opts.groups || {};  // { グループ名: [カード名…] }（対策札をそのターンに唱えられる率を見る）
+    deck.groups = opts.groups || {};
+    deck.traceN = opts.trace || 0;  // { グループ名: [カード名…] }（対策札をそのターンに唱えられる率を見る）
     if (deck.cards.length < 8 || !deck.lands.length) return null;
     // カーブどおりに唱えられるかを見るカード（土地以外・MV1以上。名前ごとに1枚。MV7以上は最後のターンで見る）
     const seenCurve = new Set();

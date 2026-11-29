@@ -367,6 +367,17 @@
     const simLand = simTips.some(x => x.replacesLand);
     const baseAdvice = simLand ? a.advice.map(x => x.key === 'land'
       ? { group: 'base', level: 'info', text: `参考：平均MV ${a.avgMV.toFixed(2)} からの土地の目安は ${Math.round(a.recLand)} 枚（いま ${a.lands} 枚${a.mdfcLands ? `＋両面土地 ${a.mdfcLands}` : ''}）。土地以外のマナは含まない目安だよ。` } : x) : a.advice;
+    // Valakut: 山として数えられる土地も、土地のタイプを変える常在型（Dryad of the Ilysian Grove など）もなければ機能しない
+    const mainCards = state.main.filter(e => e.card);
+    const otext = c => String(c.oracle || '');
+    const valakut = mainCards.filter(e => /five or more other Mountains/i.test(otext(e.card)));
+    if (valakut.length) {
+      const changers = mainCards.filter(e => /lands you control are every basic land type|lands you control are (?:also )?Mountains|each land is a Mountain in addition/i.test(otext(e.card)));
+      const mountains = mainCards.filter(e => !valakut.includes(e) && /\bLand\b/.test(e.card.typeLine || '') &&
+        (/\bMountain\b/.test(String(e.card.typeLine).split('//')[0]) || /is every basic land type/i.test(otext(e.card)))).reduce((n, e) => n + e.qty, 0);
+      if (!changers.length && mountains < 6) baseAdvice.push({ group: 'base', level: 'warn', text: `${valakut.map(e => displayName(e.card)).join('、')}が入っているけど、山として数えられる土地が${mountains}枚しかなく、土地のタイプを変えるカード（Dryad of the Ilysian Grove など）もないよ。Valakutは「ほかに山を5つ以上」コントロールしていないと誘発しないので、機能しないかも。` });
+      else if (changers.length) baseAdvice.push({ group: 'base', level: 'info', text: `${valakut.map(e => displayName(e.card)).join('、')}は${changers.map(e => displayName(e.card)).join('、')}で土地を山にして使う形だね。Blood Moon下ではValakutが能力を失うので注意。` });
+    }
     const all = [...baseAdvice, ...metaTips.map(x => ({ group: 'meta', ...x })), ...simTips.map(x => ({ group: 'plan', ...x }))];
     const GROUPS = [
       ['base', '前提チェック（枚数・土地・色）'],
@@ -397,7 +408,7 @@
     // デッキに登録済みのコンボ（パーツとデッキ要件がそろっているもの）を一人回しでもそろったか見る
     const lands = state.main.filter(e => rolesOf(e).includes('land')).reduce((s, e) => s + e.qty, 0);
     const combos = window.Combos ? Combos.detect({ main: state.main }, lands).filter(x => x.complete).map(x => ({ name: x.combo.name, pieces: x.combo.pieces })) : [];
-    const sig = list.map(e => `${e.qty}:${e.card.name}:${catOf(e)}`).sort().join('|') + '#' + combos.map(c => c.name).join('|') + '#v8';
+    const sig = list.map(e => `${e.qty}:${e.card.name}:${catOf(e)}`).sort().join('|') + '#' + combos.map(c => c.name).join('|') + '#v9';
     if (simCache.sig !== sig) {
       simCache = { sig, result: null, pending: true };
       box.innerHTML = list.length ? '<p class="hint">一人回し中…</p>' : '';
@@ -446,6 +457,12 @@
         ${all.map(({ x, d }) => `<tr><td>${esc(x.name)}×${x.qty}</td><td>${x.mv}</td><td>${x.t}T</td><td>${pctTxt(x.ok)}<span class="muted">/${pctTxt(d ? d.ok : 0)}</span></td><td>${x.alt >= 0.005 ? pctTxt(x.alt) : '-'}</td>${hasCyc ? `<td>${x.cyc ? `${x.cyc.t}Tに${pctTxt(x.cyc.ok)}${x.cyc.land ? '（土地を探す）' : ''}<span class="muted">・一人回しで${x.cyc.used.toFixed(1)}回</span>` : '-'}</td>` : ''}<td>${why(x)}</td></tr>`).join('')}
         </table></div></details>`;
     }
+    // 目標のクリーチャー（出たときに土地を2枚以上戦場に出す: Primeval Titan など）
+    (r.play.goal || []).forEach((x, i) => {
+      const d = (r.draw.goal || [])[i] || x;
+      const T = [2, 3, 4, 5].filter(t => t <= r.turns);
+      tips.push({ level: 'info', text: `${x.name}を${T.join('/')}ターン目までに唱えた率は先手${T.map(t => pctTxt(x.cast[t - 1])).join('/')}・後手${T.map(t => pctTxt(d.cast[t - 1])).join('/')}。そのうち出たターンに速攻で攻撃できた率は先手${T.map(t => pctTxt(x.haste[t - 1])).join('/')}。${r.play.pactLost && r.play.pactLost[r.turns - 1] > 0.005 ? `Summoner's Pactを払えずに負けた率は${pctTxt(r.play.pactLost[r.turns - 1])}。` : ''}` });
+    });
     // 待機を持つカード・マナ・コストを持たないカード: そのターンまでに唱えた率と、アクセス手段の内訳
     let suspendHTML = '';
     if (r.play.suspend && r.play.suspend.length) {

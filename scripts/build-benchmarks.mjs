@@ -251,7 +251,7 @@ function simOf(ds) {
   const lands = rep.cards.filter(c => c.roles.includes('land')).reduce((s, c) => s + c.qty, 0);
   const combos = Combos.detect({ main: rep.cards.map(c => ({ name: c.name, qty: c.qty })) }, lands)
     .filter(x => x.complete).map(x => ({ name: x.combo.name, pieces: x.combo.pieces }));
-  const r = ManaSim.simulate(rep.cards.map(c => ({ qty: c.qty, card: c.card, cat: c.cat })), { iters: 800, combos });
+  const r = ManaSim.simulate(rep.cards.map(c => ({ qty: c.qty, card: c.card, cat: c.cat })), { iters: 800, combos, trace: 6 });
   if (!r) return null;
   const side = s => ({
     board: [3, 4, 5].map(t => r2o(s.board[t - 1])),
@@ -272,6 +272,9 @@ function simOf(ds) {
       return { ok: w('ok'), alt: w('alt'), mana: w('mana'), color: w('color'), either };
     })(),
     screw3: +(1 - (s.ge[2][3] || 0)).toFixed(3),
+    // 目標のクリーチャー（Primeval Titan など）を2〜5ターン目までに唱えた率・速攻で攻撃した率
+    goal: (s.goal || []).map(x => ({ name: x.name, cast: r2([2, 3, 4, 5].map(t => x.cast[t - 1])), haste: r2([2, 3, 4, 5].map(t => x.haste[t - 1])),
+      access: r2([2, 3, 4, 5].map(t => s.goalAccess[t - 1])), mana6: r2([2, 3, 4, 5].map(t => s.ge[t - 1][6] || 0)) })),
     // 待機・マナ・コストを持たないカードを、3・4・5ターン目までに唱えた率（手段ごと）
     suspend: (s.suspend || []).map(x => ({ name: x.name, qty: x.qty, via: Object.fromEntries(Object.entries(x.via).map(([k, v]) => [k, r2([3, 4, 5].map(t => v[t - 1]))])) })),
     // カーブどおりに唱えにくいカード（低い順に5種）
@@ -295,7 +298,9 @@ function simOf(ds) {
   // 自分の効果で除去できるもの（行動干渉が届くかはアプリ側でカードタイプ・色・マナ総量・タフネスから判定する）
   const selfRm = Object.fromEntries([...new Set([...Object.keys(r.play.rmActs || {}), ...Object.keys(r.draw.rmActs || {})])]
     .map(n => { const c = rep.cards.find(x => x.card.name === n); return [n, c ? ManaSim.selfRemovalOf(c.card) : null]; }).filter(([, v]) => v));
-  return { turns: [3, 4, 5], combos: combos.map(c => c.name), hasDisrupt: r.hasDisrupt, play: side(r.play), draw: side(r.draw), actCards, selfRm, access: r.access };
+  // 目標のクリーチャーがあるデッキは、確認用に最初の数ゲームの様子とリストを残す
+  const goalDebug = r.play.goal && r.play.goal.length ? { list: rep.cards.map(c => [c.qty, c.card.name]), traces: r.play.traces } : undefined;
+  return { turns: [3, 4, 5], combos: combos.map(c => c.name), hasDisrupt: r.hasDisrupt, play: side(r.play), draw: side(r.draw), actCards, selfRm, access: r.access, goalDebug };
 }
 
 // ---------- メイン ----------
