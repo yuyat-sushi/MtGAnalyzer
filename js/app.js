@@ -11,6 +11,8 @@
   let state = loadCurrent() || blankDeck();
   let groupMode = 'role';
   const mapHidden = new Set(); // ウェブマップで隠している線の種類
+  const STORE_MAP_IMAGE = 'mtga.mapImage'; // ウェブマップを画像で描くか（既定は画像）
+  let mapImage = (() => { try { return localStorage.getItem(STORE_MAP_IMAGE) !== '0'; } catch (e) { return true; } })();
 
   function blankDeck() {
     return { name: '', format: 'constructed', meta: 'modern', metaArch: 'auto', main: [], side: [] };
@@ -268,15 +270,17 @@
     // カテゴリ順・MV順に並べておく（関係のないカードの並びになる）
     const nodes = ents.map(e => {
       const cat = catOf(e), C = Roles.CAT_MAP[cat];
-      return { name: e.name, qty: e.qty, label: displayName(e.card), color: C ? C.color : '#888', cat, mv: e.card.cmc || 0 };
+      return { name: e.name, qty: e.qty, label: displayName(e.card), color: C ? C.color : '#888', cat, mv: e.card.cmc || 0, img: e.card.imgSmall || null };
     }).sort((a, b) => (catIdx[a.cat] ?? 99) - (catIdx[b.cat] ?? 99) || a.mv - b.mv || a.label.localeCompare(b.label));
     const draw = () => WebMap.render(root, {
-      nodes, edges: rel.edges, types: Relations.TYPES, broad: rel.broad, saved: state.mapPos, hidden: mapHidden,
+      nodes, edges: rel.edges, types: Relations.TYPES, broad: rel.broad, saved: state.mapPos, hidden: mapHidden, image: mapImage,
       catIndex: n => catIdx[n.cat] ?? 0,
       onMove: p => { state.mapPos = p; saveCurrent(); },
       onSelect: (name, el) => openRoleEditor('main', name, el),
       onToggle: (t, on) => { if (on) mapHidden.delete(t); else mapHidden.add(t); draw(); },
       onReset: () => { state.mapPos = null; saveCurrent(); draw(); },
+      onMode: img => { mapImage = img; try { localStorage.setItem(STORE_MAP_IMAGE, img ? '1' : '0'); } catch (e) { /* noop */ } draw(); },
+      onLongPress: name => { const e = findEntry('main', name); if (e && e.card) openZoom(e.card, false); },
       onHover: (name, ev) => {
         if (!name || isTouch()) return hidePreview();
         const e = findEntry('main', name);
