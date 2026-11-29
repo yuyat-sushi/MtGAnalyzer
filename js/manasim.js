@@ -1134,7 +1134,8 @@
       if (viaTW && !bounces) return null; // Tolaria West を手札に戻せない
       // 入れ替えで出るマナ（今のマナの残りは生け贄で失う。浮いているマナは残る）
       const fl = floated ? floated.amt - floated.used : 0;
-      const after = fl + pool.n - pool.used + picks.reduce((s2, x) => s2 + landYield(x.c.p), 0) - Math.round(ss.cmc) * 0;
+      // 速攻を与える土地（Hanweir Battlements）はタイタンの攻撃に使うので、マナには数えない
+      const after = fl + pool.n - pool.used + picks.reduce((s2, x) => s2 + (x.c.p.haste ? 0 : landYield(x.c.p)), 0);
       const titan = goalInHand || lib.find(c => c.goal);
       const need = Math.round(titan.cmc) + (viaTW ? lib[tw].transmute.cost.generic + Object.values(lib[tw].transmute.cost.pips).reduce((a, b) => a + b, 0) : 0);
       return after >= need ? { picks, viaTW } : null;
@@ -1147,9 +1148,10 @@
       cards.forEach(c => { lib.splice(lib.indexOf(c), 1); });
       shuffle(lib, rng);
       // すべてアンタップで出て、すぐにタップしてマナを出す（バウンスランドは護符の数だけ）。マナは浮かせておく
-      const mana = cards.reduce((s2, c) => s2 + landYield(c.p), 0);
+      // 速攻を与える土地はアンタップのまま残す（タイタンに速攻を付けるため）
+      const mana = cards.reduce((s2, c) => s2 + (c.p.haste ? 0 : landYield(c.p)), 0);
       floated = { amt: (floated ? floated.amt - floated.used : 0) + mana, used: 0 };
-      const slots = cards.map(c => { const sl = newSlot(c, false); sl.used = landMana(c.p, bf, sl) || 1; return sl; });
+      const slots = cards.map(c => { const sl = newSlot(c, false); sl.used = c.p.haste ? 0 : (landMana(c.p, bf, sl) || 1); return sl; });
       bf.push(...slots);
       ev.search++;
       // バウンスランドの誘発: Tolaria West（変成ルート）を最優先で手札に戻す。ほかは速攻の土地以外でマナの少ない土地
