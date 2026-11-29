@@ -1149,8 +1149,10 @@
             return true;
           }
         }
-        // 目標に届かないときは、土地を増やすクリーチャー（追加の土地プレイ: 手札に土地があるとき）か、土地でもあるクリーチャー（Dryad Arbor）を出す
-        if (!reserve0()) {
+        // 目標に届かないときは、土地を増やすクリーチャー（追加の土地プレイ: 手札に土地があるとき）か、土地でもあるクリーチャー（Dryad Arbor）を出す。
+        // ただし、このGSZのほかにも目標を確定できる手段（タイタン・Pact・別のGSZ・Tolaria West）が手札にあって被っているときだけ
+        const dup = hand.some(c => c !== gz && (c.goal || c.pact || c.gsz || c.transmute != null));
+        if (dup && !reserve0()) {
           const cands = lib.map((c, i) => ({ c, i })).filter(({ c }) => c.creature && (c.card.colors || []).includes('G') &&
             ((c.perm && (c.perm.extraDrops || c.perm.putLand) && landsInHand() >= 1 && !(c.perm.extraDrops && extraDrops)) || (c.land && /\bCreature\b/.test(frontType(c.card)) && landDrop === false)));
           cands.sort((a, b) => a.c.cmc - b.c.cmc);
