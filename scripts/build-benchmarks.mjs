@@ -274,6 +274,7 @@ function simOf(ds) {
     screw3: +(1 - (s.ge[2][3] || 0)).toFixed(3),
     // マリガン: 7枚・6枚・5枚でキープした率
     mull: s.mull ? r2(s.mull) : null,
+    mullSamples: s.mullSamples || undefined, // 確認用: マリガンした手札の例（先手のみ）
     // 目標のクリーチャー（Primeval Titan など）を2〜5ターン目までに唱えた率・速攻で攻撃した率
     goal: (s.goal || []).map(x => ({ name: x.name, cast: r2([2, 3, 4, 5].map(t => x.cast[t - 1])), haste: r2([2, 3, 4, 5].map(t => x.haste[t - 1])),
       access: r2([2, 3, 4, 5].map(t => s.goalAccess[t - 1])), mana6: r2([2, 3, 4, 5].map(t => s.ge[t - 1][6] || 0)) })),

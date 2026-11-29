@@ -720,7 +720,10 @@
     // マリガン（deck.mulligan）: 基準を満たさなければ引き直す。5枚まで下がったらキープ
     let mull = 0;
     if (deck.mulligan) {
-      while (mull < 2 && !keepable(hand, deck)) { mull++; lib = shuffle(deck.cards.slice(), rng); hand = lib.splice(0, 7); }
+      while (mull < 2 && !keepable(hand, deck)) {
+        if (deck.mullSamples && deck.mullSamples.length < 12) deck.mullSamples.push(hand.map(c => c.name)); // 確認用: マリガンした手札の例
+        mull++; lib = shuffle(deck.cards.slice(), rng); hand = lib.splice(0, 7);
+      }
       if (mull) lib.push(...bottomCards(hand, mull));
     }
     const bf = [];    // 土地 {p, sick, card, used, condOn}
@@ -1692,7 +1695,10 @@
     deck.curveCards = deck.cards.filter(c => !c.land && Math.round(c.cmc) >= 1 && !seenCurve.has(c.name) && seenCurve.add(c.name))
       .map(c => ({ c, t: Math.min(turns, Math.round(c.cmc)), ct: c.cyc ? Math.max(1, Math.min(turns, c.cyc.mv)) : null, qty: deck.cards.filter(x => x.name === c.name).length }));
     const seed = hashStr(entries.filter(e => e.card).map(e => e.qty + e.card.name).sort().join('|') + '#' + keyNames.join('|'));
+    deck.mullSamples = [];
     const play = run(deck, true, turns, iters, seed, keyNames);
+    play.mullSamples = deck.mullSamples;
+    deck.mullSamples = null;
     // 待機カードへのアクセス手段（続唱・時間カウンターを取り除く・手札からタダで唱えさせる）
     const uniqNames = pred => [...new Set(deck.cards.filter(pred).map(c => c.name))];
     const access = { cascade: uniqNames(c => c.cascade), discover: uniqNames(c => c.discover), tutor: uniqNames(c => c.tutorCast), time: uniqNames(c => c.enabler === 'time'), free: uniqNames(c => c.enabler === 'free') };
