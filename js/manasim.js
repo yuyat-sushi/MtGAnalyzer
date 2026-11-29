@@ -1115,6 +1115,57 @@
       if (pay({ generic: 0, pips: { R: 2 } })) { if (!(c.name in g.haste)) g.haste[c.name] = turn; doSearch(c.search, 'haste'); }
       else h.used = before;
     };
+    // Scapeshift の計画: 戦場の土地を全部生け贄にして同じ数を探す。返り値 { picks: ライブラリーの位置, mana, viaTW } か null
+    const landYield = p => (landMana(p, bf, null) || 1) * (p.bounce && !untapFx.lands ? Math.max(1, untapFx.amulet) : 1) + (p.etbMana || 0);
+    const scapeshiftPlan = ss => {
+      const n = bf.length;
+      if (n < 3) return null;
+      const goalInHand = hand.find(c => c.goal);
+      const tw = lib.findIndex(c => c.land && c.transmute);
+      const viaTW = !goalInHand && !hand.some(c => c.pact) && tw >= 0 && lib.some(c => c.pact) && lib.some(c => c.goal);
+      if (!goalInHand && !viaTW && !hand.some(c => c.pact)) return null;
+      // 優先順位: Tolaria West（変成ルート）→ Hanweir Battlements → バウンスランド → 出たときにマナが出る土地 → マナの多い土地
+      const order = lib.map((c, i) => ({ c, i })).filter(x => x.c.land).sort((a, b) => {
+        const sc = x => (viaTW && x.i === tw ? 1000 : 0) + (x.c.p.haste ? 500 : 0) + (x.c.p.bounce ? 100 : 0) + (x.c.p.etbMana ? 50 : 0) + landYield(x.c.p);
+        return sc(b) - sc(a);
+      });
+      const picks = order.slice(0, n);
+      const bounces = picks.filter(x => x.c.p.bounce).length;
+      if (viaTW && !bounces) return null; // Tolaria West を手札に戻せない
+      // 入れ替えで出るマナ（今のマナの残りは生け贄で失う。浮いているマナは残る）
+      const fl = floated ? floated.amt - floated.used : 0;
+      const after = fl + pool.n - pool.used + picks.reduce((s2, x) => s2 + landYield(x.c.p), 0) - Math.round(ss.cmc) * 0;
+      const titan = goalInHand || lib.find(c => c.goal);
+      const need = Math.round(titan.cmc) + (viaTW ? lib[tw].transmute.cost.generic + Object.values(lib[tw].transmute.cost.pips).reduce((a, b) => a + b, 0) : 0);
+      return after >= need ? { picks, viaTW } : null;
+    };
+    const doScapeshift = (ss, plan2) => {
+      castFromHand(ss); // Scapeshift のコストは今の土地から払う
+      const old = bf.splice(0, bf.length);
+      gy.n += old.length;
+      const cards = plan2.picks.map(x => x.c);
+      cards.forEach(c => { lib.splice(lib.indexOf(c), 1); });
+      shuffle(lib, rng);
+      // すべてアンタップで出て、すぐにタップしてマナを出す（バウンスランドは護符の数だけ）。マナは浮かせておく
+      const mana = cards.reduce((s2, c) => s2 + landYield(c.p), 0);
+      floated = { amt: (floated ? floated.amt - floated.used : 0) + mana, used: 0 };
+      const slots = cards.map(c => { const sl = newSlot(c, false); sl.used = landMana(c.p, bf, sl) || 1; return sl; });
+      bf.push(...slots);
+      ev.search++;
+      // バウンスランドの誘発: Tolaria West（変成ルート）を最優先で手札に戻す。ほかは速攻の土地以外でマナの少ない土地
+      cards.filter(c => c.p.bounce).forEach(() => {
+        let ri = plan2.viaTW ? bf.findIndex(l => l.card && l.card.transmute && !hand.includes(l.card)) : -1;
+        if (ri < 0) { let rv = Infinity; bf.forEach((l, i) => { if (l.p.haste || l.p.bounce) return; const v = landMana(l.p, bf, l); if (v < rv) { rv = v; ri = i; } }); }
+        if (ri < 0) return;
+        hand.push(bf.splice(ri, 1)[0].card);
+      });
+      // 変成ルート: 手札に戻した Tolaria West で Summoner's Pact を探す（このあと Pact → タイタンは通常の手順で唱える）
+      if (plan2.viaTW) {
+        const twc = hand.find(c => c.land && c.transmute);
+        const pi = lib.findIndex(c => c.pact);
+        if (twc && pi >= 0 && pay(twc.transmute.cost)) { hand.splice(hand.indexOf(twc), 1); gy.n++; hand.push(takeFromLib(pi)); }
+      }
+    };
     // 目標のクリーチャーをこのターンに唱えるために、マナを取っておくべきか
     const reserve0 = () => {
       const gc = hand.find(c => c.goal) || (hand.some(c => c.pact) ? lib.find(c => c.goal) : null);
@@ -1173,6 +1224,13 @@
       }
       // 目標のクリーチャー（またはPactで探せる目標）を、このターンの残りの土地プレイで唱えられそうなら、ほかの呪文にマナを使わずに取っておく
       const reserve = reserve0();
+      // 1c2. Scapeshift: 精力の護符か Spelunking があり、入れ替えたあとのマナでこのターンにタイタンを唱えられるときだけ
+      //      （手札のタイタン、または Tolaria West をバウンスランドで手札に戻して変成 → Summoner's Pact → タイタン）
+      const ss = hand.find(c => c.scapeshift && canPay(effCost(c)));
+      if (ss && (untapFx.amulet > 0 || untapFx.lands)) {
+        const plan2 = scapeshiftPlan(ss);
+        if (plan2) { doScapeshift(ss, plan2); return true; }
+      }
       // 1d. Malevolent Rumble 型（上 N 枚からパーマネントを手札に）: 目標を確定できる手段が手札になければ目標を最優先、
       //     あれば精力の護符（未設置）→ 土地を増やすカード → 土地（手札になければ）→ 目標の順
       const rb = !reserve && hand.find(c => c.digPerm && canPay(effCost(c)));
