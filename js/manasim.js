@@ -564,6 +564,11 @@
       // 変成（Tolaria West）: 手札から捨てて、同じMVのカードを探す
       const tm = frontOracle(c).match(/Transmute ((?:\{[^}]+\})+)/i);
       info.transmute = tm ? { cost: costOf({ manaCost: tm[1], cmc: symCount(tm[1]) }), mv: Math.round(c.cmc || 0) } : null;
+      // 影響力の高い妨害札（全体除去、または除去能力を持つパーマネント）。3ターン目スタートの手札でもキープしてよい
+      if (!land && Tags) {
+        const effs = Tags.analyze(c).abilities.flatMap(ab => ab.effects || []);
+        info.impact = effs.includes('wipe') || (!!(info.perm && info.perm.types && info.perm.types.length) && effs.includes('removal'));
+      }
       // 力線: 最初の手札にあれば戦場に置いて始められる（1ターン目の動きとして数える）
       info.leyline = !land && /in your opening hand, you may begin the game with it on the battlefield/i.test(frontOracle(c));
       // このターンだけ追加の土地プレイ（Explore など）
@@ -695,11 +700,22 @@
     const pairs = [];
     lands.forEach((a, i) => { pairs.push([a, null]); lands.forEach((b, j) => { if (i !== j) pairs.push([a, b]); }); });
     if (!pairs.length) pairs.push([null, null]);
-    return pairs.some(([a, b]) => {
+    if (pairs.some(([a, b]) => {
       const t1 = a ? [src(a, tappedIn(a))] : [];
       const t2 = (a ? [src(a, false)] : []).concat(b ? [src(b, tappedIn(b))] : []);
       return spells.some(c => canUse(c, t1) || canUse(c, t2));
-    });
+    })) return true;
+    // 土地が足りている（3〜5枚）3ターン目スタートの手札は、影響力の高い妨害札（全体除去・除去能力を持つパーマネント）を
+    // 3ターン目に使えるならキープ（干渉しない置物やマナ加速だけなら、そのまま押し切られかねないのでマリガン）
+    const impact = spells.filter(c => c.impact);
+    if (lands.length >= 3 && lands.length <= 5 && impact.length) {
+      for (let i = 0; i < lands.length; i++) for (let j = 0; j < lands.length; j++) for (let k = 0; k < lands.length; k++) {
+        if (i === j || j === k || i === k) continue;
+        const t3 = [src(lands[i], false), src(lands[j], false), src(lands[k], tappedIn(lands[k]))];
+        if (impact.some(c => canUse(c, t3))) return true;
+      }
+    }
+    return false;
   }
   // ロンドン・マリガン: 下に置くカード。土地を2〜3枚残し、残りは重いカードから
   function bottomCards(hand, n) {
