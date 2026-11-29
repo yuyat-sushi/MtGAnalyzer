@@ -55,7 +55,9 @@
         }
         ability = { cost: genericCost(cost), tap: /\{T\}/.test(cost) };
       }
+      const nm = phrase.match(/up to (two|three|four)\b/i);
       return {
+        n: nm ? num(nm[1].toLowerCase()) : 1, // 一度に探す枚数（Primeval Titan は2枚）
         basic: /\bbasic\b/i.test(phrase),
         types: types.length ? types : null,
         dest: toBf ? 'battlefield' : 'hand',
@@ -169,6 +171,7 @@
     if (p.devotion) p.colors = [...new Set((text.match(/\{T\}: Add ((?:\{[WUBRGC]\})+)/g) || []).flatMap(x => x.match(/[WUBRGC](?=\})/g)))];
     if (!p.colors.length) p.colors = ['C'];
     p.bounce = /return a land you control to its owner's hand/i.test(text);
+    p.haste = /target creature gains haste/i.test(text); // Hanweir Battlements など
     const sp = searchSpec(card);
     if (sp && sp.dest === 'battlefield') p.fetch = sp;
     return p;
@@ -213,7 +216,7 @@
     for (const l of bf) if (!l.sick) total += landMana(l.p, bf, l);
     return total;
   }
-  function entersTapped(p, bf) {
+  function entersTappedBase(p, bf) {
     if (p.tapped === 'yes') return true;
     if (p.tapped === 'no') return false;
     if (p.tapped.fewer != null) return bf.length > p.tapped.fewer;
@@ -531,6 +534,16 @@
       info.alts = land ? [] : altCostsOf(c);
       info.selfRed = land ? [] : selfReduceOf(c);
       info.cyc = land ? null : cyclingOf(c);
+      // 目標のクリーチャー: 出たときに土地を2枚以上戦場に出すクリーチャー（Primeval Titan）
+      info.goal = !land && info.creature && !!info.search && info.search.dest === 'battlefield' && (info.search.n || 1) >= 2;
+      info.attackSearch = info.goal && /enters or attacks/i.test(frontOracle(c));
+      // Summoner's Pact 型: 0マナでクリーチャーを探し、次のアップキープに支払う
+      const pm2 = frontOracle(c).match(/At the beginning of your next upkeep, pay ((?:\{[^}]+\})+)\. If you don't, you lose the game/i);
+      const pw = frontOracle(c).match(/search your library for an? ((?:white|blue|black|red|green)?)\s*creature card/i);
+      info.pact = !land && pm2 && pw ? { debt: costOf({ manaCost: pm2[1], cmc: symCount(pm2[1]) }),
+        find: x => x.creature && (!pw[1] || (x.card.colors || []).includes(COLOR_WORDS[pw[1].toLowerCase()])) } : null;
+      // このターンだけ追加の土地プレイ（Explore など）
+      info.extraNow = !land && /you may play an additional land this turn/i.test(frontOracle(c)) ? 1 : 0;
       info.susp = land ? null : suspendOf(c);
       info.cascade = land ? 0 : cascadeOf(c);
       info.discover = land ? 0 : discoverOf(c);
@@ -573,6 +586,16 @@
     const types = ['Creature', 'Artifact', 'Enchantment', 'Planeswalker', 'Battle'].filter(t => new RegExp(`\\b${t}\\b`).test(front)).map(t => t.toLowerCase());
     const out = { types, power: ptOf(c.power), toughness: ptOf(c.toughness), etbTokens: [], turnTokens: [], landFx: null, reduce: [] };
     const text = frontOracle(c).toLowerCase();
+    // 精力の護符: タップ状態で出たパーマネントをアンタップする
+    out.amulet = /whenever a permanent you control enters tapped, untap it/.test(text);
+    // 土地がアンタップ状態で出る（Spelunking）
+    out.landsUntapped = /lands you control enter(?: the battlefield)? untapped/.test(text);
+    // 毎ターンの追加の土地プレイ（Azusa: 2、Dryad of the Ilysian Grove: 1）
+    const xd = text.match(/you may play (an|one|two|three) additional lands? on each of your turns/);
+    out.extraDrops = xd ? num(xd[1]) : 0;
+    // 出たときに手札の土地を戦場に出す（Arboreal Grazer、Spelunking）
+    out.putLand = /put a land card from your hand onto the battlefield/.test(text);
+    out.putLandTapped = /put a land card from your hand onto the battlefield tapped/.test(text);
     // 土地への常在効果（自分の土地にもかかる）
     if (/nonbasic lands are mountains/.test(text)) out.landFx = 'moon';
     else if (/nonbasic lands don't untap/.test(text)) out.landFx = 'b2b';
@@ -617,11 +640,22 @@
     const rocks = []; // マナを出すパーマネント {amt, colors, sick, used}
     const perms = []; // 起動型のサーチを持つパーマネント（Expedition Map など）
     const tron = deck.tronTypes;
-    const g = { mana: [], idle: [], unused: [], held: [], inHand: [], cast: {}, seen: {}, board: [], combo: [], names: [], lands: [], groups: [], acts: [], colorMana: [], curve: {}, alt: {}, cycled: {}, via: {} };
+    const g = { mana: [], idle: [], unused: [], held: [], inHand: [], cast: {}, seen: {}, board: [], combo: [], names: [], lands: [], groups: [], acts: [], colorMana: [], curve: {}, alt: {}, cycled: {}, via: {}, haste: {}, lost: 0 };
     const dev = { W: 0, U: 0, B: 0, R: 0, G: 0 }; // 信心（戦場のパーマネントの色マナ・シンボルの数）
     // そのターンの行動の回数（相手の行動干渉が効くもの）。fetch はフェッチランドの生け贄起動、search は呪文・能力でのサーチ
     let ev = { fetch: 0, search: 0, draw: 0, life: 0, extra: 0 };
     const dashBack = []; // 疾駆で唱えて、ターンの終わりに手札に戻るカード
+    // 精力の護符の枚数と、土地がアンタップで出る効果（Spelunking）。タップ状態で出る土地はアンタップで出る扱い
+    const untapFx = { amulet: 0, lands: false };
+    const entersTapped = (p, b) => entersTappedBase(p, b) && !(untapFx.amulet > 0 || untapFx.lands);
+    // 護符が2枚以上あると、タップ状態で出たバウンスランドは誘発ごとに「タップして2マナ → アンタップ」を繰り返せる
+    const amuletBonus = p => {
+      if (!p.bounce || untapFx.lands || untapFx.amulet < 2 || !entersTappedBase(p, bf)) return;
+      const extra = landMana(p, bf, null) * (untapFx.amulet - 1);
+      floated = { amt: (floated ? floated.amt - floated.used : 0) + extra, used: 0 };
+    };
+    let landsLeft = 1, extraDrops = 0; // このターンに置ける土地の残り、毎ターンの追加の土地プレイ
+    const pactDebt = []; // Summoner's Pact の次のアップキープの支払い
     const plusUsers = []; // 戦場にいて、毎ターンプラスの忠誠度能力で行動するPW
     // rm: 自分で除去できるカード → { r: 唱えたターン, by: ターン → その札がした行動 }
     const rm = {};
@@ -705,6 +739,19 @@
     const addPerm = c => {
       const pm = c.perm;
       if (!pm) return;
+      if (pm.amulet) untapFx.amulet++;
+      if (pm.landsUntapped) untapFx.lands = true;
+      if (pm.extraDrops) { extraDrops += pm.extraDrops; landsLeft += pm.extraDrops; landDrop = landsLeft > 0; }
+      if (pm.putLand) {
+        // 手札の土地を1枚戦場に出す（土地プレイは使わない）。置く土地の選び方は土地プレイと同じ
+        const ls = hand.filter(x => x.land);
+        if (ls.length) {
+          let best = ls[0], bs = -Infinity;
+          ls.forEach(x => { const sc = scoreLand(x); if (sc > bs) { bs = sc; best = x; } });
+          hand.splice(hand.indexOf(best), 1);
+          putLand(best, pm.putLandTapped);
+        }
+      }
       // 信心: 戦場に出したパーマネントのマナ・コストの色マナ・シンボル
       if (pm.types.length) Object.entries(pipsOf(c.card)).forEach(([k, v]) => { dev[k] += v; });
       if (pm.landFx && !fx[pm.landFx]) { fx[pm.landFx] = true; applyFx(); }
@@ -799,12 +846,14 @@
     };
     const matches = (spec, c) => c.land && (!spec.basic || /\bBasic\b/.test(c.p.typeStr)) && (!spec.types || spec.types.some(t => c.p.typeStr.includes(t)));
     // サーチ先を選ぶ（足りないTronパーツ → このターン・次のターンのマナが一番増える土地）
-    const pickTarget = (spec, dest) => {
+    // prefer: 'haste' なら速攻を与える土地（Hanweir Battlements）を最優先（戦場になければ）
+    const pickTarget = (spec, dest, prefer) => {
       let best = -1, bv = -Infinity;
       const miss = tron.length ? missingTron() : [];
       lib.forEach((c, i) => {
         if (!matches(spec, c)) return;
         let v = miss.some(t => c.p.every || c.p.typeStr.includes(t)) ? 100 : 0;
+        if (prefer === 'haste' && c.p.haste && !bf.some(l => l.p.haste)) v += 200;
         const test = bf.concat([{ p: c.p, sick: dest === 'battlefield' && (spec.tapped || entersTapped(c.p, bf)) }]);
         v += manaOf(test) + manaOf(test.map(l => ({ p: l.p })));
         if (v > bv) { bv = v; best = i; }
@@ -815,14 +864,15 @@
     const newSlot = (c, sick) => ({ p: fxProfile(c.p), orig: c.p, sick, card: c, used: 0, dev, condOn: !!(c.p.cond && rng() < deck.ratio(c.p.cond.kw)) });
 
     // ---- 土地 ----
-    const putLand = c => {
-      const tapped = entersTapped(c.p, bf);
+    const putLand = (c, forceTapped) => {
+      const tapped = (forceTapped || entersTappedBase(c.p, bf)) && !(untapFx.amulet > 0 || untapFx.lands);
       if (c.p.fetch) {
         const i = pickTarget(c.p.fetch, 'battlefield');
         if (i >= 0) { const t = takeFromLib(i); ev.fetch++; gy.n++; bf.push(newSlot(t, c.p.fetch.tapped || entersTapped(t.p, bf) || tapped)); return; }
       }
       const slot = newSlot(c, tapped);
       bf.push(slot);
+      amuletBonus(c.p);
       if (c.p.bounce) {
         // 一番マナの少ない土地（なければ自分）を手札に戻す。戻す前にマナを出しておく
         let ri = -1, rv = Infinity;
@@ -871,7 +921,8 @@
       ls.forEach(c => { const s = scoreLand(c); if (s > bs) { bs = s; best = c; } });
       hand.splice(hand.indexOf(best), 1);
       putLand(best);
-      landDrop = false;
+      landsLeft--;
+      landDrop = landsLeft > 0;
       return true;
     };
 
@@ -883,23 +934,28 @@
       if (spec.dest === 'battlefield') return lib.some(c => matches(spec, c));
       return landsInHand() === 0 && landDrop && lib.some(c => matches(spec, c));
     };
-    const doSearch = spec => {
-      const i = pickTarget(spec, spec.dest);
+    const doSearch = (spec, prefer) => {
+      for (let k = 0; k < (spec.n || 1); k++) doSearch1(spec, prefer, k === 0);
+    };
+    const doSearch1 = (spec, prefer, first) => {
+      const i = pickTarget(spec, spec.dest, prefer);
       if (i < 0) return;
       const c = takeFromLib(i);
-      ev.search++;
+      if (first) ev.search++;
       if (spec.dest === 'battlefield') {
         if (spec.sacLand) {
           let si = -1, sv = Infinity;
           bf.forEach((l, k) => { const v = landMana(l.p, bf, l) + (tron.some(t => l.p.typeStr.includes(t)) ? 5 : 0); if (v < sv) { sv = v; si = k; } });
           if (si >= 0) bf.splice(si, 1);
         }
-        bf.push(newSlot(c, spec.tapped || entersTapped(c.p, bf)));
-        if (spec.alsoHand) { const j = pickTarget(spec, 'hand'); if (j >= 0) hand.push(takeFromLib(j)); }
+        bf.push(newSlot(c, (spec.tapped || entersTappedBase(c.p, bf)) && !(untapFx.amulet > 0 || untapFx.lands)));
+        amuletBonus(c.p);
+        if (spec.alsoHand && first) { const j = pickTarget(spec, 'hand'); if (j >= 0) hand.push(takeFromLib(j)); }
       } else hand.push(c);
     };
     const record = c => {
       castThisTurn++;
+      if (c.extraNow) { landsLeft += c.extraNow; landDrop = true; }
       if (c.selfRm && (!c.selfRm.needColor || twoOf(c.selfRm.needColor))) rmOn.add(c.name);
       if (c.acts) {
         addActs(c.acts, c);
@@ -1036,8 +1092,44 @@
           const x = { spec: sc.search, ready: !(sc.search.ability.tap && sc.creature) };
           if (x.ready && pay(GENERIC(sc.search.ability.cost))) doSearch(sc.search);
           else perms.push(x);
-        } else doSearch(sc.search);
+        } else doSearch(sc.search, sc.goal ? 'haste' : undefined);
+        // 目標のクリーチャー（Primeval Titan）: 速攻を与える土地が使えれば、出たターンに攻撃して、攻撃時にもう一度土地を探す
+        if (sc.goal && sc.attackSearch) {
+          const h = bf.find(l => l.p.haste && !l.sick && l.used < Math.max(1, landMana(l.p, bf, l)));
+          const cost = { generic: 0, pips: { R: 2 } };
+          if (h) {
+            h.used = landMana(h.p, bf, h) || 1; // 起動にタップする（マナには使えない）
+            if (pay(cost)) { if (!(sc.name in g.haste)) g.haste[sc.name] = turn; doSearch(sc.search, 'haste'); }
+            else h.used = 0;
+          }
+        }
         return true;
+      }
+      // 1a. 土地を増やすカード: 精力の護符は最優先。追加の土地プレイ・手札の土地を出すカードは、手札に置ける土地があるとき
+      const landsHand = landsInHand();
+      const rampers = hand.filter(c => !c.land && canPay(effCost(c)) && c.perm && (
+        c.perm.amulet || c.perm.landsUntapped ||
+        ((c.perm.extraDrops || c.perm.putLand) && landsHand >= 1) ||
+        (c.extraNow && landsHand >= 1 && !landDrop)));
+      if (rampers.length) {
+        rampers.sort((a, b) => (b.perm.amulet ? 1 : 0) - (a.perm.amulet ? 1 : 0) || a.cmc - b.cmc);
+        const c = rampers[0];
+        if (c.dig) { castFromHand(c); draw(c.dig.draw || 0); } else castFromHand(c);
+        return true;
+      }
+      // 1b. Summoner's Pact: 目標のクリーチャーをこのターンに唱えられるときだけ使う（次のターンの支払いは、出したクリーチャーで払える前提）
+      const pc = hand.find(c => c.pact);
+      if (pc) {
+        const goalInHand = hand.some(c => c.goal && canPay(effCost(c)));
+        const gi = lib.findIndex(c => c.goal && pc.pact.find(c));
+        if (!goalInHand && gi >= 0 && canPay(effCost(lib[gi]))) {
+          hand.splice(hand.indexOf(pc), 1);
+          record(pc);
+          gy.n++; gy.is++;
+          hand.push(takeFromLib(gi));
+          pactDebt.push(pc.pact.debt);
+          return true;
+        }
       }
       // 2b. 土地が手札になく、まだ土地を置けるならランドサイクリング（損のない場面）
       if (landDrop && !landsInHand()) {
@@ -1060,7 +1152,7 @@
       // 5. 主力 → それ以外（妨害は構えるので唱えない）。重いものから唱えてマナを使い切る
       // 普通に払えなければ代替コスト（想起・疾駆・威迫・「rather than pay」など）を使う
       // 待機は、普通にも代替コストでも唱えられないときに、待機コストを払えれば待機する（唱えられるターンに唱える）
-      const spells = hand.filter(c => !c.land && !c.disrupt && !c.rock && !c.search && !c.dig && !(c.fast && c.fast.hand) && (canHard(c) || altOpt(c) || (c.susp && canPay(c.susp.cost))));
+      const spells = hand.filter(c => !c.land && !c.disrupt && !c.rock && !c.search && !c.dig && !c.pact && !(c.fast && c.fast.hand) && (canHard(c) || altOpt(c) || (c.susp && canPay(c.susp.cost))));
       if (spells.length) {
         spells.sort((a, b) => (b.key - a.key) || (b.cmc - a.cmc));
         const c = spells[0];
@@ -1093,9 +1185,11 @@
       bf.forEach(l => { l.sick = !!l.p.noUntap; l.used = 0; l.condOn = !!(l.p.cond && rng() < deck.ratio(l.p.cond.kw)); });
       rocks.forEach(r => { r.sick = false; r.used = 0; });
       perms.forEach(x => { x.ready = true; });
-      floated = null; landDrop = true; castThisTurn = 0; otherSpent = 0;
+      floated = null; landsLeft = 1 + extraDrops; landDrop = true; castThisTurn = 0; otherSpent = 0;
       ev = { fetch: 0, search: 0, draw: 0, life: 0, extra: 0 };
       hand.push(...dashBack.splice(0));
+      // Summoner's Pact の支払い（払えなければ負け）
+      while (pactDebt.length) { const d = pactDebt.shift(); if (!pay(d)) g.lost = g.lost || turn; }
       // アップキープ: 待機中のカードの時間カウンターを1つ取り除き、0になったら唱える
       for (let i = suspended.length - 1; i >= 0; i--) {
         if (--suspended[i].n <= 0) { const x = suspended.splice(i, 1)[0]; castFree(x.c, 'suspend'); }
@@ -1108,7 +1202,7 @@
       if (!landsInHand()) act(false); // 土地がなければ先に探す
       playLand();
       act(false);
-      if (playLand()) act(false);
+      for (let k = 0; k < 10 && playLand(); k++) act(false); // 追加の土地プレイ・バウンスで戻した土地
       act(true);
       // 集計: 出せるマナ（使った分も含む）、何もできなかったか、使い残し、妨害を構えられたか
       const total = manaOf(bf) + rocks.reduce((s, r) => s + (r.sick ? 0 : r.amt), 0) + (floated ? floated.amt : 0);
@@ -1208,7 +1302,9 @@
     const rmAgg = {};
     const curveAgg = {}; // カード名 → { ok, mana, color, miss: {色: 回数}, cyc, either }
     const cycledAgg = {}; // カード名 → サイクリングした回数
-    const viaAgg = {};    // カード名 → 手段 → ターンごとの「そのターンまでに、その手段で最初に唱えた」回数 // カード名 → 唱えたターン r → ターン t → 行動の合計
+    const viaAgg = {};
+    const hasteAgg = {}; // 目標のクリーチャー → 出たターンに速攻で攻撃した（そのターンまでの）回数
+    const lostAgg = Array(turns).fill(0); // Summoner's Pact を払えずに負けた    // カード名 → 手段 → ターンごとの「そのターンまでに、その手段で最初に唱えた」回数 // カード名 → 唱えたターン r → ターン t → 行動の合計
     const names = Object.fromEntries(NT.map(k => [k, {}])); // 種類 → カード名 → ターンごとの「戦場にある」回数
     const keys = new Set(keyNames);
     for (let n = 0; n < iters; n++) {
@@ -1230,6 +1326,8 @@
         if (ok || (r.curve[name] && r.curve[name].ok)) o.either = (o.either || 0) + 1;
       }
       for (const [name, n] of Object.entries(r.cycled)) { cycledAgg[name] = (cycledAgg[name] || 0) + n; }
+      for (const [name, t] of Object.entries(r.haste)) { const a = (hasteAgg[name] = hasteAgg[name] || Array(turns).fill(0)); for (let k = t - 1; k < turns; k++) a[k]++; }
+      if (r.lost) for (let k = r.lost - 1; k < turns; k++) lostAgg[k]++;
       for (const [name, t] of Object.entries(r.cast)) {
         const v = r.via[name] || 'hard';
         const arr = ((viaAgg[name] = viaAgg[name] || {})[v] = viaAgg[name][v] || Array(turns).fill(0));
@@ -1274,6 +1372,9 @@
       // 色ごとに出せるマナの平均（その色だけを出すとしたとき）
       colorMana: cmAgg.map(a => Object.fromEntries(CK.map(k => [k, a[k] / iters]))),
       // カーブどおり（MVと同じターン）にコストを払えた率と、払えなかった理由（マナ不足・色不足と足りない色）
+      // 目標のクリーチャー（Primeval Titan など）を唱えた率・出たターンに速攻で攻撃した率、Summoner's Pact を払えずに負けた率
+      goal: [...new Set(deck.cards.filter(c => c.goal).map(c => c.name))].map(n => ({ name: n, cast: f(castBy[n] || Array(turns).fill(0)), haste: f(hasteAgg[n] || Array(turns).fill(0)) })),
+      pactLost: f(lostAgg),
       // 待機を持つカード・マナ・コストを持たないカードを、そのターンまでに唱えた率と手段の内訳（hard: 普通に、alt: 代替コスト、suspend: 待機、cascade: 続唱）
       suspend: deck.cards.filter((c, i, a) => (c.susp || c.noCost) && a.findIndex(x => x.name === c.name) === i).map(c => ({
         name: c.name, qty: deck.cards.filter(x => x.name === c.name).length, n: c.susp ? c.susp.n : null, noCost: c.noCost,
