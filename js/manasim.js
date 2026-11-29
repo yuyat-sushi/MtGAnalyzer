@@ -687,7 +687,8 @@
       return l.p.colors;
     };
     const src = (l, tapped) => ({ amt: tapped ? 0 : Math.max(1, l.p.base || 1), colors: colorsOf(l) });
-    const tappedIn = l => l.p.tapped === 'yes' || (l.p.bounce) || (l.p.tapped && l.p.tapped.types);
+    // タップ状態で出るか: 先に置いた土地（prior）で条件（チェックランドの土地タイプ、ファストランドの枚数など）を判定する
+    const tappedIn = (l, prior) => !!l.p.bounce || entersTappedBase(l.p, (prior || []).map(x => ({ p: x.p })));
     const canUse = (c, srcs) => {
       const others = srcs.concat(fast.filter(f => f.card !== c));
       if (c.noCost) return !!(c.susp && payWith(others, c.susp.cost));
@@ -701,8 +702,8 @@
     lands.forEach((a, i) => { pairs.push([a, null]); lands.forEach((b, j) => { if (i !== j) pairs.push([a, b]); }); });
     if (!pairs.length) pairs.push([null, null]);
     if (pairs.some(([a, b]) => {
-      const t1 = a ? [src(a, tappedIn(a))] : [];
-      const t2 = (a ? [src(a, false)] : []).concat(b ? [src(b, tappedIn(b))] : []);
+      const t1 = a ? [src(a, tappedIn(a, []))] : [];
+      const t2 = (a ? [src(a, false)] : []).concat(b ? [src(b, tappedIn(b, [a]))] : []);
       return spells.some(c => canUse(c, t1) || canUse(c, t2));
     })) return true;
     // 土地が足りている（3〜5枚）3ターン目スタートの手札は、影響力の高い妨害札（全体除去・除去能力を持つパーマネント）を
@@ -711,7 +712,7 @@
     if (lands.length >= 3 && lands.length <= 5 && impact.length) {
       for (let i = 0; i < lands.length; i++) for (let j = 0; j < lands.length; j++) for (let k = 0; k < lands.length; k++) {
         if (i === j || j === k || i === k) continue;
-        const t3 = [src(lands[i], false), src(lands[j], false), src(lands[k], tappedIn(lands[k]))];
+        const t3 = [src(lands[i], false), src(lands[j], false), src(lands[k], tappedIn(lands[k], [lands[i], lands[j]]))];
         if (impact.some(c => canUse(c, t3))) return true;
       }
     }
