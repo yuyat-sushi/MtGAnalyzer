@@ -182,6 +182,8 @@
     p.etbMana = /When [^.]*? enters[^.]*?, add (?:one mana|\{[WUBRGC]\})/i.test(text) ? 1 : 0; // Crumbling Vestige
     // Urza's Saga: 3章（出た2ターン後）でマナ・コストが{0}か{1}のアーティファクトを戦場に出し、生け贄になる
     p.saga = /\bSaga\b/.test(typeStr) && /search your library for an artifact card with mana cost \{0\} or \{1\}/i.test(text);
+    // Urza's Saga の2章: 「{2}, {T}: 0/0 の構築物トークン（アーティファクト1つにつき+1/+1）」
+    p.construct = p.saga && /\{2\}, \{T\}: Create a 0\/0 colorless Construct/i.test(text);
     const sp = searchSpec(card);
     if (sp && sp.dest === 'battlefield') p.fetch = sp;
     return p;
@@ -1182,7 +1184,9 @@
       const pi = perms.findIndex(x => x.ready && useful(x.spec) && canPay(GENERIC(x.spec.ability.cost)));
       if (pi >= 0) { const x = perms.splice(pi, 1)[0]; pay(GENERIC(x.spec.ability.cost)); castThisTurn++; doSearch(x.spec); return true; }
       // 2. 手札の土地サーチ
-      const sc = hand.find(c => c.search && useful(c.search) && canPay(effCost(c)));
+      // 目標のクリーチャー（タイタン）を唱えられるなら、ほかの土地サーチ（Sowing Mycospawn など）より先に唱える
+      const scs = hand.filter(c => c.search && useful(c.search) && canPay(effCost(c)));
+      const sc = scs.find(c => c.goal) || scs[0];
       if (sc) {
         castFromHand(sc);
         if (sc.search.ability) {
@@ -1318,6 +1322,22 @@
       }
       // 6. 余ったマナで占術・キャントリップ
       if (lateCantrips && digs.length) return castDig(digs[0]);
+      // 6b. Urza's Saga の2章（出た次のターン）: 呪文を優先し、余った土地・マナ・アーティファクトのマナ（即席マナは使わない）で構築物を出す
+      if (lateCantrips) {
+        const sg = bf.find(l => l.p.construct && turn - l.entered === 1 && !l.sick && l.used === 0);
+        if (sg) {
+          const srcs = sources().filter(x => !x.fast && x.ref !== sg);
+          if (srcs.reduce((a, x) => a + x.amt, 0) >= 2) {
+            let need = 2;
+            for (const x of srcs) { const k = Math.min(x.amt, need); x.ref.used += k; need -= k; if (!need) break; }
+            sg.used = landMana(sg.p, bf, sg) || 1; // 起動にタップする
+            const arts = countFor('artifact') + 1; // 自分自身もアーティファクト
+            board.creatures.push({ power: arts, toughness: arts, name: "Construct トークン（Urza's Saga）", artifact: true });
+            castThisTurn++;
+            return true;
+          }
+        }
+      }
       // 7. そのターンに唱えられるものがもう何もなければ、唱えられないカードをサイクリング（構える妨害は残す）
       if (lateCantrips) {
         const cc = hand.find(c => c.cyc && !c.disrupt && !canPay(effCost(c)) && !altOpt(c) && canPay(c.cyc.cost));
