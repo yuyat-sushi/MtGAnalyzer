@@ -174,6 +174,7 @@
     if (!p.colors.length) p.colors = ['C'];
     p.bounce = /return a land you control to its owner's hand/i.test(text);
     p.haste = /target creature gains haste/i.test(text); // Hanweir Battlements など
+    p.etbMana = /When [^.]*? enters[^.]*?, add (?:one mana|\{[WUBRGC]\})/i.test(text) ? 1 : 0; // Crumbling Vestige
     // Urza's Saga: 3章（出た2ターン後）でマナ・コストが{0}か{1}のアーティファクトを戦場に出し、生け贄になる
     p.saga = /\bSaga\b/.test(typeStr) && /search your library for an artifact card with mana cost \{0\} or \{1\}/i.test(text);
     const sp = searchSpec(card);
@@ -547,6 +548,7 @@
       info.pact = !land && pm2 && pw ? { debt: costOf({ manaCost: pm2[1], cmc: symCount(pm2[1]) }),
         find: x => x.creature && (!pw[1] || (x.card.colors || []).includes(COLOR_WORDS[pw[1].toLowerCase()])) } : null;
       // Green Sun's Zenith 型: X 以下の緑のクリーチャーを戦場に出す
+      info.scapeshift = !land && /sacrifice any number of lands/i.test(frontOracle(c)); // 一人回しでは唱えない（未対応）
       info.gsz = !land && /search your library for a green creature card with mana value X or less[^.]*onto the battlefield/i.test(frontOracle(c));
       // 上 N 枚からパーマネントを1枚手札に（Malevolent Rumble）
       const dp = !land && frontOracle(c).match(/look at the top (\w+) cards of your library\. You may reveal a permanent card from among them and put it into your hand/i);
@@ -887,6 +889,7 @@
       const slot = newSlot(c, tapped);
       bf.push(slot);
       amuletBonus(c.p);
+      if (c.p.etbMana) floated = { amt: (floated ? floated.amt - floated.used : 0) + c.p.etbMana, used: 0 };
       if (c.p.bounce) {
         // 一番マナの少ない土地（なければ自分）を手札に戻す。戻す前にマナを出しておく
         let ri = -1, rv = Infinity;
@@ -1106,6 +1109,14 @@
       if (pay({ generic: 0, pips: { R: 2 } })) { if (!(c.name in g.haste)) g.haste[c.name] = turn; doSearch(c.search, 'haste'); }
       else h.used = before;
     };
+    // 目標のクリーチャーをこのターンに唱えるために、マナを取っておくべきか
+    const reserve0 = () => {
+      const gc = hand.find(c => c.goal) || (hand.some(c => c.pact) ? lib.find(c => c.goal) : null);
+      if (!gc || canPay(effCost(gc))) return false;
+      const need = Math.round(gc.cmc);
+      const best = Math.max(0, ...hand.filter(c => c.land).map(c => landMana(c.p, bf, null) * (c.p.bounce && untapFx.amulet > 1 ? untapFx.amulet : 1)));
+      return avail() < need && avail() + (landDrop ? best : 0) >= need;
+    };
     // 1回分の行動。何かしたら true
     const step = (lateCantrips) => {
       // 1. 戦場にあるサーチの起動（Expedition Map など）
@@ -1138,15 +1149,22 @@
             return true;
           }
         }
+        // 目標に届かないときは、土地を増やすクリーチャー（追加の土地プレイ: 手札に土地があるとき）か、土地でもあるクリーチャー（Dryad Arbor）を出す
+        if (!reserve0()) {
+          const cands = lib.map((c, i) => ({ c, i })).filter(({ c }) => c.creature && (c.card.colors || []).includes('G') &&
+            ((c.perm && (c.perm.extraDrops || c.perm.putLand) && landsInHand() >= 1 && !(c.perm.extraDrops && extraDrops)) || (c.land && /\bCreature\b/.test(frontType(c.card)) && landDrop === false)));
+          cands.sort((a, b) => a.c.cmc - b.c.cmc);
+          const pick = cands.find(({ c }) => canPay({ generic: Math.round(c.cmc), pips: { G: 1 } }));
+          if (pick) {
+            pay({ generic: Math.round(pick.c.cmc), pips: { G: 1 } }); hand.splice(hand.indexOf(gz), 1); record(gz);
+            const t = lib.splice(pick.i, 1)[0]; lib.push(gz); shuffle(lib, rng);
+            if (t.land) bf.push(newSlot(t, true)); else { record(t); addPerm(t); }
+            return true;
+          }
+        }
       }
       // 目標のクリーチャー（またはPactで探せる目標）を、このターンの残りの土地プレイで唱えられそうなら、ほかの呪文にマナを使わずに取っておく
-      const reserve = (() => {
-        const gc = hand.find(c => c.goal) || (hand.some(c => c.pact) ? lib.find(c => c.goal) : null);
-        if (!gc || canPay(effCost(gc))) return false;
-        const need = Math.round(gc.cmc);
-        const best = Math.max(0, ...hand.filter(c => c.land).map(c => landMana(c.p, bf, null) * (c.p.bounce && untapFx.amulet > 1 ? untapFx.amulet : 1)));
-        return avail() < need && avail() + (landDrop ? best : 0) >= need;
-      })();
+      const reserve = reserve0();
       // 1d. Malevolent Rumble 型（上 N 枚からパーマネントを手札に）: 目標を確定できる手段が手札になければ目標を最優先、
       //     あれば精力の護符（未設置）→ 土地を増やすカード → 土地（手札になければ）→ 目標の順
       const rb = !reserve && hand.find(c => c.digPerm && canPay(effCost(c)));
@@ -1220,7 +1238,7 @@
       // 5. 主力 → それ以外（妨害は構えるので唱えない）。重いものから唱えてマナを使い切る
       // 普通に払えなければ代替コスト（想起・疾駆・威迫・「rather than pay」など）を使う
       // 待機は、普通にも代替コストでも唱えられないときに、待機コストを払えれば待機する（唱えられるターンに唱える）
-      const spells = hand.filter(c => !c.land && !c.disrupt && !c.rock && !c.search && !c.dig && !c.pact && !c.gsz && !c.digPerm && !(c.fast && c.fast.hand) && (canHard(c) || altOpt(c) || (c.susp && canPay(c.susp.cost))));
+      const spells = hand.filter(c => !c.land && !c.disrupt && !c.rock && !c.search && !c.dig && !c.pact && !c.gsz && !c.digPerm && !c.scapeshift && !(c.fast && c.fast.hand) && (canHard(c) || altOpt(c) || (c.susp && canPay(c.susp.cost))));
       if (spells.length && !reserve) {
         spells.sort((a, b) => (b.key - a.key) || (b.cmc - a.cmc));
         const c = spells[0];
