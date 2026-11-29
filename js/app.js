@@ -408,7 +408,7 @@
     // デッキに登録済みのコンボ（パーツとデッキ要件がそろっているもの）を一人回しでもそろったか見る
     const lands = state.main.filter(e => rolesOf(e).includes('land')).reduce((s, e) => s + e.qty, 0);
     const combos = window.Combos ? Combos.detect({ main: state.main }, lands).filter(x => x.complete).map(x => ({ name: x.combo.name, pieces: x.combo.pieces })) : [];
-    const sig = list.map(e => `${e.qty}:${e.card.name}:${catOf(e)}`).sort().join('|') + '#' + combos.map(c => c.name).join('|') + '#v9';
+    const sig = list.map(e => `${e.qty}:${e.card.name}:${catOf(e)}`).sort().join('|') + '#' + combos.map(c => c.name).join('|') + '#v10';
     if (simCache.sig !== sig) {
       simCache = { sig, result: null, pending: true };
       box.innerHTML = list.length ? '<p class="hint">一人回し中…</p>' : '';
@@ -419,7 +419,12 @@
         const groups = { land: list.filter(e => Roles.inspect(e.card).roles.includes('manalock')).map(e => e.card.name) };
         // 行動干渉は1枚ずつ（カードごとに最速で着地するターンが違うため）
         list.filter(e => Roles.inspect(e.card).roles.includes('action')).forEach(e => { groups['act:' + e.card.name] = [e.card.name]; });
-        try { r = ManaSim.simulate(list.map(e => ({ qty: e.qty, card: e.card, cat: catOf(e) })), { combos, groups }); } catch (err) { console.error(err); }
+        try {
+          const ents = list.map(e => ({ qty: e.qty, card: e.card, cat: catOf(e) }));
+          r = ManaSim.simulate(ents, { combos, groups });
+          // 比較用: マリガンしない場合（回数は少なめ）
+          if (r && r.mulligan) r.noMull = ManaSim.simulate(ents, { combos, iters: 500, mulligan: false });
+        } catch (err) { console.error(err); }
         if (r) r.comboNames = combos.map(c => c.name);
         simCache = { sig, result: r, pending: false };
         renderAnalysis();
@@ -443,6 +448,15 @@
       const unused5 = r.turns >= 5 ? r.play.unused[4] : 0;
       // 良し悪しの目安は置かず、成立率そのものを出す（新しいアーキタイプを試すときに、既存のデッキとの比較で判断しないため）
       const B = { group: 'base', replacesLand: true, level: 'info' };
+      // マリガン: 2ターン目までに手札の土地で何かできる手札だけをキープ（ロンドン・マリガン、5枚まで）
+      if (r.play.mull) {
+        const m = side => r[side].mull.map(pctTxt).join('・');
+        const nm = r.noMull && r.noMull.play.curve ? r.noMull.play.curve.reduce((s2, x) => s2 + x.qty * x.ok, 0) / W : null;
+        tips.push({ ...B, text: r.mulligan
+          ? `キープした枚数は7枚・6枚・5枚の順に先手${m('play')}／後手${m('draw')}（2ターン目までに手札の土地で何か使える手札だけをキープ。ギリギリのキープは数えない厳しめの基準）。以下の数字はマリガン込み${nm != null ? `で、マリガンしない場合のカーブどおりに唱えられる率は先手${pctTxt(nm)}` : ''}。`
+          : r.mullSkipped ? '2ターン目までに使えるカードがデッキにないので、マリガンの基準は当てはめていません（全部7枚でキープした場合の数字）。' : '' });
+        if (!tips[tips.length - 1].text) tips.pop();
+      }
       // サイクリング持ちは、唱える・サイクリングするのどちらで使うかを決めず、両方の率を並べる
       const hasCyc = cv.some(x => x.cyc);
       const eitherOf = side => r[side].curve.reduce((s2, x) => s2 + x.qty * (x.cyc ? x.cyc.either : x.ok), 0) / W;

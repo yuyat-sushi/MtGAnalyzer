@@ -272,6 +272,11 @@ function simOf(ds) {
       return { ok: w('ok'), alt: w('alt'), mana: w('mana'), color: w('color'), either };
     })(),
     screw3: +(1 - (s.ge[2][3] || 0)).toFixed(3),
+    // マリガン: 7枚・6枚・5枚でキープした率
+    mull: s.mull ? r2(s.mull) : null,
+    // 2ターン目までに使える（MV2以下の）土地以外のカードの枚数（集計値）
+    early: s.early,
+    mullSamples: s.mullSamples || undefined, // 確認用: マリガンした手札の例（先手のみ）
     // 目標のクリーチャー（Primeval Titan など）を2〜5ターン目までに唱えた率・速攻で攻撃した率
     goal: (s.goal || []).map(x => ({ name: x.name, cast: r2([2, 3, 4, 5].map(t => x.cast[t - 1])), haste: r2([2, 3, 4, 5].map(t => x.haste[t - 1])),
       access: r2([2, 3, 4, 5].map(t => s.goalAccess[t - 1])), mana6: r2([2, 3, 4, 5].map(t => s.ge[t - 1][6] || 0)) })),
@@ -299,7 +304,8 @@ function simOf(ds) {
   const selfRm = Object.fromEntries([...new Set([...Object.keys(r.play.rmActs || {}), ...Object.keys(r.draw.rmActs || {})])]
     .map(n => { const c = rep.cards.find(x => x.card.name === n); return [n, c ? ManaSim.selfRemovalOf(c.card) : null]; }).filter(([, v]) => v));
   // 目標のクリーチャーがあるデッキは、確認用に最初の数ゲームの様子とリストを残す
-  const goalDebug = r.play.goal && r.play.goal.length ? { list: rep.cards.map(c => [c.qty, c.card.name]), traces: r.play.traces } : undefined;
+  // 個別のデッキリストそのものは再配布しない（MTG_decklistcache の利用方針）。一人回しの様子だけを残す
+  const goalDebug = r.play.goal && r.play.goal.length ? { traces: r.play.traces } : undefined;
   return { turns: [3, 4, 5], combos: combos.map(c => c.name), hasDisrupt: r.hasDisrupt, play: side(r.play), draw: side(r.draw), actCards, selfRm, access: r.access, goalDebug };
 }
 
