@@ -273,7 +273,8 @@ function simOf(ds) {
     })(),
     screw3: +(1 - (s.ge[2][3] || 0)).toFixed(3),
     // 目標のクリーチャー（Primeval Titan など）を2〜5ターン目までに唱えた率・速攻で攻撃した率
-    goal: (s.goal || []).map(x => ({ name: x.name, cast: r2([2, 3, 4, 5].map(t => x.cast[t - 1])), haste: r2([2, 3, 4, 5].map(t => x.haste[t - 1])) })),
+    goal: (s.goal || []).map(x => ({ name: x.name, cast: r2([2, 3, 4, 5].map(t => x.cast[t - 1])), haste: r2([2, 3, 4, 5].map(t => x.haste[t - 1])),
+      access: r2([2, 3, 4, 5].map(t => s.goalAccess[t - 1])), mana6: r2([2, 3, 4, 5].map(t => s.ge[t - 1][6] || 0)) })),
     // 待機・マナ・コストを持たないカードを、3・4・5ターン目までに唱えた率（手段ごと）
     suspend: (s.suspend || []).map(x => ({ name: x.name, qty: x.qty, via: Object.fromEntries(Object.entries(x.via).map(([k, v]) => [k, r2([3, 4, 5].map(t => v[t - 1]))])) })),
     // カーブどおりに唱えにくいカード（低い順に5種）

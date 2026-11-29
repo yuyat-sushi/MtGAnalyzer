@@ -1322,6 +1322,8 @@
         cyCards.forEach(({ c }) => { (g.cycOk = g.cycOk || {})[c.name] = canPay(c.cyc.cost); });
         bf.forEach((l, i) => { l.used = saved[i]; }); rocks.forEach((r, i) => { r.used = savedR[i]; });
       }
+      // 目標のクリーチャーに届く手段（目標そのもの・Pact・GSZ・変成）を手札に持ったか、すでに出したか
+      if (!g.access && (hand.some(c => c.goal || c.pact || c.gsz || c.transmute != null) || deck.cards.some(c => c.goal && c.name in g.cast))) g.access = turn;
       g.mana.push(total);
       // 色ごとに出せるマナ（その色だけを出すとしたときの最大。土地とマナを出すパーマネント）
       const cm = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
@@ -1358,7 +1360,8 @@
     const cycledAgg = {}; // カード名 → サイクリングした回数
     const viaAgg = {};
     const hasteAgg = {}; // 目標のクリーチャー → 出たターンに速攻で攻撃した（そのターンまでの）回数
-    const lostAgg = Array(turns).fill(0); // Summoner's Pact を払えずに負けた    // カード名 → 手段 → ターンごとの「そのターンまでに、その手段で最初に唱えた」回数 // カード名 → 唱えたターン r → ターン t → 行動の合計
+    const lostAgg = Array(turns).fill(0);
+    const accessAgg = Array(turns).fill(0); // 目標のクリーチャーに届く手段を手札に持った（そのターンまでの）回数 // Summoner's Pact を払えずに負けた    // カード名 → 手段 → ターンごとの「そのターンまでに、その手段で最初に唱えた」回数 // カード名 → 唱えたターン r → ターン t → 行動の合計
     const names = Object.fromEntries(NT.map(k => [k, {}])); // 種類 → カード名 → ターンごとの「戦場にある」回数
     const keys = new Set(keyNames);
     for (let n = 0; n < iters; n++) {
@@ -1382,6 +1385,7 @@
       for (const [name, n] of Object.entries(r.cycled)) { cycledAgg[name] = (cycledAgg[name] || 0) + n; }
       for (const [name, t] of Object.entries(r.haste)) { const a = (hasteAgg[name] = hasteAgg[name] || Array(turns).fill(0)); for (let k = t - 1; k < turns; k++) a[k]++; }
       if (r.lost) for (let k = r.lost - 1; k < turns; k++) lostAgg[k]++;
+      if (r.access) for (let k = r.access - 1; k < turns; k++) accessAgg[k]++;
       for (const [name, t] of Object.entries(r.cast)) {
         const v = r.via[name] || 'hard';
         const arr = ((viaAgg[name] = viaAgg[name] || {})[v] = viaAgg[name][v] || Array(turns).fill(0));
@@ -1429,6 +1433,7 @@
       // 目標のクリーチャー（Primeval Titan など）を唱えた率・出たターンに速攻で攻撃した率、Summoner's Pact を払えずに負けた率
       goal: [...new Set(deck.cards.filter(c => c.goal).map(c => c.name))].map(n => ({ name: n, cast: f(castBy[n] || Array(turns).fill(0)), haste: f(hasteAgg[n] || Array(turns).fill(0)) })),
       pactLost: f(lostAgg),
+      goalAccess: f(accessAgg),
       // 待機を持つカード・マナ・コストを持たないカードを、そのターンまでに唱えた率と手段の内訳（hard: 普通に、alt: 代替コスト、suspend: 待機、cascade: 続唱）
       suspend: deck.cards.filter((c, i, a) => (c.susp || c.noCost) && a.findIndex(x => x.name === c.name) === i).map(c => ({
         name: c.name, qty: deck.cards.filter(x => x.name === c.name).length, n: c.susp ? c.susp.n : null, noCost: c.noCost,
