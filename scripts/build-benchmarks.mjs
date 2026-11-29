@@ -304,9 +304,14 @@ function simOf(ds) {
   const selfRm = Object.fromEntries([...new Set([...Object.keys(r.play.rmActs || {}), ...Object.keys(r.draw.rmActs || {})])]
     .map(n => { const c = rep.cards.find(x => x.card.name === n); return [n, c ? ManaSim.selfRemovalOf(c.card) : null]; }).filter(([, v]) => v));
   // 目標のクリーチャーがあるデッキは、確認用に最初の数ゲームの様子とリストを残す
+  // 比較用: マリガンしない場合の主な数字（4ターン目の盤面・マナ・コンボ・目標のクリーチャー）
+  const r0 = ManaSim.simulate(rep.cards.map(c => ({ qty: c.qty, card: c.card, cat: c.cat })), { iters: 800, combos, mulligan: false });
+  const brief = x => ({ board4: r2o(x.board[3]), wide4: +x.wide[3].toFixed(2), mana: r2([3, 4, 5].map(t => x.avg[t - 1])), combo: r2([3, 4, 5].map(t => x.combo[t - 1])),
+    goal: (x.goal || []).map(g => r2([3, 4, 5].map(t => g.cast[t - 1]))) });
+  const noMull = r0 ? { play: brief(r0.play), draw: brief(r0.draw), withMull: { play: brief(r.play), draw: brief(r.draw) } } : undefined;
   // 個別のデッキリストそのものは再配布しない（MTG_decklistcache の利用方針）。一人回しの様子だけを残す
   const goalDebug = r.play.goal && r.play.goal.length ? { traces: r.play.traces } : undefined;
-  return { turns: [3, 4, 5], combos: combos.map(c => c.name), hasDisrupt: r.hasDisrupt, play: side(r.play), draw: side(r.draw), actCards, selfRm, access: r.access, goalDebug };
+  return { turns: [3, 4, 5], combos: combos.map(c => c.name), hasDisrupt: r.hasDisrupt, play: side(r.play), draw: side(r.draw), actCards, selfRm, access: r.access, goalDebug, noMull };
 }
 
 // ---------- メイン ----------
