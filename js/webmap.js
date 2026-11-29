@@ -6,7 +6,11 @@
   'use strict';
 
   let W = 900; // 描くたびに表示幅に合わせる（文字の大きさを実寸に保つ）
-  const NODE_H = 28;
+  // ノードの大きさ。画像表示ではカードの上半分（名前とイラスト）＋名前の帯、名前表示では横長の箱
+  const TXT_H = 28;
+  const IMG_W = 84, IMG_ART = 54, IMG_BAR = 14, IMG_H = IMG_ART + IMG_BAR;
+  let IMG = false;
+  let NODE_H = TXT_H;
   const MAX_TXT = 118;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const chW = ch => (/[\x00-\x7f]/.test(ch) ? 7 : 12);
@@ -16,6 +20,13 @@
     return out;
   };
   const widthOf = s => 34 + [...short(s)].reduce((w, ch) => w + chW(ch), 0);
+  const nodeW = n => (IMG ? IMG_W : widthOf(n.label));
+  // 画像の下の帯に入る長さに切る（帯は10pxの文字）
+  const shortBar = s => {
+    let w = 0, out = '';
+    for (const ch of s) { const cw = /[\x00-\x7f]/.test(ch) ? 5.6 : 10; if (w + cw > IMG_W - 8) return out + '…'; w += cw; out += ch; }
+    return out;
+  };
 
   // 決まった種から作る乱数（毎回同じ初期配置にする）
   function rng(seed) { let x = seed || 1; return () => { x = (x * 1103515245 + 12345) & 0x7fffffff; return x / 0x7fffffff; }; }
@@ -25,9 +36,10 @@
     const linked = new Set(edges.flatMap(e => [e.from, e.to]));
     const A = nodes.filter(n => linked.has(n.name)), B = nodes.filter(n => !linked.has(n.name));
     const rowH = NODE_H + 14;
-    const cols = Math.max(1, Math.floor(W / 160));
+    const cols = Math.max(1, Math.floor(W / (IMG ? IMG_W + 14 : 160)));
     const loneH = B.length ? Math.ceil(B.length / cols) * rowH + 30 : 0;
-    const top = Math.max(300, Math.min(1400, 120 + A.length * (W < 600 ? 36 : 26)));
+    const per = (W < 600 ? 36 : 26) * (IMG ? 1.9 : 1);
+    const top = Math.max(300, Math.min(IMG ? 2200 : 1400, 120 + A.length * per));
     const H = top + loneH;
     const pos = {};
     const rand = rng(A.length * 7 + edges.length);
@@ -44,7 +56,7 @@
       A.forEach(n => { d[n.name] = { x: 0, y: 0 }; });
       for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) {
         const p = pos[A[i].name], q = pos[A[j].name];
-        let dx = p.x - q.x, dy = (p.y - q.y) * 1.6; // 横長のノードなので縦方向を強めに離す
+        let dx = p.x - q.x, dy = (p.y - q.y) * (IMG ? 1.1 : 1.6); // 横長のノードなので縦方向を強めに離す
         const dist = Math.max(1, Math.hypot(dx, dy));
         const f = (k * k) / dist;
         dx = dx / dist * f; dy = dy / dist * f;
@@ -65,7 +77,7 @@
         const len = Math.max(1, Math.hypot(v.x, v.y));
         p.x += v.x / len * Math.min(len, temp);
         p.y += v.y / len * Math.min(len, temp);
-        const hw = widthOf(n.label) / 2 + 4;
+        const hw = nodeW(n) / 2 + 4;
         p.x = Math.min(W - hw, Math.max(hw, p.x));
         p.y = Math.min(top - NODE_H, Math.max(NODE_H, p.y));
       });
@@ -75,14 +87,14 @@
       let moved = false;
       for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) {
         const p = pos[A[i].name], q = pos[A[j].name];
-        const ox = (widthOf(A[i].label) + widthOf(A[j].label)) / 2 + 8 - Math.abs(p.x - q.x);
+        const ox = (nodeW(A[i]) + nodeW(A[j])) / 2 + 8 - Math.abs(p.x - q.x);
         const oy = NODE_H + 10 - Math.abs(p.y - q.y);
         if (ox <= 0 || oy <= 0) continue;
         moved = true;
         if (oy < ox) { const s = (p.y <= q.y ? -1 : 1) * oy / 2; p.y += s; q.y -= s; }
         else { const s = (p.x <= q.x ? -1 : 1) * ox / 2; p.x += s; q.x -= s; }
         for (const [n, r] of [[A[i], p], [A[j], q]]) {
-          const hw = widthOf(n.label) / 2 + 4;
+          const hw = nodeW(n) / 2 + 4;
           r.x = Math.min(W - hw, Math.max(hw, r.x));
           r.y = Math.min(top - NODE_H / 2, Math.max(NODE_H / 2 + 2, r.y));
         }
@@ -106,22 +118,25 @@
 
   /**
    * opts: {
-   *   nodes: [{ name, qty, label, color, cat }], edges: [{from,to,type,note}], types: [{id,label,color,directed}],
+   *   nodes: [{ name, qty, label, color, cat, img }], image: 画像で描くか, edges: [{from,to,type,note}], types: [{id,label,color,directed}],
    *   broad: {name: [txt]}, saved: {name: [x,y]} | null, hidden: Set(type),
-   *   catIndex(node), onMove(posMap), onSelect(name, el), onToggle(type, on), onReset(), onHover(name|null, ev)
+   *   catIndex(node), onMove(posMap), onSelect(name, el), onToggle(type, on), onReset(), onHover(name|null, ev),
+   *   onMode(image: bool), onLongPress(name)
    * }
    */
   function render(rootEl, opts) {
     const { nodes, edges, types } = opts;
     const hidden = opts.hidden || new Set();
     W = Math.max(320, Math.min(1100, Math.round(rootEl.clientWidth || 900)));
+    IMG = !!opts.image;
+    NODE_H = IMG ? IMG_H : TXT_H;
     const L = layout(nodes, edges, opts.catIndex);
     const pos = {};
     let H = L.H;
     // 保存する位置は、横は幅に対する割合（千分率）、縦はそのまま
     for (const n of nodes) {
       const s = opts.saved && opts.saved[n.name];
-      const hw = widthOf(n.label) / 2;
+      const hw = nodeW(n) / 2;
       pos[n.name] = s ? { x: Math.min(W - hw, Math.max(hw, s[0] / 1000 * W)), y: s[1] } : { ...L.pos[n.name] };
       H = Math.max(H, pos[n.name].y + NODE_H);
     }
@@ -146,7 +161,7 @@
       const q = clip(b, { x: cx, y: cy }, nb.w / 2 + 3, NODE_H / 2 + 3);
       return `M${p.x.toFixed(1)},${p.y.toFixed(1)} Q${cx.toFixed(1)},${cy.toFixed(1)} ${q.x.toFixed(1)},${q.y.toFixed(1)}`;
     };
-    nodes.forEach(n => { n.w = widthOf(n.label); });
+    nodes.forEach(n => { n.w = nodeW(n); });
 
     const legend = types.map(t => `<label class="map-type${counts[t.id] ? '' : ' none'}"><input type="checkbox" data-type="${t.id}" ${hidden.has(t.id) ? '' : 'checked'} ${counts[t.id] ? '' : 'disabled'}>
       <span class="map-sw" style="background:${t.color}${t.directed ? '' : ';background:repeating-linear-gradient(90deg,' + t.color + ' 0 5px,transparent 5px 8px)'}"></span>${esc(t.label)} <span class="muted">${counts[t.id]}</span></label>`).join('');
@@ -161,8 +176,25 @@
     const nodeSvg = nodes.map(n => {
       const p = pos[n.name];
       const broad = (opts.broad && opts.broad[n.name]) || [];
-      return `<g class="map-node" data-name="${esc(n.name)}" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})">
-        <title>${esc(n.label)}${n.qty ? ' ×' + n.qty : ''}${broad.length ? '\n' + broad.map(esc).join('\n') : ''}</title>
+      const head = `<g class="map-node${IMG ? ' img' : ''}" data-name="${esc(n.name)}" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})">
+        <title>${esc(n.label)}${n.qty ? ' ×' + n.qty : ''}${broad.length ? '\n' + broad.map(esc).join('\n') : ''}</title>`;
+      if (IMG) {
+        const x0 = -IMG_W / 2, y0 = -IMG_H / 2;
+        // カードの画像（small は 146×204）を幅に合わせて置き、上の部分だけ見せる。少し下げて枠の余白を切る
+        const ih = IMG_W * 204 / 146;
+        return `${head}
+        <rect x="${x0}" y="${y0}" width="${IMG_W}" height="${IMG_H}" rx="6" class="map-card-bg"></rect>
+        ${n.img ? `<image href="${esc(n.img)}" x="${x0}" y="${y0 - 3}" width="${IMG_W}" height="${ih.toFixed(1)}" clip-path="url(#map-clip-art)" preserveAspectRatio="xMidYMin slice"></image>`
+          : `<rect x="${x0}" y="${y0}" width="${IMG_W}" height="${IMG_ART}" rx="6" fill="${n.color}" fill-opacity="0.22"></rect>`}
+        <rect x="${x0}" y="${y0 + IMG_ART}" width="${IMG_W}" height="${IMG_BAR}" class="map-bar"></rect>
+        <text x="0" y="${y0 + IMG_ART + 10.5}" class="map-bar-text" text-anchor="middle">${esc(shortBar(n.label))}</text>
+        <rect x="${x0}" y="${y0}" width="${IMG_W}" height="${IMG_H}" rx="6" fill="none" stroke="${n.color}" stroke-width="2.5"></rect>
+        <rect x="${x0 + 2}" y="${y0 + 2}" width="15" height="15" rx="4" class="map-badge"></rect>
+        <text x="${x0 + 9.5}" y="${y0 + 13.5}" class="map-qty" text-anchor="middle">${n.qty}</text>
+        ${broad.length ? `<rect x="${-x0 - 17}" y="${y0 + 2}" width="15" height="15" rx="4" class="map-badge"></rect><text x="${-x0 - 9.5}" y="${y0 + 14}" class="map-star" text-anchor="middle">＊</text>` : ''}
+      </g>`;
+      }
+      return `${head}
         <rect x="${-n.w / 2}" y="${-NODE_H / 2}" width="${n.w}" height="${NODE_H}" rx="7" fill="${n.color}" fill-opacity="0.22" stroke="${n.color}"></rect>
         <text x="${-n.w / 2 + 8}" y="4" class="map-qty">${n.qty}</text>
         <text x="${-n.w / 2 + 22}" y="4">${esc(short(n.label))}${broad.length ? ' ＊' : ''}</text>
@@ -175,13 +207,15 @@
       + (opts.broad && Object.keys(opts.broad).length ? `<div class="map-list-group"><div class="map-list-head">線を省いたつながり（＊）</div>${Object.entries(opts.broad).filter(([nm]) => byName[nm]).map(([nm, l]) => `<div>${esc(byName[nm].label)} <span class="muted">${l.map(esc).join('／')}</span></div>`).join('')}</div>` : '');
 
     rootEl.innerHTML = `<div class="map-wrap">
-      <div class="map-tools"><div class="map-legend">${legend}</div><button type="button" class="map-reset" data-map="reset" title="ドラッグで動かした位置を最初の並びに戻す">配置を戻す</button></div>
+      <div class="map-tools"><div class="map-legend">${legend}</div><div class="map-btns">
+        <div class="seg map-mode"><button type="button" data-mode="image" class="seg-btn${IMG ? " active" : ""}">画像</button><button type="button" data-mode="text" class="seg-btn${IMG ? "" : " active"}">名前</button></div>
+        <button type="button" class="map-reset" data-map="reset" title="ドラッグで動かした位置を最初の並びに戻す">配置を戻す</button></div></div>
       <svg class="map-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMin meet">
-        <defs>${markers}</defs>
+        <defs>${markers}${IMG ? `<clipPath id="map-clip-art" clipPathUnits="userSpaceOnUse"><rect x="${-IMG_W / 2}" y="${-IMG_H / 2}" width="${IMG_W}" height="${IMG_ART}" rx="6"></rect></clipPath>` : ''}</defs>
         ${L.loneCount && !opts.saved ? `<text x="8" y="${L.top + 10}" class="map-note">関係の見つからないカード</text>` : ''}
         <g class="map-edges">${edgeSvg}</g><g class="map-nodes">${nodeSvg}</g>
       </svg>
-      <p class="hint">カードはドラッグで動かせます。タップ（クリック）で役割を編集。線の上にカーソルを置くと理由が出ます。＊は線を省いたつながりがあるカード。</p>
+      <p class="hint">カードはドラッグで動かせます。タップ（クリック）で役割を編集${IMG ? '、長押しでカードを拡大' : ''}。線の上にカーソルを置くと理由が出ます。＊は線を省いたつながりがあるカード。</p>
       <details class="map-list"><summary>関係の一覧（${edges.length}本）</summary>${listHTML || '<div class="muted">関係は見つかりませんでした</div>'}</details>
     </div>`;
 
@@ -214,6 +248,11 @@
       if (!g) return;
       const name = g.dataset.name, p0 = toSvg(ev);
       drag = { name, g, dx: pos[name].x - p0.x, dy: pos[name].y - p0.y, sx: ev.clientX, sy: ev.clientY, moved: false, id: ev.pointerId };
+      // 長押し（タッチ）でカードを拡大。拡大したときはタップ扱いにしない
+      if (ev.pointerType !== 'mouse' && opts.onLongPress) {
+        const d = drag;
+        d.timer = setTimeout(() => { if (drag === d && !d.moved) { d.long = true; opts.onLongPress(name); } }, 500);
+      }
       g.setPointerCapture(ev.pointerId);
       focus(name);
       ev.preventDefault();
@@ -227,6 +266,7 @@
       }
       if (!drag.moved && Math.hypot(ev.clientX - drag.sx, ev.clientY - drag.sy) < 5) return;
       drag.moved = true;
+      clearTimeout(drag.timer);
       if (opts.onHover) opts.onHover(null, ev);
       const p = toSvg(ev), n = byName[drag.name];
       const x = Math.min(W - n.w / 2, Math.max(n.w / 2, p.x + drag.dx));
@@ -239,7 +279,8 @@
     const end = ev => {
       if (!drag) return;
       const d = drag; drag = null;
-      if (d.moved) {
+      clearTimeout(d.timer);
+      if (d.long) { /* 長押しで拡大した */ } else if (d.moved) {
         const out = {};
         for (const n of nodes) out[n.name] = [Math.round(pos[n.name].x / W * 1000), Math.round(pos[n.name].y)];
         if (opts.onMove) opts.onMove(out);
@@ -253,6 +294,10 @@
     rootEl.querySelector('.map-legend').addEventListener('change', ev => {
       const t = ev.target.dataset.type;
       if (t && opts.onToggle) opts.onToggle(t, ev.target.checked);
+    });
+    rootEl.querySelector('.map-mode').addEventListener('click', ev => {
+      const m = ev.target.dataset.mode;
+      if (m && (m === 'image') !== IMG && opts.onMode) opts.onMode(m === 'image');
     });
     rootEl.querySelector('[data-map="reset"]').addEventListener('click', () => { if (opts.onReset) opts.onReset(); });
   }

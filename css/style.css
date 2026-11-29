@@ -417,7 +417,15 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 .map-type.none { opacity: .4; cursor: default; }
 .map-sw { display: inline-block; width: 16px; height: 4px; border-radius: 2px; }
 .map-reset { font-size: 12px; padding: 3px 10px; }
-.map-svg { width: 100%; height: auto; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; user-select: none; -webkit-user-select: none; }
+.map-btns { display: flex; gap: 6px; align-items: center; }
+.map-node.img .map-card-bg { fill: #111; }
+.map-node.img .map-bar { fill: rgba(10, 12, 18, .88); }
+.map-node.img .map-bar-text { font-size: 10px; fill: var(--text); }
+.map-node.img .map-badge { fill: rgba(10, 12, 18, .82); }
+.map-node.img .map-qty { font-size: 11px; }
+.map-node.img .map-star { font-size: 10px; fill: var(--gold); }
+.map-node image { pointer-events: none; }
+.map-svg { -webkit-touch-callout: none; width: 100%; height: auto; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; user-select: none; -webkit-user-select: none; }
 .map-edge { fill: none; stroke-width: 1.8; opacity: .75; transition: opacity .12s; }
 .map-node { cursor: grab; touch-action: none; transition: opacity .12s; }
 .map-node:active { cursor: grabbing; }
