@@ -170,6 +170,11 @@
     }
     p.colors = (card.producedMana || []).filter(x => /^[WUBRGC]$/.test(x));
     // 信心の能力の色（好きな色）は、信心があるときだけ出る。ふだんの色は、ほかのマナ能力に書かれている色だけ
+    // 出たときに好きな色を1つ出す土地（Crumbling Vestige）は、タップで出る色だけを普段の色にする（出たときのマナは別に数える）
+    if (/When [^.]*? enters[^.]*?, add one mana of any color/i.test(text)) {
+      const tc = [...new Set((text.match(/\{T\}: Add ((?:\{[WUBRGC]\})+)/g) || []).flatMap(x => x.match(/[WUBRGC](?=\})/g)))];
+      if (tc.length) p.colors = tc;
+    }
     if (p.devotion) p.colors = [...new Set((text.match(/\{T\}: Add ((?:\{[WUBRGC]\})+)/g) || []).flatMap(x => x.match(/[WUBRGC](?=\})/g)))];
     if (!p.colors.length) p.colors = ['C'];
     p.bounce = /return a land you control to its owner's hand/i.test(text);
@@ -967,6 +972,7 @@
         }
         bf.push(newSlot(c, (spec.tapped || entersTappedBase(c.p, bf)) && !(untapFx.amulet > 0 || untapFx.lands)));
         amuletBonus(c.p);
+        if (c.p.etbMana) floated = { amt: (floated ? floated.amt - floated.used : 0) + c.p.etbMana, used: 0 };
         if (spec.alsoHand && first) { const j = pickTarget(spec, 'hand'); if (j >= 0) hand.push(takeFromLib(j)); }
       } else hand.push(c);
     };
