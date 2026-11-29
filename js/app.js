@@ -12,7 +12,7 @@
   let groupMode = 'role';
 
   function blankDeck() {
-    return { name: '', format: 'constructed', archetype: 'midrange', meta: '', metaArch: 'auto', main: [], side: [] };
+    return { name: '', format: 'constructed', meta: 'modern', metaArch: 'auto', main: [], side: [] };
   }
 
   function rolesOf(e) {
@@ -37,7 +37,7 @@
   function serialize(deck) {
     // カードデータ本体は Scryfall キャッシュ側にあるので、名前と手動役割だけ保存
     const z = l => l.map(e => ({ name: e.name, qty: e.qty, manualRoles: e.manualRoles || null, manualCat: e.manualCat || null }));
-    return { name: deck.name, format: deck.format, archetype: deck.archetype, meta: deck.meta || '', metaArch: deck.metaArch || 'auto', main: z(deck.main), side: z(deck.side) };
+    return { name: deck.name, format: deck.format, meta: deck.meta || 'modern', metaArch: deck.metaArch || 'auto', main: z(deck.main), side: z(deck.side) };
   }
   function saveCurrent() {
     try { localStorage.setItem(STORE_CURRENT, JSON.stringify(serialize(state))); } catch (e) { /* noop */ }
@@ -204,9 +204,9 @@
     saveCurrent();
     $('#deckName').value = state.name || '';
     $('#format').value = state.format;
-    $('#archetype').value = state.archetype;
-    $('#archetype').disabled = state.format !== 'constructed';
-    $('#metaFormat').value = state.meta || '';
+    if (!state.meta) state.meta = 'modern';
+    $('#metaFormat').value = state.meta;
+    $('#metaFormat').disabled = state.format !== 'constructed';
     if (!state.metaArch) state.metaArch = 'auto';
     fillArchSelect();
 
@@ -294,7 +294,7 @@
   function renderAnalysis() {
     const entries = state.main.map(e => ({ qty: e.qty, card: e.card, roles: rolesOf(e), cat: catOf(e) }));
     const cmp = metaComparison();
-    const a = Roles.analyze(entries, state.format, state.archetype, cmp && cmp.group ? { targets: cmp.targets, label: cmp.label } : null);
+    const a = Roles.analyze(entries, state.format, cmp && cmp.group ? { targets: cmp.targets, label: cmp.label } : null);
     renderMeta(cmp, a);
     renderTags(a, cmp && cmp.group);
 
@@ -324,7 +324,7 @@
       return v ? `<div style="width:${v / a.total * 100}%;background:${c.color}" title="${c.label} ${v}枚 (${(v / a.total * 100).toFixed(0)}%)"></div>` : '';
     }).join('')}</div>` : '';
     $('#roleBars').innerHTML = stack + cats +
-      `<p class="hint">太字＝大カテゴリ（主な採用理由。1枚につき1つ）、押すと小カテゴリ（1枚に複数可）を表示。点線の枠＝${cmp && cmp.group ? `上位デッキ（${esc(cmp.label)}）の中央50%の範囲` : 'フォーマット/アーキタイプ別の目安'}。</p>`;
+      `<p class="hint">太字＝大カテゴリ（主な採用理由。1枚につき1つ）、押すと小カテゴリ（1枚に複数可）を表示。点線の枠＝${cmp && cmp.group ? `上位デッキ（${esc(cmp.label)}）の中央50%の範囲` : '目安（統率者・リミテッドのみ）'}。</p>`;
     $('#roleBars').querySelectorAll('details.cat-detail').forEach(d => d.addEventListener('toggle', () => {
       if (d.open) openCats.add(d.dataset.cat); else openCats.delete(d.dataset.cat);
     }));
@@ -595,9 +595,12 @@
   }
 
   /** 比較対象のグループ（アーキタイプ or 全体）と、役割ごとの目安範囲を返す */
+  // 比較のしかた（state.metaArch）: auto（自動判定したアーキタイプの中央値と比べる）／個別のアーキタイプ／
+  //   all（フォーマット全体: 中央値とは比べず、フォーマットでよく採用されているカードを出す）／none（オリジナルデッキ: 比べない）
+  // どれでも、環境への対策（上位デッキ）はそのフォーマットのデータで出す。リミテッド・統率者は対象外
   function metaComparison() {
     const fmt = state.meta;
-    if (!fmt) return null;
+    if (!fmt || state.format !== 'constructed') return null;
     const m = metaStore[fmt];
     if (!m) { loadMeta(fmt); return { status: 'loading' }; }
     if (m.status !== 'ok') return { status: m.status, message: m.message };
@@ -606,14 +609,17 @@
     if (state.main.length) {
       detected = Archetype.classify({ main: state.main, side: state.side }, m.defs, deckColors());
     }
-    if (state.metaArch === 'auto') {
+    let mode = state.metaArch;
+    if (mode === 'auto') {
       if (detected) group = bench.archetypes.find(a => a.name === detected.name);
-      how = group ? '自動判定' : '自動判定できなかったのでフォーマット全体';
-    } else if (state.metaArch !== 'all') {
-      group = bench.archetypes.find(a => a.name === state.metaArch);
+      how = group ? '自動判定' : '自動判定できなかったので、フォーマット全体';
+      if (!group) mode = 'all';
+    } else if (mode !== 'all' && mode !== 'none') {
+      group = bench.archetypes.find(a => a.name === mode);
       how = '手動で選択';
+      if (!group) mode = 'all';
     }
-    if (!group) { group = { name: `${bench.format} 全体`, ...bench.overall, keyCards: null }; if (!how) how = 'フォーマット全体'; }
+    if (!group) return { status: 'ok', bench, detected, group: null, mode, how: how || (mode === 'none' ? 'オリジナルデッキ' : 'フォーマット全体'), targets: {}, label: '' };
     const targets = {};
     for (const [k, s] of Object.entries(group.roles || {})) {
       if (Roles.ROLE_MAP[k]) targets[k] = [Math.floor(s.q1), Math.ceil(s.q3)];
@@ -621,26 +627,37 @@
     for (const [k, s] of Object.entries(group.cats || {})) {
       if (Roles.CAT_MAP[k]) targets['cat:' + k] = [Math.floor(s.q1), Math.ceil(s.q3)];
     }
-    return { status: 'ok', bench, detected, group, how, targets, label: group.name };
+    return { status: 'ok', bench, detected, group, mode: 'arch', how, targets, label: group.name };
   }
 
   function fillArchSelect() {
     const sel = $('#metaArch');
     const m = state.meta && metaStore[state.meta];
     const archs = m && m.status === 'ok' ? m.bench.archetypes : [];
-    sel.disabled = !state.meta;
-    sel.innerHTML = `<option value="auto">アーキタイプ: 自動判定</option><option value="all">フォーマット全体</option>` +
+    sel.disabled = !state.meta || state.format !== 'constructed';
+    sel.innerHTML = `<option value="auto">アーキタイプ: 自動判定</option><option value="all">フォーマット全体（よく使われるカード）</option><option value="none">なし（オリジナルデッキ）</option>` +
       archs.map(a => `<option value="${esc(a.name)}">${esc(a.name)}（${a.n}${a.reference ? '・参考値' : ''}）</option>`).join('');
     sel.value = [...sel.options].some(o => o.value === state.metaArch) ? state.metaArch : 'auto';
   }
 
   function renderMeta(cmp, a) {
     const box = $('#metaInfo');
-    if (!cmp) { box.innerHTML = '<p class="hint">フォーマットを選ぶと、MTGOで勝っているデッキの役割の枚数と比べられるよ。</p>'; return; }
+    if (!cmp) { box.innerHTML = state.format !== 'constructed' ? '<p class="hint">リミテッド・統率者は、上位デッキとの比較の対象外だよ。</p>' : '<p class="hint">フォーマットを選ぶと、MTGOで勝っているデッキと比べられるよ。</p>'; return; }
     if (cmp.status === 'loading') { box.innerHTML = '<p class="hint">集計データを読み込み中…</p>'; return; }
     if (cmp.status === 'missing') { box.innerHTML = '<p class="hint">まだ集計データがありません。GitHub の Actions タブで「Build benchmarks」を実行してね。</p>'; return; }
     if (cmp.status !== 'ok') { box.innerHTML = `<p class="hint">集計データを読み込めませんでした（${esc(cmp.message || '')}）</p>`; return; }
     const { bench, detected, group } = cmp;
+    const src = `<p class="hint">${esc(bench.window.from)}〜${esc(bench.window.to)} の MTGO 公開デッキリスト（Challenge上位・リーグ5-0、${bench.events} 大会）を集計。
+      出典: <a href="https://github.com/fbettega/MTG_decklistcache" target="_blank" rel="noopener">MTG_decklistcache</a> /
+      アーキタイプ定義: <a href="https://github.com/Badaro/MTGOFormatData" target="_blank" rel="noopener">MTGOFormatData</a>（MIT）</p>`;
+    const cardList = list => `<ul>${list.map(c => `<li><span class="kc-name">${esc(c.name)}</span><span class="muted">${Math.round(c.rate * 100)}%・平均${c.avg}枚</span><span class="kc-roles">${c.cat && Roles.CAT_MAP[c.cat] ? `<span class="chip cat-chip" style="background:${Roles.CAT_MAP[c.cat].color}">${Roles.CAT_MAP[c.cat].label}</span>` : ''}${Roles.normalizeRoles(c.roles).map(r => `<span class="chip" style="background:${Roles.ROLE_MAP[r].color}">${Roles.ROLE_MAP[r].label}</span>`).join('')}</span></li>`).join('')}</ul>`;
+    if (!group) {
+      if (cmp.mode === 'none') { box.innerHTML = `<div class="meta-group">比較対象：<b>なし（オリジナルデッキ）</b>。カテゴリの枚数は上位デッキと比べず、環境への対策だけ ${esc(bench.format)} のデータで出すよ。</div>${src}`; return; }
+      const fc = bench.overall.keyCards || [];
+      box.innerHTML = `<div class="meta-group">比較対象：<b>${esc(bench.format)} 全体</b>（${esc(cmp.how)}）・${bench.overall.n} デッキ。中央値とは比べず、フォーマットでよく採用されているカードを出すよ。</div>
+        ${fc.length ? `<details class="meta-keys" open><summary>${esc(bench.format)} でよく採用されているカード（土地以外・採用率順）</summary>${cardList(fc)}</details>` : '<p class="hint">よく採用されているカードは、次回の集計後に表示されます。</p>'}${src}`;
+      return;
+    }
     const det = detected ? `<div class="meta-detect">このデッキの判定：<b>${esc(detected.name)}</b>${detected.kind === 'fallback' ? '（近い構成から推定）' : ''}${detected.conflicts.length ? `<span class="muted">（他の候補: ${detected.conflicts.map(esc).join(', ')}）</span>` : ''}</div>` : '';
     // 大カテゴリ → その小カテゴリ の順に並べる
     const row = (key, label, v, s, cls) => {
@@ -655,15 +672,12 @@
       row('cat:' + c.id, `<b>${c.label}</b>`, a.catCount[c.id] || 0, (group.cats || {})[c.id], 'cat') +
       Roles.ROLES.filter(r => r.cat === c.id && r.id !== 'other').map(r => row(r.id, r.label, a.roleCount[r.id] || 0, (group.roles || {})[r.id], 'sub')).join('')
     ).join('');
-    const keys = group.keyCards ? `<details class="meta-keys"><summary>このアーキタイプでよく使われるカード（役割の判定確認用）</summary>
-      <ul>${group.keyCards.map(c => `<li><span class="kc-name">${esc(c.name)}</span><span class="muted">${Math.round(c.rate * 100)}%・平均${c.avg}枚</span><span class="kc-roles">${c.cat && Roles.CAT_MAP[c.cat] ? `<span class="chip cat-chip" style="background:${Roles.CAT_MAP[c.cat].color}">${Roles.CAT_MAP[c.cat].label}</span>` : ''}${Roles.normalizeRoles(c.roles).map(r => `<span class="chip" style="background:${Roles.ROLE_MAP[r].color}">${Roles.ROLE_MAP[r].label}</span>`).join('')}</span></li>`).join('')}</ul></details>` : '';
+    const keys = group.keyCards ? `<details class="meta-keys"><summary>このアーキタイプでよく使われるカード（役割の判定確認用）</summary>${cardList(group.keyCards)}</details>` : '';
     box.innerHTML = `${det}
       <div class="meta-group">比較対象：<b>${esc(group.name)}</b>（${esc(cmp.how)}）・${group.n} デッキ${group.reference ? '・<span class="warn-text">サンプル少なめの参考値</span>' : ''}</div>
       <table class="meta-table"><thead><tr><th>カテゴリ</th><th class="num">あなた</th><th class="num">中央値</th><th class="num">中央50%</th></tr></thead><tbody>${rows}</tbody></table>
       ${keys}
-      <p class="hint">${esc(bench.window.from)}〜${esc(bench.window.to)} の MTGO 公開デッキリスト（Challenge上位・リーグ5-0、${bench.events} 大会）を集計。
-      出典: <a href="https://github.com/fbettega/MTG_decklistcache" target="_blank" rel="noopener">MTG_decklistcache</a> /
-      アーキタイプ定義: <a href="https://github.com/Badaro/MTGOFormatData" target="_blank" rel="noopener">MTGOFormatData</a>（MIT）</p>`;
+      ${src}`;
   }
 
   // ---------- 効果タグ ----------
@@ -1242,10 +1256,8 @@
   function bind() {
     // セレクト初期化
     $('#format').innerHTML = Object.entries(Roles.FORMATS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('');
-    $('#archetype').innerHTML = Object.entries(Roles.ARCHETYPES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
-    $('#format').onchange = e => { state.format = e.target.value; render(); };
-    $('#archetype').onchange = e => { state.archetype = e.target.value; render(); };
-    $('#metaFormat').innerHTML = '<option value="">比較なし</option>' + Object.entries(META_FORMATS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+    $('#format').onchange = e => { state.format = e.target.value; fillArchSelect(); render(); };
+    $('#metaFormat').innerHTML = Object.entries(META_FORMATS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
     $('#metaFormat').onchange = e => { state.meta = e.target.value; state.metaArch = 'auto'; fillArchSelect(); render(); };
     $('#metaArch').onchange = e => { state.metaArch = e.target.value; render(); };
     $('#deckName').oninput = e => { state.name = e.target.value; saveCurrent(); };

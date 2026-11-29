@@ -456,7 +456,8 @@ async function main() {
       format: FORMATS[fmt], generatedAt: index.generatedAt, window: index.window,
       events: events[fmt].size, sources,
       note: 'MTGOのChallenge上位とリーグ5-0のデッキのみ（フィールド全体ではなく「勝ったデッキ」の分布）',
-      overall: summarizeGroup(decks),
+      // フォーマット全体: 役割の集計と、よく採用されているカード（土地以外・採用率順）
+      overall: { ...summarizeGroup(decks), keyCards: keyCards(decks, 30) },
       meta,
       archetypes
     };
