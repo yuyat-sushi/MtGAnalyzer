@@ -132,6 +132,7 @@
       if (ci < 0) continue;
       const cost = line.slice(0, ci);
       if (/Sacrifice/i.test(cost)) continue; // 1回きりの能力（Crystal Vein の2マナ）は数えない
+      if (/\bExert\b/i.test(cost)) continue; // 疲労させる能力（Arena of Glory の2マナ）は次のターンにアンタップしないので数えない
       const gc = genericCost(cost);
       const body = line.slice(ci + 2);
       const first = body.split(/\.\s/)[0];
@@ -983,6 +984,10 @@
         if (!matches(spec, c)) return;
         let v = miss.some(t => c.p.every || c.p.typeStr.includes(t)) ? 100 : 0;
         if (prefer === 'haste' && c.p.haste && !bf.some(l => l.p.haste)) v += 200;
+        // 同じマナなら、手札の呪文に足りない色を出せる土地、出せる色の多い土地を選ぶ（フェッチでデュアルランドを持ってくるなど）
+        const have = new Set(bf.flatMap(l => l.p.colors || []));
+        const need = new Set(hand.filter(x => !x.land).flatMap(x => Object.keys((x.cost && x.cost.pips) || {})));
+        v += 0.05 * (c.p.colors || []).filter(k => need.has(k) && !have.has(k)).length + 0.01 * (c.p.colors || []).length;
         const test = bf.concat([{ p: c.p, sick: dest === 'battlefield' && (spec.tapped || entersTapped(c.p, bf)) }]);
         v += manaOf(test) + manaOf(test.map(l => ({ p: l.p })));
         if (v > bv) { bv = v; best = i; }
@@ -1030,7 +1035,7 @@
         test[test.length - 1] = { p: tg.p, sick: c.p.fetch.tapped || entersTapped(tg.p, bf) };
       }
       // このターンに使う予定のマナがなければ、タップインを先に置いてよい
-      const want = hand.some(x => !x.land && !x.disrupt && x.cmc <= manaOf(bf) + 1 && x.cmc > 0);
+      const want = hand.some(x => !x.land && x.cmc <= manaOf(bf) + 1 && x.cmc > 0); // 構える妨害も「このターンに使うマナ」に数える
       const w = turn === 1 && !want ? 0 : 1;
       let now = manaOf(test), next = manaOf(test.map(l => ({ p: l.p })));
       if (c.p.bounce) {
@@ -1041,7 +1046,8 @@
       }
       const miss = missingOnBf();
       const tronBonus = miss.length && miss.some(x => c.p.every || c.p.typeStr.includes(x)) ? 0.5 : 0;
-      return now * w + next + tronBonus + (tapped || c.p.bounce ? 0.01 : 0);
+      // このターンに使うマナがないときだけ、タップインの土地を先に置く（同点なら）。使うマナがあるときはアンタップの土地を優先
+      return now * w + next + tronBonus + (tapped || c.p.bounce ? (w ? -0.01 : 0.01) : 0);
     };
     const playLand = () => {
       if (!landDrop) return false;
