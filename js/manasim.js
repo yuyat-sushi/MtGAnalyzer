@@ -1133,9 +1133,17 @@
           }
         }
       }
+      // 目標のクリーチャー（またはPactで探せる目標）を、このターンの残りの土地プレイで唱えられそうなら、ほかの呪文にマナを使わずに取っておく
+      const reserve = (() => {
+        const gc = hand.find(c => c.goal) || (hand.some(c => c.pact) ? lib.find(c => c.goal) : null);
+        if (!gc || canPay(effCost(gc))) return false;
+        const need = Math.round(gc.cmc);
+        const best = Math.max(0, ...hand.filter(c => c.land).map(c => landMana(c.p, bf, null) * (c.p.bounce && untapFx.amulet > 1 ? untapFx.amulet : 1)));
+        return avail() < need && avail() + (landDrop ? best : 0) >= need;
+      })();
       // 1d. Malevolent Rumble 型（上 N 枚からパーマネントを手札に）: 目標を確定できる手段が手札になければ目標を最優先、
       //     あれば精力の護符（未設置）→ 土地を増やすカード → 土地（手札になければ）→ 目標の順
-      const rb = hand.find(c => c.digPerm && canPay(effCost(c)));
+      const rb = !reserve && hand.find(c => c.digPerm && canPay(effCost(c)));
       if (rb) {
         castFromHand(rb);
         const top = lib.splice(0, Math.min(rb.digPerm, lib.length));
@@ -1202,12 +1210,12 @@
         if (d.dig) dig(d.dig, d.digLand);
         return true;
       };
-      if (!landsInHand() && landDrop && digs.length) return castDig(digs[0]);
+      if (!reserve && !landsInHand() && landDrop && digs.length) return castDig(digs[0]);
       // 5. 主力 → それ以外（妨害は構えるので唱えない）。重いものから唱えてマナを使い切る
       // 普通に払えなければ代替コスト（想起・疾駆・威迫・「rather than pay」など）を使う
       // 待機は、普通にも代替コストでも唱えられないときに、待機コストを払えれば待機する（唱えられるターンに唱える）
       const spells = hand.filter(c => !c.land && !c.disrupt && !c.rock && !c.search && !c.dig && !c.pact && !c.gsz && !c.digPerm && !(c.fast && c.fast.hand) && (canHard(c) || altOpt(c) || (c.susp && canPay(c.susp.cost))));
-      if (spells.length) {
+      if (spells.length && !reserve) {
         spells.sort((a, b) => (b.key - a.key) || (b.cmc - a.cmc));
         const c = spells[0];
         const before = avail();
