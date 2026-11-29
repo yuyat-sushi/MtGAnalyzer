@@ -251,7 +251,7 @@ function simOf(ds) {
   const lands = rep.cards.filter(c => c.roles.includes('land')).reduce((s, c) => s + c.qty, 0);
   const combos = Combos.detect({ main: rep.cards.map(c => ({ name: c.name, qty: c.qty })) }, lands)
     .filter(x => x.complete).map(x => ({ name: x.combo.name, pieces: x.combo.pieces }));
-  const r = ManaSim.simulate(rep.cards.map(c => ({ qty: c.qty, card: c.card, cat: c.cat })), { iters: 800, combos });
+  const r = ManaSim.simulate(rep.cards.map(c => ({ qty: c.qty, card: c.card, cat: c.cat })), { iters: 800, combos, trace: 6 });
   if (!r) return null;
   const side = s => ({
     board: [3, 4, 5].map(t => r2o(s.board[t - 1])),
@@ -298,7 +298,9 @@ function simOf(ds) {
   // 自分の効果で除去できるもの（行動干渉が届くかはアプリ側でカードタイプ・色・マナ総量・タフネスから判定する）
   const selfRm = Object.fromEntries([...new Set([...Object.keys(r.play.rmActs || {}), ...Object.keys(r.draw.rmActs || {})])]
     .map(n => { const c = rep.cards.find(x => x.card.name === n); return [n, c ? ManaSim.selfRemovalOf(c.card) : null]; }).filter(([, v]) => v));
-  return { turns: [3, 4, 5], combos: combos.map(c => c.name), hasDisrupt: r.hasDisrupt, play: side(r.play), draw: side(r.draw), actCards, selfRm, access: r.access };
+  // 目標のクリーチャーがあるデッキは、確認用に最初の数ゲームの様子とリストを残す
+  const goalDebug = r.play.goal && r.play.goal.length ? { list: rep.cards.map(c => [c.qty, c.card.name]), traces: r.play.traces } : undefined;
+  return { turns: [3, 4, 5], combos: combos.map(c => c.name), hasDisrupt: r.hasDisrupt, play: side(r.play), draw: side(r.draw), actCards, selfRm, access: r.access, goalDebug };
 }
 
 // ---------- メイン ----------

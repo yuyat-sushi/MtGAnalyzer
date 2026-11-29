@@ -642,7 +642,7 @@
   }
 
   // ---------- 1ゲーム ----------
-  function playGame(deck, onPlay, turns, rng) {
+  function playGame(deck, onPlay, turns, rng, doTrace) {
     const lib = shuffle(deck.cards.slice(), rng);
     const hand = lib.splice(0, 7);
     const bf = [];    // 土地 {p, sick, card, used, condOn}
@@ -650,6 +650,7 @@
     const perms = []; // 起動型のサーチを持つパーマネント（Expedition Map など）
     const tron = deck.tronTypes;
     const g = { mana: [], idle: [], unused: [], held: [], inHand: [], cast: {}, seen: {}, board: [], combo: [], names: [], lands: [], groups: [], acts: [], colorMana: [], curve: {}, alt: {}, cycled: {}, via: {}, haste: {}, lost: 0 };
+    if (doTrace) { g.trace = []; g.castNames = []; }
     const dev = { W: 0, U: 0, B: 0, R: 0, G: 0 }; // 信心（戦場のパーマネントの色マナ・シンボルの数）
     // そのターンの行動の回数（相手の行動干渉が効くもの）。fetch はフェッチランドの生け贄起動、search は呪文・能力でのサーチ
     let ev = { fetch: 0, search: 0, draw: 0, life: 0, extra: 0 };
@@ -964,6 +965,7 @@
     };
     const record = c => {
       castThisTurn++;
+      if (g.trace) g.castNames.push(c.name);
       if (c.extraNow) { landsLeft += c.extraNow; landDrop = true; }
       if (c.selfRm && (!c.selfRm.needColor || twoOf(c.selfRm.needColor))) rmOn.add(c.name);
       if (c.acts) {
@@ -1332,6 +1334,7 @@
       }
       // 目標のクリーチャーに届く手段（目標そのもの・Pact・GSZ・変成）を手札に持ったか、すでに出したか
       if (!g.access && (hand.some(c => c.goal || c.pact || c.gsz || c.transmute != null) || deck.cards.some(c => c.goal && c.name in g.cast))) g.access = turn;
+      if (g.trace) g.trace.push({ t: turn, mana: total, left, lands: bf.map(l => (l.card && l.card.name || l.p.name) + (l.sick ? '(T)' : '')), hand: hand.map(c => c.name), cast: g.castNames.splice(0), amulet: untapFx.amulet, drops: 1 + extraDrops });
       g.mana.push(total);
       // 色ごとに出せるマナ（その色だけを出すとしたときの最大。土地とマナを出すパーマネント）
       const cm = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
@@ -1352,6 +1355,7 @@
     const sum = Array(turns).fill(0), unused = Array(turns).fill(0), idle = Array(turns).fill(0), held = Array(turns).fill(0), inHand = Array(turns).fill(0), keyBy = Array(turns).fill(0);
     const ge = Array.from({ length: turns }, () => Array(12).fill(0));
     const castBy = {}, seenBy = {};
+    const traces = []; // 確認用: 最初の数ゲームのターンごとの様子（deck.traceN）
     const BK = ['creatures', 'power', 'toughness', 't1', 't2', 't3', 'artifact', 'enchantment', 'planeswalker'];
     const board = Array.from({ length: turns }, () => Object.fromEntries(BK.map(k => [k, 0])));
     const wide = Array(turns).fill(0), combo = Array(turns).fill(0);
@@ -1373,7 +1377,8 @@
     const names = Object.fromEntries(NT.map(k => [k, {}])); // 種類 → カード名 → ターンごとの「戦場にある」回数
     const keys = new Set(keyNames);
     for (let n = 0; n < iters; n++) {
-      const r = playGame(deck, onPlay, turns, rng);
+      const r = playGame(deck, onPlay, turns, rng, onPlay && n < (deck.traceN || 0));
+      if (r.trace) traces.push(r.trace);
       r.mana.forEach((m, t) => { sum[t] += m; for (let k = 0; k <= Math.min(11, m); k++) ge[t][k]++; });
       r.unused.forEach((m, t) => { unused[t] += m; });
       r.idle.forEach((x, t) => { if (x) idle[t]++; });
@@ -1441,6 +1446,7 @@
       // 目標のクリーチャー（Primeval Titan など）を唱えた率・出たターンに速攻で攻撃した率、Summoner's Pact を払えずに負けた率
       goal: [...new Set(deck.cards.filter(c => c.goal).map(c => c.name))].map(n => ({ name: n, cast: f(castBy[n] || Array(turns).fill(0)), haste: f(hasteAgg[n] || Array(turns).fill(0)) })),
       pactLost: f(lostAgg),
+      traces,
       goalAccess: f(accessAgg),
       // 待機を持つカード・マナ・コストを持たないカードを、そのターンまでに唱えた率と手段の内訳（hard: 普通に、alt: 代替コスト、suspend: 待機、cascade: 続唱）
       suspend: deck.cards.filter((c, i, a) => (c.susp || c.noCost) && a.findIndex(x => x.name === c.name) === i).map(c => ({
@@ -1483,7 +1489,8 @@
     const autoKey = false;
     const deck = prepare(entries, keyNames);
     deck.combos = opts.combos || []; // [{ name, pieces: [[カード名…], …] }]
-    deck.groups = opts.groups || {};  // { グループ名: [カード名…] }（対策札をそのターンに唱えられる率を見る）
+    deck.groups = opts.groups || {};
+    deck.traceN = opts.trace || 0;  // { グループ名: [カード名…] }（対策札をそのターンに唱えられる率を見る）
     if (deck.cards.length < 8 || !deck.lands.length) return null;
     // カーブどおりに唱えられるかを見るカード（土地以外・MV1以上。名前ごとに1枚。MV7以上は最後のターンで見る）
     const seenCurve = new Set();
