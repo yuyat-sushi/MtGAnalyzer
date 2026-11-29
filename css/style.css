@@ -408,3 +408,28 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 .match-box .bad-t { color: var(--bad); }
 .bd-row { font-size: 12px; line-height: 1.6; margin: 2px 0; }
 .bd-more summary { font-size: 12px; cursor: pointer; color: var(--text); }
+
+/* ---------- ウェブマップ ---------- */
+.map-wrap { display: flex; flex-direction: column; gap: 6px; }
+.map-tools { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+.map-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; }
+.map-type { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap; }
+.map-type.none { opacity: .4; cursor: default; }
+.map-sw { display: inline-block; width: 16px; height: 4px; border-radius: 2px; }
+.map-reset { font-size: 12px; padding: 3px 10px; }
+.map-svg { width: 100%; height: auto; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; user-select: none; -webkit-user-select: none; }
+.map-edge { fill: none; stroke-width: 1.8; opacity: .75; transition: opacity .12s; }
+.map-node { cursor: grab; touch-action: none; transition: opacity .12s; }
+.map-node:active { cursor: grabbing; }
+.map-node text { fill: var(--text); font-size: 12px; pointer-events: none; }
+.map-node .map-qty { fill: var(--gold); font-weight: 700; }
+.map-note { fill: var(--muted); font-size: 11px; }
+.map-svg.focus .map-edge { opacity: .08; }
+.map-svg.focus .map-edge.on { opacity: 1; stroke-width: 2.6; }
+.map-svg.focus .map-node { opacity: .3; }
+.map-svg.focus .map-node.on { opacity: 1; }
+.map-list { font-size: 12px; }
+.map-list summary { cursor: pointer; color: var(--muted); }
+.map-list-group { margin: 6px 0 0 4px; display: flex; flex-direction: column; gap: 2px; }
+.map-list-head { font-weight: 700; }
+@media (pointer: coarse) { .map-type { padding: 4px 0; } .map-reset { padding: 6px 12px; } }
