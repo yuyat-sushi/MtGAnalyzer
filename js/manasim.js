@@ -1548,6 +1548,10 @@
         const saved = bf.map(l => l.used), savedR = rocks.map(r => r.used);
         bf.forEach(l => { l.used = 0; }); rocks.forEach(r => { r.used = 0; });
         cc.forEach(({ c }) => {
+          // そのカードを手札に持っている（またはもう唱えた）ゲームだけで数える。手札にないゲームでは、
+          // 一人回しがタップインの土地を先に置くなど、そのカードに合わせた土地の置き方をしないため
+          if (c.name in g.cast) { g.curve[c.name] = { ok: true }; return; }
+          if (!hand.some(x => x.name === c.name)) return;
           const cost = effCost(c);
           if (plan(cost)) { g.curve[c.name] = { ok: true }; return; }
           // 代替コストでも払えるならOK（2種類以上の支払い方があるカード）。ピッチは手札に追放できるカードがあるときだけ
@@ -1640,6 +1644,7 @@
       }
       for (const [name, x] of Object.entries(r.curve)) {
         const o = curveAgg[name] = curveAgg[name] || { ok: 0, alt: 0, mana: 0, color: 0, miss: {}, cyc: 0, either: 0 };
+        o.n = (o.n || 0) + 1;
         if (x.ok) { o.ok++; if (x.alt) o.alt++; } else if (x.why === 'mana') o.mana++; else { o.color++; x.miss.forEach(col => { o.miss[col] = (o.miss[col] || 0) + 1; }); }
       }
       for (const [name, x] of Object.entries(r.rm)) for (const [t, b] of Object.entries(x.by)) {
@@ -1692,10 +1697,11 @@
       })),
       curve: (deck.curveCards || []).map(({ c, t, qty }) => {
         const o = curveAgg[c.name] || { ok: 0, alt: 0, mana: 0, color: 0, miss: {} };
-        return { name: c.name, mv: Math.round(c.cmc), t, qty, alts: (c.alts || []).map(a => a.kind),
+        const n = o.n || 0, d = n || 1; // n: そのターンに手札に持っていた（またはもう唱えた）ゲームの数
+        return { name: c.name, mv: Math.round(c.cmc), t, qty, n: n / iters, alts: (c.alts || []).map(a => a.kind),
           cyc: c.cyc ? { t: Math.max(1, Math.min(turns, c.cyc.mv)), land: !!c.cyc.spec, ok: (o.cyc || 0) / iters, either: (o.either || 0) / iters, used: (cycledAgg[c.name] || 0) / iters } : null,
-          ok: o.ok / iters, alt: o.alt / iters, mana: o.mana / iters, color: o.color / iters,
-          miss: Object.fromEntries(Object.entries(o.miss).map(([k, v]) => [k, v / iters])) };
+          ok: n ? o.ok / d : null, alt: o.alt / d, mana: o.mana / d, color: o.color / d,
+          miss: Object.fromEntries(Object.entries(o.miss).map(([k, v]) => [k, v / d])) };
       }),
       // 自分で除去できるカードの行動: カード名 → [{ r: 唱えたターン, t: 行動したターン, 行動の平均回数 }]
       rmActs: Object.fromEntries(Object.entries(rmAgg).map(([n, m]) => [n, Object.entries(m).map(([key, o]) => {

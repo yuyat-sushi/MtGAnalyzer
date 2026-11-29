@@ -408,7 +408,7 @@
     // デッキに登録済みのコンボ（パーツとデッキ要件がそろっているもの）を一人回しでもそろったか見る
     const lands = state.main.filter(e => rolesOf(e).includes('land')).reduce((s, e) => s + e.qty, 0);
     const combos = window.Combos ? Combos.detect({ main: state.main }, lands).filter(x => x.complete).map(x => ({ name: x.combo.name, pieces: x.combo.pieces })) : [];
-    const sig = list.map(e => `${e.qty}:${e.card.name}:${catOf(e)}`).sort().join('|') + '#' + combos.map(c => c.name).join('|') + '#v11';
+    const sig = list.map(e => `${e.qty}:${e.card.name}:${catOf(e)}`).sort().join('|') + '#' + combos.map(c => c.name).join('|') + '#v12';
     if (simCache.sig !== sig) {
       simCache = { sig, result: null, pending: true };
       box.innerHTML = list.length ? '<p class="hint">一人回し中…</p>' : '';
@@ -439,18 +439,19 @@
     // 前提チェック: カーブどおりに唱えられるか（土地以外のマナも込みで、MVと同じターンにコストを払えた率）
     let curveHTML = '', mullHTML = '';
     if (r.play.curve && r.play.curve.length && a) {
-      const cv = r.play.curve, W = cv.reduce((s, x) => s + x.qty, 0);
-      const wsum = (side, k) => r[side].curve.reduce((s, x) => s + x.qty * x[k], 0) / W;
+      // カードごとの率は、そのカードを手札に持っていたゲームだけで数えたもの（ok が null＝一度も手札になかった）
+      const cv = r.play.curve, W = cv.filter(x => x.ok != null).reduce((s, x) => s + x.qty, 0) || 1;
+      const wsum = (side, k) => { const L = r[side].curve.filter(x => x.ok != null); const W1 = L.reduce((s, x) => s + x.qty, 0) || 1; return L.reduce((s, x) => s + x.qty * x[k], 0) / W1; };
       const rate = wsum('play', 'ok'), rateD = wsum('draw', 'ok'), manaF = wsum('play', 'mana'), colorF = wsum('play', 'color'), altF = wsum('play', 'alt');
       const miss = {};
-      cv.forEach(x => Object.entries(x.miss).forEach(([k, v]) => { miss[k] = (miss[k] || 0) + x.qty * v / W; }));
+      cv.filter(x => x.ok != null).forEach(x => Object.entries(x.miss).forEach(([k, v]) => { miss[k] = (miss[k] || 0) + x.qty * v / W; }));
       const missTop = Object.entries(miss).filter(([, v]) => v >= 0.03).sort((p, q) => q[1] - p[1]).map(([k]) => Roles.COLOR_JA[k] || k);
       const unused5 = r.turns >= 5 ? r.play.unused[4] : 0;
       // 良し悪しの目安は置かず、成立率そのものを出す（新しいアーキタイプを試すときに、既存のデッキとの比較で判断しないため）
       const B = { group: 'base', replacesLand: true, level: 'info' };
       // ノーマリガン（7枚）とワンマリガン（6枚）での目標の達成率。キープ率は参考
       if (r.oneMull) {
-        const o = r.oneMull, rateOf = x => { const W2 = x.play.curve.reduce((a2, y) => a2 + y.qty, 0) || 1; return x.play.curve.reduce((a2, y) => a2 + y.qty * y.ok, 0) / W2; };
+        const o = r.oneMull, rateOf = x => { const L = x.play.curve.filter(y => y.ok != null); const W2 = L.reduce((a2, y) => a2 + y.qty, 0) || 1; return L.reduce((a2, y) => a2 + y.qty * y.ok, 0) / W2; };
         const rowsM = [
           ['カーブどおりに唱えられる', rateOf(r), rateOf(o)],
           ['2ターン目までに何か動けた', r.play.early2, o.play.early2]
@@ -466,16 +467,17 @@
       if (r.keep) tips.push({ ...B, text: `参考：キープ基準（2ターン目までに手札の土地で何か使える／土地が足りていて3ターン目に影響力の高い妨害札を使える）で、7枚・6枚・5枚でキープする率は${r.keep.map(pctTxt).join('・')}。一人回しの数字はノーマリガンです。` });
       // サイクリング持ちは、唱える・サイクリングするのどちらで使うかを決めず、両方の率を並べる
       const hasCyc = cv.some(x => x.cyc);
-      const eitherOf = side => r[side].curve.reduce((s2, x) => s2 + x.qty * (x.cyc ? x.cyc.either : x.ok), 0) / W;
-      tips.push({ ...B, text: `カーブどおりに唱えられる率は先手${pctTxt(rate)}・後手${pctTxt(rateD)}（土地以外のカードを、MVと同じターンに払えた率。枚数で重み付け、土地以外のマナと代替コストも込み${altF >= 0.01 ? `。うち代替コストで払えた分${pctTxt(altF)}` : ''}）。払えなかった内訳はマナ不足${pctTxt(manaF)}・色不足${pctTxt(colorF)}${missTop.length ? `（足りない色: ${missTop.join('・')}）` : ''}。` });
+      const eitherOf = side => { const L = r[side].curve.filter(x => x.cyc || x.ok != null); const W1 = L.reduce((s2, x) => s2 + x.qty, 0) || 1; return L.reduce((s2, x) => s2 + x.qty * (x.cyc ? x.cyc.either : x.ok), 0) / W1; };
+      tips.push({ ...B, text: `カーブどおりに唱えられる率は先手${pctTxt(rate)}・後手${pctTxt(rateD)}（土地以外のカードを、手札に持っていたゲームでMVと同じターンに払えた率。枚数で重み付け、土地以外のマナと代替コストも込み${altF >= 0.01 ? `。うち代替コストで払えた分${pctTxt(altF)}` : ''}）。払えなかった内訳はマナ不足${pctTxt(manaF)}・色不足${pctTxt(colorF)}${missTop.length ? `（足りない色: ${missTop.join('・')}）` : ''}。` });
       if (hasCyc) tips.push({ ...B, text: `サイクリング持ち（${cv.filter(x => x.cyc).map(x => x.name).join('、')}）は唱えるかサイクリングできればよいとすると、先手${pctTxt(eitherOf('play'))}・後手${pctTxt(eitherOf('draw'))}（サイクリングはそのコストのMVのターン、0なら1ターン目で見る）。どちらで使うかは戦術次第なので、両方の率を並べています。` });
       if (r.turns >= 4) tips.push({ ...B, text: `2/3/4ターン目に2/3/4マナ出せない率は先手${[2, 3, 4].map(t => pctTxt(1 - (r.play.ge[t - 1][t] || 0))).join('/')}。${r.turns >= 5 ? `5ターン目の使い残しは平均${unused5.toFixed(1)}マナ。` : ''}` });
       // カードごとの成立率（低い順。全部載せて折りたたむ）
-      const all = cv.map((x, i) => ({ x, d: r.draw.curve[i] })).sort((p, q) => p.x.ok - q.x.ok);
-      const why = x => x.ok >= 0.995 ? '-' : x.mana >= x.color ? 'マナ不足' : `色不足（${Object.keys(x.miss).map(k => Roles.COLOR_JA[k] || k).join('・')}）`;
+      const all = cv.map((x, i) => ({ x, d: r.draw.curve[i] })).sort((p, q) => (p.x.ok == null ? 2 : p.x.ok) - (q.x.ok == null ? 2 : q.x.ok));
+      const pctN = v => v == null ? '-' : pctTxt(v);
+      const why = x => x.ok == null ? '手札に来なかった' : x.ok >= 0.995 ? '-' : x.mana >= x.color ? 'マナ不足' : `色不足（${Object.keys(x.miss).map(k => Roles.COLOR_JA[k] || k).join('・')}）`;
       curveHTML = `<details class="sim-curve"><summary>カードごとのカーブどおりに唱えられる率（${all.length}種・低い順）</summary>
         <div class="sim-scroll"><table class="meta-table sim-table"><tr><th>カード</th><th>MV</th><th>見るターン</th><th>払えた（先手/後手）</th><th>うち代替コスト</th>${hasCyc ? '<th>サイクリング</th>' : ''}<th>払えなかった主な理由</th></tr>
-        ${all.map(({ x, d }) => `<tr><td>${esc(x.name)}×${x.qty}</td><td>${x.mv}</td><td>${x.t}T</td><td>${pctTxt(x.ok)}<span class="muted">/${pctTxt(d ? d.ok : 0)}</span></td><td>${x.alt >= 0.005 ? pctTxt(x.alt) : '-'}</td>${hasCyc ? `<td>${x.cyc ? `${x.cyc.t}Tに${pctTxt(x.cyc.ok)}${x.cyc.land ? '（土地を探す）' : ''}<span class="muted">・一人回しで${x.cyc.used.toFixed(1)}回</span>` : '-'}</td>` : ''}<td>${why(x)}</td></tr>`).join('')}
+        ${all.map(({ x, d }) => `<tr><td>${esc(x.name)}×${x.qty}</td><td>${x.mv}</td><td>${x.t}T</td><td>${pctN(x.ok)}<span class="muted">/${pctN(d ? d.ok : null)}</span></td><td>${x.alt >= 0.005 ? pctTxt(x.alt) : '-'}</td>${hasCyc ? `<td>${x.cyc ? `${x.cyc.t}Tに${pctTxt(x.cyc.ok)}${x.cyc.land ? '（土地を探す）' : ''}<span class="muted">・一人回しで${x.cyc.used.toFixed(1)}回</span>` : '-'}</td>` : ''}<td>${why(x)}</td></tr>`).join('')}
         </table></div></details>`;
     }
     // 目標のクリーチャー（出たときに土地を2枚以上戦場に出す: Primeval Titan など）
@@ -1003,7 +1005,7 @@
       </summary>${body}</details>`;
     }).join('');
     box.innerHTML = (html || '<p class="hint">シェア3%以上の上位デッキがありません</p>') +
-      `<p class="hint">各デッキの代表リストを相手が何もしない前提で一人回しした、4ターン目の盤面（先手）から必要な対策を出しています。数字はメイン/サイドの枚数。押すと相手の3・4・5ターン目の盤面と、対策ごとのカードの一覧を開けます。クリーチャー除去は相手のクリーチャーの平均タフネスに届くか、「マナ総量N以下」の条件も見ています。腐りやすい枠＝相手の4ターン目の盤面に対象がほとんどない妨害。</p>`;
+      `<p class="hint">各デッキの代表リストを、キープ基準でマリガンしたうえで（2ターン目までに動けない手札などは引き直し）相手が何もしない前提で一人回しした、4ターン目の盤面（先手）から必要な対策を出しています。数字はメイン/サイドの枚数。押すと相手の3・4・5ターン目の盤面と、対策ごとのカードの一覧を開けます。クリーチャー除去は相手のクリーチャーの平均タフネスに届くか、「マナ総量N以下」の条件も見ています。腐りやすい枠＝相手の4ターン目の盤面に対象がほとんどない妨害。</p>`;
     box.querySelectorAll('details.mu').forEach(d => d.addEventListener('toggle', () => {
       if (d.open) openArch.add(d.dataset.arch); else openArch.delete(d.dataset.arch);
     }));
