@@ -392,12 +392,10 @@
     limited:     { label: 'リミテッド (40枚)', size: 40 },
     commander:   { label: '統率者 (100枚)', size: 100 }
   };
-  const ARCHETYPES = {
-    aggro: 'アグロ', midrange: 'ミッドレンジ', control: 'コントロール', combo: 'コンボ'
-  };
 
   // [min, max]。"cat:xxx" は大カテゴリ（主な採用理由）の枚数、それ以外は小カテゴリの枚数
-  function targets(format, archetype) {
+  // 構築は、上位デッキのアーキタイプと比べるとき以外は目安を置かない（一人回しで実際の動きを見る）
+  function targets(format) {
     if (format === 'commander') {
       return {
         ramp: [10, 14], draw: [10, 14], 'cat:disrupt': [10, 16], wipe: [2, 4],
@@ -407,13 +405,7 @@
     if (format === 'limited') {
       return { 'cat:damage': [14, 18], 'cat:disrupt': [3, 8], 'cat:resource': [1, 4], wipe: [0, 2] };
     }
-    const t = {
-      aggro:    { 'cat:damage': [22, 32], 'cat:disrupt': [4, 10],  'cat:resource': [0, 4] },
-      midrange: { 'cat:damage': [12, 20], 'cat:disrupt': [8, 14],  'cat:resource': [3, 8] },
-      control:  { 'cat:damage': [3, 10],  'cat:disrupt': [14, 22], 'cat:resource': [6, 12], wipe: [2, 5] },
-      combo:    { 'cat:combo': [4, 14], 'cat:resource': [6, 14], 'cat:disrupt': [4, 12], protection: [2, 8] }
-    };
-    return t[archetype] || t.midrange;
+    return {};
   }
 
   /** Frank Karsten の土地枚数式をベースにした推奨土地枚数 */
@@ -467,7 +459,7 @@
    * bench（任意）: 上位デッキ集計から作った目安 { targets: {role: [min,max]}, label }
    * 指定するとフォーマット別の固定目安の代わりに使う
    */
-  function analyze(entries, format, archetype, bench) {
+  function analyze(entries, format, bench) {
     const total = entries.reduce((s, e) => s + e.qty, 0);
     const roleCount = Object.fromEntries(ROLES.map(r => [r.id, 0]));
     const catCount = Object.fromEntries(CATEGORIES.map(c => [c.id, 0]));
@@ -521,7 +513,7 @@
 
     const avgMV = nonLand ? mvSum / nonLand : 0;
     const recLand = recommendedLands(format, avgMV, cheapRampDraw);
-    const tgt = bench ? bench.targets : targets(format, archetype);
+    const tgt = bench ? bench.targets : targets(format);
     const size = FORMATS[format] ? FORMATS[format].size : 60;
 
     return {
@@ -712,7 +704,7 @@
 
   const COLOR_JA = { W: '白', U: '青', B: '黒', R: '赤', G: '緑' };
 
-  const api = { answerOf, answerWhy, deadAgainst, CATEGORIES, CAT_MAP, ROLES, ROLE_MAP, PRIORITY, DISRUPT_LABELS, disruptProfile, metaAdvice, inspect, normalizeRoles, categoryOf, setOverrides, FORMATS, ARCHETYPES, COLOR_JA, classify, primary, analyze, targets };
+  const api = { answerOf, answerWhy, deadAgainst, CATEGORIES, CAT_MAP, ROLES, ROLE_MAP, PRIORITY, DISRUPT_LABELS, disruptProfile, metaAdvice, inspect, normalizeRoles, categoryOf, setOverrides, FORMATS, COLOR_JA, classify, primary, analyze, targets };
   // ブラウザでは window.Roles、Node.js（集計スクリプト）では require で使う
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else global.Roles = api;
