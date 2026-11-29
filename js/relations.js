@@ -23,6 +23,7 @@
   ];
   const TYPE_MAP = Object.fromEntries(TYPES.map(t => [t.id, t]));
 
+  const BASIC_TYPES = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest'];
   const MAIN_TYPES = ['Creature', 'Land', 'Artifact', 'Enchantment', 'Instant', 'Sorcery', 'Planeswalker', 'Battle'];
   const COLOR_WORDS = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
   const NUM = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7 };
@@ -170,7 +171,8 @@
     // 土地を戦場に出す（サーチ・追加の土地）
     f.landsOut = /search your library for [^.]*\bland\b[^.]*onto the battlefield/i.test(t) || /put (?:a|up to \w+) lands? cards? from your hand onto the battlefield/i.test(t) || /play (?:an|two|three) additional lands?/i.test(t);
     // エネルギー
-    f.energyGet = /\{E\}/.test(t) && /you get \{E\}/i.test(t);
+    // 「you get {E}」のほか「you gain 1 life and get {E}」（Guide of Souls）のような書き方も拾う
+    f.energyGet = /\bget (?:\{E\})+/i.test(t);
     f.energyUse = /pay \{E\}|pay (?:one|two|three|four|five|six|eight|x|any amount of) \{E\}|pay \w+ energy/i.test(t) || /Pay \{E\}/.test(t);
     // 墓地を肥やす
     f.gyFill = /\bmill\b|\bsurveil\b/i.test(t) || /discard (?:a|one|two|three|x|that many|your hand|any number)/i.test(t) || kw(c, 'Cycling') || /\bcycling\b/i.test(t)
@@ -214,6 +216,12 @@
     f.bounceLand = isLand(c) && /return a land you control to its owner's hand/i.test(t);
     // 名前の参照（Urza's Tower と Urza's Mine など）
     f.namesRef = t;
+    // 基本土地タイプの条件でアンタップで出る土地（Arena of Glory、チェックランドなど）
+    f.landTypeCond = [];
+    if (isLand(c)) {
+      const m = t.match(/enters (?:the battlefield )?tapped unless you control ([^.]*)/i);
+      if (m) f.landTypeCond = [...new Set(m[1].match(/\b(Plains|Island|Swamp|Mountain|Forest)\b/g) || [])];
+    }
     // クリーチャーの数でマナが出る（Gaea's Cradle など）
     f.manaPerCreature = /Add [^.]*for each creature you control/i.test(t);
     f.manaPerArtifact = /Add [^.]*for each artifact you control/i.test(t);
@@ -297,6 +305,10 @@
         const hits = cards.filter(x => isPermanent(x.card) && !isLand(x.card) && cols.some(col => pips(x.card, col)));
         hits.forEach(x => add(x.name, e.name, 'mana', `信心（${cols.map(cc => ({ W: '白', U: '青', B: '黒', R: '赤', G: '緑' })[cc]).join('と')}）`));
       }
+      if (f.landTypeCond.length) {
+        const hasType = x => isLand(x.card) && f.landTypeCond.some(lt => isType(x.card, lt));
+        link(cards.filter(hasType), e.name, 'mana', `${f.landTypeCond.join('か')}があるとアンタップで出る`, x => !/\bBasic\b/.test(typeOf(x.card)), `${f.landTypeCond.join('か')}の土地`);
+      }
       if (f.manaPerCreature) link(cards.filter(x => isType(x.card, 'Creature') || F.get(x.name).tokens.includes('creature')), e.name, 'mana', 'クリーチャーの数でマナが出る', x => F.get(x.name).tokens.includes('creature') || (x.card.cmc || 0) <= 1, 'マナを増やすクリーチャー');
       if (f.manaPerArtifact) link(cards.filter(x => isType(x.card, 'Artifact')), e.name, 'mana', 'アーティファクトの数でマナが出る', x => (x.card.cmc || 0) <= 1, 'マナを増やすアーティファクト');
       // 名前で参照している土地（Urza's Tower と Urza's Mine など）
@@ -304,6 +316,8 @@
         for (const x of cards) {
           if (x.name === e.name) continue;
           const nm = frontName(x.card);
+          // 基本土地タイプ（Mountain など）は名前ではなくタイプの参照なので除く
+          if (BASIC_TYPES.includes(nm)) continue;
           if (nm.length >= 4 && f.namesRef.includes(nm) && /\bAdd\b/.test(f.namesRef)) add(x.name, e.name, 'mana', `${nm}があるとマナが増える`);
         }
       }
