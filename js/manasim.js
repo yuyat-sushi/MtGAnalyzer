@@ -32,6 +32,8 @@
   // 「ライブラリーから土地を探す」文を読む（相手が探すもの、土地以外を探すものは除く）
   function searchSpec(card) {
     const text = frontOracle(card);
+    // Scapeshift（土地を好きな数だけ生け贄にして同じ数を探す）は土地を増やさないので、土地サーチとしては扱わない
+    if (/sacrifice any number of lands/i.test(text)) return null;
     for (const line of text.split('\n')) {
       const m = line.match(/search your library for (.+?)(?:,? (?:and )?put |,? reveal|, then|\.|$)/i);
       if (!m) continue;
@@ -172,6 +174,8 @@
     if (!p.colors.length) p.colors = ['C'];
     p.bounce = /return a land you control to its owner's hand/i.test(text);
     p.haste = /target creature gains haste/i.test(text); // Hanweir Battlements など
+    // Urza's Saga: 3章（出た2ターン後）でマナ・コストが{0}か{1}のアーティファクトを戦場に出し、生け贄になる
+    p.saga = /\bSaga\b/.test(typeStr) && /search your library for an artifact card with mana cost \{0\} or \{1\}/i.test(text);
     const sp = searchSpec(card);
     if (sp && sp.dest === 'battlefield') p.fetch = sp;
     return p;
@@ -871,7 +875,7 @@
       return best;
     };
     const takeFromLib = i => { const c = lib.splice(i, 1)[0]; shuffle(lib, rng); return c; };
-    const newSlot = (c, sick) => ({ p: fxProfile(c.p), orig: c.p, sick, card: c, used: 0, dev, condOn: !!(c.p.cond && rng() < deck.ratio(c.p.cond.kw)) });
+    const newSlot = (c, sick) => ({ p: fxProfile(c.p), orig: c.p, sick, card: c, used: 0, dev, entered: turn, condOn: !!(c.p.cond && rng() < deck.ratio(c.p.cond.kw)) });
 
     // ---- 土地 ----
     const putLand = (c, forceTapped) => {
@@ -1252,6 +1256,17 @@
       floated = null; landsLeft = 1 + extraDrops; landDrop = true; castThisTurn = 0; otherSpent = 0;
       ev = { fetch: 0, search: 0, draw: 0, life: 0, extra: 0 };
       hand.push(...dashBack.splice(0));
+      // Urza's Saga の3章: マナ・コストが{0}か{1}のアーティファクトを戦場に出す（精力の護符を優先）。Saga は生け贄
+      for (let i = bf.length - 1; i >= 0; i--) {
+        const l = bf[i];
+        if (!(l.p.saga && turn - l.entered === 2)) continue;
+        bf.splice(i, 1); gy.n++;
+        const ok = x => !x.land && /\bArtifact\b/.test(frontType(x.card)) && /^(\{0\}|\{1\}|)$/.test(String(x.card.manaCost || '').trim()) && !/X/.test(x.card.manaCost || '');
+        let ai = lib.findIndex(x => ok(x) && x.perm && x.perm.amulet && !untapFx.amulet);
+        if (ai < 0) ai = lib.findIndex(x => ok(x) && x.perm && x.perm.amulet);
+        if (ai < 0) ai = lib.findIndex(ok);
+        if (ai >= 0) { const x = takeFromLib(ai); addPerm(x); if (x.rock) rocks.push({ amt: x.rock.amt, colors: x.rock.colors, sick: false, used: 0 }); }
+      }
       // Summoner's Pact の支払い（払えなければ負け）
       while (pactDebt.length) { const d = pactDebt.shift(); if (!pay(d)) g.lost = g.lost || turn; }
       // アップキープ: 待機中のカードの時間カウンターを1つ取り除き、0になったら唱える
