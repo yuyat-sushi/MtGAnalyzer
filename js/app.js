@@ -10,6 +10,7 @@
   // entry: { name, qty, card (Scryfall slim) | null, manualRoles: string[] | null, missing?: bool }
   let state = loadCurrent() || blankDeck();
   let groupMode = 'role';
+  const mapHidden = new Set(); // ウェブマップで隠している線の種類
 
   function blankDeck() {
     return { name: '', format: 'constructed', meta: 'modern', metaArch: 'auto', main: [], side: [] };
@@ -37,7 +38,7 @@
   function serialize(deck) {
     // カードデータ本体は Scryfall キャッシュ側にあるので、名前と手動役割だけ保存
     const z = l => l.map(e => ({ name: e.name, qty: e.qty, manualRoles: e.manualRoles || null, manualCat: e.manualCat || null }));
-    return { name: deck.name, format: deck.format, meta: deck.meta || 'modern', metaArch: deck.metaArch || 'auto', main: z(deck.main), side: z(deck.side) };
+    return { name: deck.name, format: deck.format, meta: deck.meta || 'modern', metaArch: deck.metaArch || 'auto', main: z(deck.main), side: z(deck.side), mapPos: deck.mapPos || null };
   }
   function saveCurrent() {
     try { localStorage.setItem(STORE_CURRENT, JSON.stringify(serialize(state))); } catch (e) { /* noop */ }
@@ -124,7 +125,7 @@
     const count = parsed.main.length + parsed.side.length;
     if (!count) { toast('カードを読み取れませんでした。MTGO形式か確認してね。'); return; }
     if (!append) {
-      state.main = []; state.side = [];
+      state.main = []; state.side = []; state.mapPos = null;
       if (filename) state.name = filename.replace(/\.(txt|dek)$/i, '');
     }
     for (const zone of ['main', 'side']) {
@@ -222,6 +223,7 @@
   }
 
   function renderList(root, list, zone, grouped) {
+    if (grouped && groupMode === 'map' && list.length && window.WebMap && window.Relations) return renderMap(root, list);
     if (!list.length) {
       root.innerHTML = `<div class="empty">${zone === 'main' ? 'カードを検索して追加するか、MTGO形式のデッキをインポートしてね' : 'サイドボードは空です'}</div>`;
       return;
@@ -254,6 +256,36 @@
         ${items.map(e => rowHTML(e, zone)).join('')}
       </div>`;
     }).join('');
+  }
+
+  // ---------- ウェブマップ（js/relations.js・js/webmap.js） ----------
+  function renderMap(root, list) {
+    const ents = list.filter(e => e.card);
+    const lands = state.main.filter(e => rolesOf(e).includes('land')).reduce((s, e) => s + e.qty, 0);
+    const combos = window.Combos ? Combos.detect({ main: state.main }, lands).filter(x => x.complete).map(x => ({ name: x.combo.name, pieces: x.combo.pieces })) : [];
+    const rel = Relations.build(ents, { combos });
+    const catIdx = Object.fromEntries(Roles.CATEGORIES.map((c, i) => [c.id, i]));
+    // カテゴリ順・MV順に並べておく（関係のないカードの並びになる）
+    const nodes = ents.map(e => {
+      const cat = catOf(e), C = Roles.CAT_MAP[cat];
+      return { name: e.name, qty: e.qty, label: displayName(e.card), color: C ? C.color : '#888', cat, mv: e.card.cmc || 0 };
+    }).sort((a, b) => (catIdx[a.cat] ?? 99) - (catIdx[b.cat] ?? 99) || a.mv - b.mv || a.label.localeCompare(b.label));
+    const draw = () => WebMap.render(root, {
+      nodes, edges: rel.edges, types: Relations.TYPES, broad: rel.broad, saved: state.mapPos, hidden: mapHidden,
+      catIndex: n => catIdx[n.cat] ?? 0,
+      onMove: p => { state.mapPos = p; saveCurrent(); },
+      onSelect: (name, el) => openRoleEditor('main', name, el),
+      onToggle: (t, on) => { if (on) mapHidden.delete(t); else mapHidden.add(t); draw(); },
+      onReset: () => { state.mapPos = null; saveCurrent(); draw(); },
+      onHover: (name, ev) => {
+        if (!name || isTouch()) return hidePreview();
+        const e = findEntry('main', name);
+        showPreview(e && e.card, ev.clientX, ev.clientY);
+      }
+    });
+    draw();
+    const missing = list.filter(e => !e.card).length;
+    if (missing) root.insertAdjacentHTML('beforeend', `<p class="hint">カードの情報を取得できていない${missing}種はマップに出していません。</p>`);
   }
 
   function rowHTML(e, zone) {
@@ -456,7 +488,6 @@
           ['カーブどおりに唱えられる', rateOf(r), rateOf(o)],
           ['2ターン目までに何か動けた', r.play.early2, o.play.early2]
         ];
-        (r.play.goal || []).forEach((g2, i) => { const g6 = (o.play.goal || [])[i]; if (g6) [3, 4].forEach(t => rowsM.push([`${t}ターン目までに${g2.name}`, g2.cast[t - 1], g6.cast[t - 1]])); });
         if (r.comboNames && r.comboNames.length) [3, 4].forEach(t => rowsM.push([`${t}ターン目までにコンボがそろう`, r.play.combo[t - 1], o.play.combo[t - 1]]));
         mullHTML = `<h3>ノーマリガンとワンマリガンの比較（先手）</h3>
           <div class="sim-scroll"><table class="meta-table sim-table"><tr><th>目標</th><th>ノーマリガン（7枚）</th><th>ワンマリガン（6枚）</th></tr>
@@ -480,12 +511,6 @@
         ${all.map(({ x, d }) => `<tr><td>${esc(x.name)}×${x.qty}</td><td>${x.mv}</td><td>${x.t}T</td><td>${pctN(x.ok)}<span class="muted">/${pctN(d ? d.ok : null)}</span></td><td>${x.alt >= 0.005 ? pctTxt(x.alt) : '-'}</td>${hasCyc ? `<td>${x.cyc ? `${x.cyc.t}Tに${pctTxt(x.cyc.ok)}${x.cyc.land ? '（土地を探す）' : ''}<span class="muted">・一人回しで${x.cyc.used.toFixed(1)}回</span>` : '-'}</td>` : ''}<td>${why(x)}</td></tr>`).join('')}
         </table></div></details>`;
     }
-    // 目標のクリーチャー（出たときに土地を2枚以上戦場に出す: Primeval Titan など）
-    (r.play.goal || []).forEach((x, i) => {
-      const d = (r.draw.goal || [])[i] || x;
-      const T = [2, 3, 4, 5].filter(t => t <= r.turns);
-      tips.push({ level: 'info', text: `${x.name}を${T.join('/')}ターン目までに唱えた率は先手${T.map(t => pctTxt(x.cast[t - 1])).join('/')}・後手${T.map(t => pctTxt(d.cast[t - 1])).join('/')}。そのうち出たターンに速攻で攻撃できた率は先手${T.map(t => pctTxt(x.haste[t - 1])).join('/')}。${r.play.pactLost && r.play.pactLost[r.turns - 1] > 0.005 ? `Summoner's Pactを払えずに負けた率は${pctTxt(r.play.pactLost[r.turns - 1])}。` : ''}` });
-    });
     // 待機を持つカード・マナ・コストを持たないカード: そのターンまでに唱えた率と、アクセス手段の内訳
     let suspendHTML = '';
     if (r.play.suspend && r.play.suspend.length) {
@@ -1270,7 +1295,7 @@
       document.querySelectorAll('.menu-pop.open').forEach(m => { if (!btn || m.id !== btn.dataset.menu) m.classList.remove('open'); });
       if (btn) { const m = document.getElementById(btn.dataset.menu); m.classList.toggle('open'); if (m.id === 'saveMenu') renderSaved(); }
       else if (!ev.target.closest('.menu-pop')) { /* 外側クリックで閉じる */ }
-      if (!ev.target.closest('#rolePop') && !ev.target.closest('[data-act="roles"]')) $('#rolePop').hidden = true;
+      if (!ev.target.closest('#rolePop') && !ev.target.closest('[data-act="roles"]') && !ev.target.closest('.map-node')) $('#rolePop').hidden = true;
     });
     const closeMenus = () => document.querySelectorAll('.menu-pop.open').forEach(m => m.classList.remove('open'));
 
