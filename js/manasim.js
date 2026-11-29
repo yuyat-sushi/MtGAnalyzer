@@ -542,6 +542,15 @@
       const pw = frontOracle(c).match(/search your library for an? ((?:white|blue|black|red|green)?)\s*creature card/i);
       info.pact = !land && pm2 && pw ? { debt: costOf({ manaCost: pm2[1], cmc: symCount(pm2[1]) }),
         find: x => x.creature && (!pw[1] || (x.card.colors || []).includes(COLOR_WORDS[pw[1].toLowerCase()])) } : null;
+      // Green Sun's Zenith 型: X 以下の緑のクリーチャーを戦場に出す
+      info.gsz = !land && /search your library for a green creature card with mana value X or less[^.]*onto the battlefield/i.test(frontOracle(c));
+      // 上 N 枚からパーマネントを1枚手札に（Malevolent Rumble）
+      const dp = !land && frontOracle(c).match(/look at the top (\w+) cards of your library\. You may reveal a permanent card from among them and put it into your hand/i);
+      info.digPerm = dp ? num(dp[1].toLowerCase()) : 0;
+      if (info.digPerm) info.dig = null;
+      // 変成（Tolaria West）: 手札から捨てて、同じMVのカードを探す
+      const tm = frontOracle(c).match(/Transmute ((?:\{[^}]+\})+)/i);
+      info.transmute = tm ? { cost: costOf({ manaCost: tm[1], cmc: symCount(tm[1]) }), mv: Math.round(c.cmc || 0) } : null;
       // このターンだけ追加の土地プレイ（Explore など）
       info.extraNow = !land && /you may play an additional land this turn/i.test(frontOracle(c)) ? 1 : 0;
       info.susp = land ? null : suspendOf(c);
@@ -1079,6 +1088,18 @@
       else { draw(1); ev.draw++; }
       return true;
     };
+    // 目標のクリーチャー（Primeval Titan）が出たとき: 土地を2枚（速攻を与える土地を優先）。速攻を与える土地が使えて{R}{R}を払えれば、
+    // 出たターンに攻撃して、攻撃時にもう一度土地を探す
+    const goalEnters = c => {
+      doSearch(c.search, 'haste');
+      if (!c.attackSearch) return;
+      const h = bf.find(l => l.p.haste && !l.sick && l.used < Math.max(1, landMana(l.p, bf, l)));
+      if (!h) return;
+      const before = h.used;
+      h.used = landMana(h.p, bf, h) || 1; // 起動にタップする（マナには使えない）
+      if (pay({ generic: 0, pips: { R: 2 } })) { if (!(c.name in g.haste)) g.haste[c.name] = turn; doSearch(c.search, 'haste'); }
+      else h.used = before;
+    };
     // 1回分の行動。何かしたら true
     const step = (lateCantrips) => {
       // 1. 戦場にあるサーチの起動（Expedition Map など）
@@ -1092,18 +1113,51 @@
           const x = { spec: sc.search, ready: !(sc.search.ability.tap && sc.creature) };
           if (x.ready && pay(GENERIC(sc.search.ability.cost))) doSearch(sc.search);
           else perms.push(x);
-        } else doSearch(sc.search, sc.goal ? 'haste' : undefined);
-        // 目標のクリーチャー（Primeval Titan）: 速攻を与える土地が使えれば、出たターンに攻撃して、攻撃時にもう一度土地を探す
-        if (sc.goal && sc.attackSearch) {
-          const h = bf.find(l => l.p.haste && !l.sick && l.used < Math.max(1, landMana(l.p, bf, l)));
-          const cost = { generic: 0, pips: { R: 2 } };
-          if (h) {
-            h.used = landMana(h.p, bf, h) || 1; // 起動にタップする（マナには使えない）
-            if (pay(cost)) { if (!(sc.name in g.haste)) g.haste[sc.name] = turn; doSearch(sc.search, 'haste'); }
-            else h.used = 0;
+        } else if (sc.goal) goalEnters(sc); else doSearch(sc.search);
+        return true;
+      }
+      // 目標のクリーチャーを確定できる手段が手札にあるか（目標そのもの・Summoner's Pact・Green Sun's Zenith・Tolaria West）
+      const goalSecured = () => hand.some(c => c.goal || c.pact || c.gsz || c.transmute != null);
+      // 1c. Green Sun's Zenith: 目標（タイタン）を出せるだけのマナがあれば X=MV で戦場に出す。手札に目標を唱える手段がないとき
+      const gz = hand.find(c => c.gsz);
+      if (gz) {
+        const ti = lib.findIndex(c => c.goal && c.creature && (c.card.colors || []).includes('G'));
+        if (ti >= 0 && !hand.some(c => c.goal && canPay(effCost(c)))) {
+          const x = Math.round(lib[ti].cmc);
+          const cost = { generic: x, pips: { G: 1 } };
+          if (canPay(cost)) {
+            pay(cost); hand.splice(hand.indexOf(gz), 1); record(gz); lib.push(gz); shuffle(lib, rng);
+            const t = takeFromLib(lib.findIndex(c => c.goal && c.creature)); if (!(t.name in g.cast)) g.via[t.name] = 'gsz';
+            record(t); addPerm(t); goalEnters(t);
+            return true;
           }
         }
+      }
+      // 1d. Malevolent Rumble 型（上 N 枚からパーマネントを手札に）: 目標を確定できる手段が手札になければ目標を最優先、
+      //     あれば精力の護符（未設置）→ 土地を増やすカード → 土地（手札になければ）→ 目標の順
+      const rb = hand.find(c => c.digPerm && canPay(effCost(c)));
+      if (rb) {
+        castFromHand(rb);
+        const top = lib.splice(0, Math.min(rb.digPerm, lib.length));
+        const sc2 = x => {
+          if (!(x.land || x.perm)) return -1;
+          if (x.goal) return goalSecured() ? 5 : 100;
+          if (x.perm && x.perm.amulet) return untapFx.amulet ? 3 : 50;
+          if (x.perm && (x.perm.extraDrops || x.perm.putLand)) return 30;
+          if (x.land) return landsInHand() ? 4 : 40;
+          return x.cmc;
+        };
+        let bi = -1, bv = -1;
+        top.forEach((x, i) => { const v = sc2(x); if (v > bv) { bv = v; bi = i; } });
+        if (bi >= 0 && bv >= 0) hand.push(top.splice(bi, 1)[0]);
+        lib.push(...top);
         return true;
+      }
+      // 1e. Tolaria West の変成: 目標を確定できるほかの手段がなく、置ける土地がほかにあるとき、捨てて Summoner's Pact（MV0）を探す
+      const tw = hand.find(c => c.transmute != null);
+      if (tw && !hand.some(c => c.goal || c.pact || c.gsz) && (landsInHand() > 1 || !landDrop) && canPay(tw.transmute.cost)) {
+        const pi = lib.findIndex(c => c.pact && Math.round(c.cmc) === tw.transmute.mv);
+        if (pi >= 0) { pay(tw.transmute.cost); hand.splice(hand.indexOf(tw), 1); gy.n++; hand.push(takeFromLib(pi)); return true; }
       }
       // 1a. 土地を増やすカード: 精力の護符は最優先。追加の土地プレイ・手札の土地を出すカードは、手札に置ける土地があるとき
       const landsHand = landsInHand();
@@ -1152,7 +1206,7 @@
       // 5. 主力 → それ以外（妨害は構えるので唱えない）。重いものから唱えてマナを使い切る
       // 普通に払えなければ代替コスト（想起・疾駆・威迫・「rather than pay」など）を使う
       // 待機は、普通にも代替コストでも唱えられないときに、待機コストを払えれば待機する（唱えられるターンに唱える）
-      const spells = hand.filter(c => !c.land && !c.disrupt && !c.rock && !c.search && !c.dig && !c.pact && !(c.fast && c.fast.hand) && (canHard(c) || altOpt(c) || (c.susp && canPay(c.susp.cost))));
+      const spells = hand.filter(c => !c.land && !c.disrupt && !c.rock && !c.search && !c.dig && !c.pact && !c.gsz && !c.digPerm && !(c.fast && c.fast.hand) && (canHard(c) || altOpt(c) || (c.susp && canPay(c.susp.cost))));
       if (spells.length) {
         spells.sort((a, b) => (b.key - a.key) || (b.cmc - a.cmc));
         const c = spells[0];
