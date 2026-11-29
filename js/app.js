@@ -408,7 +408,7 @@
     // デッキに登録済みのコンボ（パーツとデッキ要件がそろっているもの）を一人回しでもそろったか見る
     const lands = state.main.filter(e => rolesOf(e).includes('land')).reduce((s, e) => s + e.qty, 0);
     const combos = window.Combos ? Combos.detect({ main: state.main }, lands).filter(x => x.complete).map(x => ({ name: x.combo.name, pieces: x.combo.pieces })) : [];
-    const sig = list.map(e => `${e.qty}:${e.card.name}:${catOf(e)}`).sort().join('|') + '#' + combos.map(c => c.name).join('|') + '#v10';
+    const sig = list.map(e => `${e.qty}:${e.card.name}:${catOf(e)}`).sort().join('|') + '#' + combos.map(c => c.name).join('|') + '#v11';
     if (simCache.sig !== sig) {
       simCache = { sig, result: null, pending: true };
       box.innerHTML = list.length ? '<p class="hint">一人回し中…</p>' : '';
@@ -421,9 +421,9 @@
         list.filter(e => Roles.inspect(e.card).roles.includes('action')).forEach(e => { groups['act:' + e.card.name] = [e.card.name]; });
         try {
           const ents = list.map(e => ({ qty: e.qty, card: e.card, cat: catOf(e) }));
+          // 本体はノーマリガン（7枚を必ずキープ）。比較用に必ず1回マリガンした6枚（回数は少なめ）と、キープ基準でのキープ率
           r = ManaSim.simulate(ents, { combos, groups });
-          // 比較用: マリガンしない場合（回数は少なめ）
-          if (r && r.mulligan) r.noMull = ManaSim.simulate(ents, { combos, iters: 500, mulligan: false });
+          if (r) { r.oneMull = ManaSim.simulate(ents, { combos, iters: 600, forceMull: 1 }); r.keep = ManaSim.keepRates(ents); }
         } catch (err) { console.error(err); }
         if (r) r.comboNames = combos.map(c => c.name);
         simCache = { sig, result: r, pending: false };
@@ -437,7 +437,7 @@
     const tips = [];
     const TT = [3, 4, 5].filter(t => t <= r.turns);
     // 前提チェック: カーブどおりに唱えられるか（土地以外のマナも込みで、MVと同じターンにコストを払えた率）
-    let curveHTML = '';
+    let curveHTML = '', mullHTML = '';
     if (r.play.curve && r.play.curve.length && a) {
       const cv = r.play.curve, W = cv.reduce((s, x) => s + x.qty, 0);
       const wsum = (side, k) => r[side].curve.reduce((s, x) => s + x.qty * x[k], 0) / W;
@@ -448,15 +448,22 @@
       const unused5 = r.turns >= 5 ? r.play.unused[4] : 0;
       // 良し悪しの目安は置かず、成立率そのものを出す（新しいアーキタイプを試すときに、既存のデッキとの比較で判断しないため）
       const B = { group: 'base', replacesLand: true, level: 'info' };
-      // マリガン: 2ターン目までに手札の土地で何かできる手札だけをキープ（ロンドン・マリガン、5枚まで）
-      if (r.play.mull) {
-        const m = side => r[side].mull.map(pctTxt).join('・');
-        const nm = r.noMull && r.noMull.play.curve ? r.noMull.play.curve.reduce((s2, x) => s2 + x.qty * x.ok, 0) / W : null;
-        tips.push({ ...B, text: r.mulligan
-          ? `キープした枚数は7枚・6枚・5枚の順に先手${m('play')}／後手${m('draw')}（2ターン目までに手札の土地で何か使える手札だけをキープ。ギリギリのキープは数えない厳しめの基準）。以下の数字はマリガン込み${nm != null ? `で、マリガンしない場合のカーブどおりに唱えられる率は先手${pctTxt(nm)}` : ''}。`
-          : r.mullSkipped ? '2ターン目までに使えるカードがデッキにないので、マリガンの基準は当てはめていません（全部7枚でキープした場合の数字）。' : '' });
-        if (!tips[tips.length - 1].text) tips.pop();
+      // ノーマリガン（7枚）とワンマリガン（6枚）での目標の達成率。キープ率は参考
+      if (r.oneMull) {
+        const o = r.oneMull, rateOf = x => { const W2 = x.play.curve.reduce((a2, y) => a2 + y.qty, 0) || 1; return x.play.curve.reduce((a2, y) => a2 + y.qty * y.ok, 0) / W2; };
+        const rowsM = [
+          ['カーブどおりに唱えられる', rateOf(r), rateOf(o)],
+          ['2ターン目までに何か動けた', r.play.early2, o.play.early2]
+        ];
+        (r.play.goal || []).forEach((g2, i) => { const g6 = (o.play.goal || [])[i]; if (g6) [3, 4].forEach(t => rowsM.push([`${t}ターン目までに${g2.name}`, g2.cast[t - 1], g6.cast[t - 1]])); });
+        if (r.comboNames && r.comboNames.length) [3, 4].forEach(t => rowsM.push([`${t}ターン目までにコンボがそろう`, r.play.combo[t - 1], o.play.combo[t - 1]]));
+        mullHTML = `<h3>ノーマリガンとワンマリガンの比較（先手）</h3>
+          <div class="sim-scroll"><table class="meta-table sim-table"><tr><th>目標</th><th>ノーマリガン（7枚）</th><th>ワンマリガン（6枚）</th></tr>
+          ${rowsM.map(([l, a7, a6]) => `<tr><td>${esc(l)}</td><td>${pctTxt(a7)}</td><td>${pctTxt(a6)}</td></tr>`).join('')}
+          </table></div>
+          <p class="hint">ワンマリガンは、7枚を引き直してから1枚を下に置いた6枚（土地を2〜3枚残し、重いカードから下に置く）。一人回しの数字は、ほかもすべてノーマリガンです。</p>`;
       }
+      if (r.keep) tips.push({ ...B, text: `参考：キープ基準（2ターン目までに手札の土地で何か使える／土地が足りていて3ターン目に影響力の高い妨害札を使える）で、7枚・6枚・5枚でキープする率は${r.keep.map(pctTxt).join('・')}。一人回しの数字はノーマリガンです。` });
       // サイクリング持ちは、唱える・サイクリングするのどちらで使うかを決めず、両方の率を並べる
       const hasCyc = cv.some(x => x.cyc);
       const eitherOf = side => r[side].curve.reduce((s2, x) => s2 + x.qty * (x.cyc ? x.cyc.either : x.ok), 0) / W;
@@ -527,6 +534,7 @@
       </table></div>
       ${TT.includes(4) ? cardBreakdownHTML(topCards(r.play.names), Object.assign({ lands: r.play.lands[3].n }, r.play.board[3]), '先手') : ''}
       ${curveHTML}
+      ${mullHTML}
       ${suspendHTML}
       <p class="hint">トークンは出たとき・唱えたときに出るものと、毎ターン出すもの（1ターンに1回として近似）を含みます。全体除去を撃たれたときにどれだけ巻き込まれるかの目安にしてね。色ごとのマナは、その色だけを出すとしたときの最大です（Nykthos は信心の一番多い色で数えます）。</p>`;
     if (TT.includes(4)) {

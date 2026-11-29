@@ -733,6 +733,20 @@
     return removed;
   }
 
+  // キープ基準で、7枚・6枚・5枚でキープする率（手札を引いて判定するだけの軽い計算）
+  function keepRates(entries, iters = 4000) {
+    const deck = prepare(entries, []);
+    if (deck.cards.length < 8 || !deck.lands.length) return null;
+    const rng = rngFrom(hashStr(entries.filter(e => e.card).map(e => e.qty + e.card.name).sort().join('|') + '#keep'));
+    const out = [0, 0, 0];
+    for (let n = 0; n < iters; n++) {
+      let m = 0;
+      while (m < 2) { const h = shuffle(deck.cards.slice(), rng).slice(0, 7); if (keepable(h, deck)) break; m++; }
+      out[m]++;
+    }
+    return out.map(x => x / iters);
+  }
+
   // ---------- 1ゲーム ----------
   function playGame(deck, onPlay, turns, rng, doTrace) {
     let lib = shuffle(deck.cards.slice(), rng);
@@ -745,6 +759,10 @@
         mull++; lib = shuffle(deck.cards.slice(), rng); hand = lib.splice(0, 7);
       }
       if (mull) lib.push(...bottomCards(hand, mull));
+    } else if (deck.forceMull) {
+      mull = deck.forceMull;
+      for (let k = 0; k < mull; k++) { lib = shuffle(deck.cards.slice(), rng); hand = lib.splice(0, 7); }
+      lib.push(...bottomCards(hand, mull));
     }
     const bf = [];    // 土地 {p, sick, card, used, condOn}
     const rocks = []; // マナを出すパーマネント {amt, colors, sick, used}
@@ -1546,6 +1564,7 @@
       // 目標のクリーチャーに届く手段（目標そのもの・Pact・GSZ・変成）を手札に持ったか、すでに出したか
       if (!g.access && (hand.some(c => c.goal || c.pact || c.gsz || c.transmute != null) || deck.cards.some(c => c.goal && c.name in g.cast))) g.access = turn;
       if (g.trace) g.trace.push({ t: turn, mana: total, left, lands: bf.map(l => (l.card && l.card.name || l.p.name) + (l.sick ? '(T)' : '')), hand: hand.map(c => c.name), cast: g.castNames.splice(0), amulet: untapFx.amulet, drops: 1 + extraDrops });
+      if (turn <= 2 && (castThisTurn > 0 || held)) g.early2 = true; // 2ターン目までに何か動けた（唱えた・構えた）
       g.mana.push(total);
       // 色ごとに出せるマナ（その色だけを出すとしたときの最大。土地とマナを出すパーマネント）
       const cm = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
@@ -1585,7 +1604,8 @@
     const hasteAgg = {}; // 目標のクリーチャー → 出たターンに速攻で攻撃した（そのターンまでの）回数
     const lostAgg = Array(turns).fill(0);
     const accessAgg = Array(turns).fill(0);
-    const mullAgg = [0, 0, 0]; // 7枚・6枚・5枚でキープした回数 // 目標のクリーチャーに届く手段を手札に持った（そのターンまでの）回数 // Summoner's Pact を払えずに負けた    // カード名 → 手段 → ターンごとの「そのターンまでに、その手段で最初に唱えた」回数 // カード名 → 唱えたターン r → ターン t → 行動の合計
+    const mullAgg = [0, 0, 0];
+    let early2N = 0; // 7枚・6枚・5枚でキープした回数 // 目標のクリーチャーに届く手段を手札に持った（そのターンまでの）回数 // Summoner's Pact を払えずに負けた    // カード名 → 手段 → ターンごとの「そのターンまでに、その手段で最初に唱えた」回数 // カード名 → 唱えたターン r → ターン t → 行動の合計
     const names = Object.fromEntries(NT.map(k => [k, {}])); // 種類 → カード名 → ターンごとの「戦場にある」回数
     const keys = new Set(keyNames);
     for (let n = 0; n < iters; n++) {
@@ -1612,6 +1632,7 @@
       if (r.lost) for (let k = r.lost - 1; k < turns; k++) lostAgg[k]++;
       if (r.access) for (let k = r.access - 1; k < turns; k++) accessAgg[k]++;
       mullAgg[r.mull || 0]++;
+      if (r.early2) early2N++;
       for (const [name, t] of Object.entries(r.cast)) {
         const v = r.via[name] || 'hard';
         const arr = ((viaAgg[name] = viaAgg[name] || {})[v] = viaAgg[name][v] || Array(turns).fill(0));
@@ -1662,6 +1683,7 @@
       traces,
       goalAccess: f(accessAgg),
       mull: f(mullAgg), // 7枚・6枚・5枚でキープした率
+      early2: early2N / iters, // 2ターン目までに何か動けた率
       early: deck.cards.filter(c => !c.land && (c.cmc <= 2 && !c.noCost || c.leyline)).length, // 2ターン目までに使える土地以外のカードの枚数
       // 待機を持つカード・マナ・コストを持たないカードを、そのターンまでに唱えた率と手段の内訳（hard: 普通に、alt: 代替コスト、suspend: 待機、cascade: 続唱）
       suspend: deck.cards.filter((c, i, a) => (c.susp || c.noCost) && a.findIndex(x => x.name === c.name) === i).map(c => ({
@@ -1710,8 +1732,10 @@
     const pipN = cost => cost ? cost.generic + Object.values(cost.pips || {}).reduce((a, b) => a + b, 0) : 99;
     const early = deck.cards.some(c => !c.land && ((!c.noCost && c.cmc <= 2) || (c.fast && c.fast.hand) || (c.alts || []).some(o => o.pitch || pipN(o.cost) <= 2) ||
       (c.susp && pipN(c.susp.cost) <= 2) || (c.cyc && c.cyc.mv <= 2)));
-    deck.mulligan = opts.mulligan !== false && early;
-    deck.mullSkipped = opts.mulligan !== false && !early;  // { グループ名: [カード名…] }（対策札をそのターンに唱えられる率を見る）
+    // マリガン: opts.mulligan が true のときだけキープ基準でマリガンする（既定はノーマリガン）。opts.forceMull: 必ずその回数マリガンする
+    deck.mulligan = opts.mulligan === true && early;
+    deck.mullSkipped = opts.mulligan === true && !early;
+    deck.forceMull = opts.forceMull || 0;  // { グループ名: [カード名…] }（対策札をそのターンに唱えられる率を見る）
     if (deck.cards.length < 8 || !deck.lands.length) return null;
     // カーブどおりに唱えられるかを見るカード（土地以外・MV1以上。名前ごとに1枚。MV7以上は最後のターンで見る）
     const seenCurve = new Set();
@@ -1751,7 +1775,7 @@
     [pa, ...a.cond].forEach(x => { if (x) ['search', 'draw', 'life', 'extra'].forEach(k => { a[k] += x[k]; }); });
     return [...(sp || a.search ? ['search'] : []), ...['draw', 'life', 'extra'].filter(k => a[k])];
   }
-  const api = { simulate, landProfile, searchSpec, digSpec, rockSpec, costOf, actionKinds, selfRemovalOf, altCostsOf, selfReduceOf, cyclingOf };
+  const api = { simulate, landProfile, searchSpec, digSpec, rockSpec, costOf, actionKinds, selfRemovalOf, altCostsOf, selfReduceOf, cyclingOf, keepRates };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else global.ManaSim = api;
 })(typeof window !== 'undefined' ? window : globalThis);
