@@ -150,11 +150,12 @@
     if (f.amass && !f.tokens.includes('creature')) f.tokens.push('creature');
     // 生け贄の手段（起動型能力のコストとして他のパーマネントを生け贄に捧げる）
     f.sacOutlet = [];
+    f.sacCost = []; // 起動コストで生け贄にできるもの（死亡誘発との線に使う）
     for (const line of t.split('\n')) {
       const colon = line.indexOf(':');
       const cost = colon > 0 ? line.slice(0, colon) : '';
       const sm = cost.match(/Sacrifice (?:an?|another|one or more|X|two|three) (?:other |untapped )?(creature|artifact|permanent|land|nonland permanent|token)/i);
-      if (sm && !/Sacrifice ~/.test(cost)) f.sacOutlet.push(sm[1].toLowerCase());
+      if (sm && !/Sacrifice ~/.test(cost)) { f.sacOutlet.push(sm[1].toLowerCase()); f.sacCost.push(sm[1].toLowerCase()); }
       // 「〜を生け贄に捧げたとき」系
       const wm = line.match(/Whenever you sacrifice (?:an?|another|one or more) (creature|artifact|permanent|token|Food|Clue|Treasure)/i);
       if (wm) f.sacOutlet.push(/Food|Clue|Treasure/.test(wm[1]) ? 'artifact' : wm[1].toLowerCase());
@@ -165,6 +166,17 @@
       if (m[1]) continue;
       f.etbPayoff.push(m[2].toLowerCase());
     }
+    // 死亡したら誘発（他のパーマネント）。Ajani の「other Cats you control die」のようなタイプ指定も拾う
+    f.deathPayoff = [];
+    for (const m of t.matchAll(/Whenever (?:~ or )?(?:an? |one or more )?(?:another |other )?(nontoken )?((?:[A-Z][a-z]+ )?(?:creature|artifact|permanent)s?|[A-Z][a-z]+s?) (you control |an opponent controls )?(?:dies|die|(?:is|are) put into (?:a|your) graveyard from the battlefield)\b/g)) {
+      if (m[3] && /opponent/.test(m[3])) continue;
+      const w = m[2];
+      const kind = /creature/i.test(w) ? 'creature' : /artifact/i.test(w) ? 'artifact' : /permanent/i.test(w) ? 'permanent' : 'creature';
+      const sub = /^(creature|artifact|permanent)s?$/i.test(w) ? null : w.split(' ')[0].replace(/s$/, '');
+      f.deathPayoff.push({ kind, sub: sub && !/^(creature|artifact|permanent)$/i.test(sub) ? sub : null, nontoken: !!m[1] });
+    }
+    // 自分が死亡したときの効果
+    f.selfDies = /When(?:ever)? ~ dies|When(?:ever)? ~ is put into a graveyard from the battlefield/.test(t);
     f.landfall = /\blandfall\b/i.test(t) || /Whenever (?:a|one or more) lands? (?:you control )?enters?(?: the battlefield)?(?: under your control)?/i.test(t);
     f.lifePayoff = /Whenever you gain life/i.test(t) || /if you(?:'ve| have)? gained (?:\d+ or more )?life this turn/i.test(t);
     f.lifeGain = /\byou gain (?:\d+|x|that much|life equal)/i.test(lt) || /\bgain \d+ life\b/i.test(lt) || kw(c, 'Lifelink') || /creatures you control have lifelink/i.test(t) || /\bFood\b/.test(t);
@@ -331,6 +343,18 @@
         const tk = k === 'creature' ? 'creature' : k === 'artifact' ? 'artifact' : null;
         const all = cards.filter(x => (k === 'permanent' ? isPermanent(x.card) : isType(x.card, k[0].toUpperCase() + k.slice(1))) || (tk && F.get(x.name).tokens.includes(tk)));
         link(all, e.name, 'trigger', `${{ creature: 'クリーチャー', artifact: 'アーティファクト', enchantment: 'エンチャント', permanent: 'パーマネント' }[k]}が出たら誘発`, x => tk ? F.get(x.name).tokens.includes(tk) : false, `${{ creature: 'クリーチャー', artifact: 'アーティファクト', enchantment: 'エンチャント', permanent: 'パーマネント' }[k]}全般で誘発`);
+      }
+      // 生け贄の手段 → 死亡誘発
+      if (f.sacCost.length) {
+        const can = kind => f.sacCost.some(k => k === kind || ['permanent', 'nonland permanent'].includes(k) || (k === 'token' && kind !== 'land') || kind === 'permanent');
+        for (const x of cards) {
+          const g = F.get(x.name);
+          if (x.name === e.name) continue;
+          const hit = g.deathPayoff.find(d => can(d.kind) && !(d.nontoken && f.sacCost.every(k => k === 'token')));
+          if (hit) add(e.name, x.name, 'trigger', `死亡させて誘発（${hit.sub || { creature: 'クリーチャー', artifact: 'アーティファクト', permanent: 'パーマネント' }[hit.kind]}）`);
+          else if (g.selfDies && isPermanent(x.card) && f.sacCost.some(k => k !== 'token' && (k === 'permanent' || (k === 'nonland permanent' && !isLand(x.card)) || isType(x.card, k[0].toUpperCase() + k.slice(1)))))
+            add(e.name, x.name, 'trigger', '生け贄で死亡時の効果を使う');
+        }
       }
       if (f.landfall) link(cards.filter(x => F.get(x.name).landsOut || (isLand(x.card) && /search your library/i.test(textOf(x.card)))), e.name, 'trigger', '土地が出たら誘発', x => !isLand(x.card), '土地を出すカード');
       if (f.lifePayoff) link(cards.filter(x => F.get(x.name).lifeGain), e.name, 'trigger', 'ライフを得たら誘発', null);
