@@ -564,6 +564,8 @@
       // 変成（Tolaria West）: 手札から捨てて、同じMVのカードを探す
       const tm = frontOracle(c).match(/Transmute ((?:\{[^}]+\})+)/i);
       info.transmute = tm ? { cost: costOf({ manaCost: tm[1], cmc: symCount(tm[1]) }), mv: Math.round(c.cmc || 0) } : null;
+      // 力線: 最初の手札にあれば戦場に置いて始められる（1ターン目の動きとして数える）
+      info.leyline = !land && /in your opening hand, you may begin the game with it on the battlefield/i.test(frontOracle(c));
       // このターンだけ追加の土地プレイ（Explore など）
       info.extraNow = !land && /you may play an additional land this turn/i.test(frontOracle(c)) ? 1 : 0;
       info.susp = land ? null : suspendOf(c);
@@ -671,6 +673,7 @@
   function keepable(hand, deck) {
     const lands = hand.filter(c => c.land);
     const spells = hand.filter(c => !c.land);
+    if (spells.some(c => c.leyline) && lands.length) return true; // 力線は2〜3マナのカードを置いた扱い
     if (!spells.length || !lands.length && !spells.some(c => c.fast && c.fast.hand)) return false;
     const fast = spells.filter(c => c.fast && c.fast.hand).map(c => ({ amt: c.fast.hand.amt, colors: c.fast.hand.colors, card: c }));
     // フェッチランドは探せる土地の色、それ以外はタップで出る色
@@ -1415,6 +1418,8 @@
     };
     const act = late => { for (let guard = 0; guard < 20 && step(late); guard++); };
 
+    // 力線: 最初の手札にあれば戦場に置いて始める
+    hand.filter(c => c.leyline).forEach(c => { hand.splice(hand.indexOf(c), 1); g.cast[c.name] = 1; addPerm(c); });
     // 初手公開（Devourer of Destiny）: 最初のアップキープに上 n 枚から1枚だけ上に残す
     hand.filter(c => c.dig && c.dig.reveal).forEach(c => {
       const top = lib.splice(0, Math.min(c.dig.reveal, lib.length));
@@ -1640,6 +1645,7 @@
       traces,
       goalAccess: f(accessAgg),
       mull: f(mullAgg), // 7枚・6枚・5枚でキープした率
+      early: deck.cards.filter(c => !c.land && (c.cmc <= 2 && !c.noCost || c.leyline)).length, // 2ターン目までに使える土地以外のカードの枚数
       // 待機を持つカード・マナ・コストを持たないカードを、そのターンまでに唱えた率と手段の内訳（hard: 普通に、alt: 代替コスト、suspend: 待機、cascade: 続唱）
       suspend: deck.cards.filter((c, i, a) => (c.susp || c.noCost) && a.findIndex(x => x.name === c.name) === i).map(c => ({
         name: c.name, qty: deck.cards.filter(x => x.name === c.name).length, n: c.susp ? c.susp.n : null, noCost: c.noCost,
