@@ -155,6 +155,27 @@ function formatOf(tournament, file) {
   return null;
 }
 
+/**
+ * 今の禁止・制限リストでイリーガルになるカード名を返す（Scryfall の legalities を使う）
+ *   banned / not_legal が1枚でもあればイリーガル。restricted は合計2枚以上でイリーガル
+ *   禁止改定の前の大会リストを集計から外すため（日付で切るより確実）
+ */
+function illegalCards(main, side, fmt, lookup) {
+  const total = new Map();
+  for (const e of [...main, ...side]) {
+    const card = lookup(e.name);
+    if (!card) continue; // 見つからないカードは別枠（missing）で扱う
+    total.set(card.name, { card, qty: ((total.get(card.name) || {}).qty || 0) + e.qty });
+  }
+  const out = [];
+  for (const { card, qty } of total.values()) {
+    const l = (card.legalities || {})[fmt];
+    if (!l) continue; // リーガリティ情報がない（古いデータなど）ときは判定しない
+    if (l === 'banned' || l === 'not_legal' || (l === 'restricted' && qty > 1)) out.push(card.name);
+  }
+  return out;
+}
+
 // ---------- 統計 ----------
 function quantile(sorted, q) {
   if (!sorted.length) return null;
@@ -333,6 +354,7 @@ async function main() {
   const decksBy = Object.fromEntries(Object.keys(FORMATS).map(k => [k, []]));
   const unknownCards = Object.fromEntries(Object.keys(FORMATS).map(k => [k, new Map()]));
   const events = Object.fromEntries(Object.keys(FORMATS).map(k => [k, new Set()]));
+  const illegalDecks = Object.fromEntries(Object.keys(FORMATS).map(k => [k, { count: 0, byCard: new Map() }]));
   let files = 0;
 
   for (const file of walk(args.decks)) {
@@ -352,6 +374,13 @@ async function main() {
       const side = entries(pick(d, 'Sideboard', 'sideboard', 'side_board'));
       const mainCount = main.reduce((s, e) => s + e.qty, 0);
       if (mainCount < 60) continue;
+      // 禁止改定の前のリストなど、今のリストでイリーガルなデッキは数えない
+      const illegal = illegalCards(main, side, fmt, lookup);
+      if (illegal.length) {
+        illegalDecks[fmt].count++;
+        illegal.forEach(n => illegalDecks[fmt].byCard.set(n, (illegalDecks[fmt].byCard.get(n) || 0) + 1));
+        continue;
+      }
 
       const roles = Object.fromEntries(ROLE_IDS.map(r => [r, 0]));
       const colors = new Set();
@@ -529,12 +558,17 @@ async function main() {
       // タグが1つも付かなかった土地以外のカード → 効果の判定漏れの候補
       noTags: all.filter(c => !c.roles.includes('land') && !c.tags.length).slice(0, 40).map(c => ({ name: c.name, decks: c.decks, roles: c.roles, typeLine: c.typeLine })),
       unknownCards: [...unknownCards[fmt].entries()].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([name, decks]) => ({ name, decks })),
-      unclassifiedDecks: decks.filter(d => d.kind === 'unknown').length
+      unclassifiedDecks: decks.filter(d => d.kind === 'unknown').length,
+      // 今の禁止・制限リストでイリーガルなため外したデッキ（禁止改定の前のリストなど）と、その原因のカード
+      illegalDecks: {
+        count: illegalDecks[fmt].count,
+        byCard: [...illegalDecks[fmt].byCard.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([name, decks]) => ({ name, decks }))
+      }
     };
     fs.writeFileSync(path.join(OUT, 'diagnostics', fmt + '.json'), JSON.stringify(diag, null, 1));
 
-    index.formats[fmt] = { label: FORMATS[fmt], decks: decks.length, events: events[fmt].size, archetypes: archetypes.length };
-    console.log(`${FORMATS[fmt]}: ${decks.length} decks / ${events[fmt].size} events / ${archetypes.length} archetypes`);
+    index.formats[fmt] = { label: FORMATS[fmt], decks: decks.length, events: events[fmt].size, archetypes: archetypes.length, illegalDecks: illegalDecks[fmt].count };
+    console.log(`${FORMATS[fmt]}: ${decks.length} decks / ${events[fmt].size} events / ${archetypes.length} archetypes / ${illegalDecks[fmt].count} illegal decks skipped`);
   }
   fs.writeFileSync(path.join(OUT, 'index.json'), JSON.stringify(index, null, 1));
   console.log(`done in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
