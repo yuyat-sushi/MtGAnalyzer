@@ -890,6 +890,10 @@
         if (drop('sphere') >= 0.25) landWhy.push(`Damping Sphere下でマナ${n1(L4.alt.normal)}→${n1(L4.alt.sphere)}`);
         if (drop('ld') >= 0.45) landWhy.push(`土地を1枚壊すとマナ${n1(L4.alt.normal)}→${n1(L4.alt.ld)}`);
       }
+      // 狙う価値のある土地（クリーチャーになる・2マナ以上出る・戦場で働く能力）が4ターン目に3割以上戦場にある
+      const TGT_LABEL = { creature: 'クリーチャーになる', mana: 'マナが増える', utility: '戦場で働く能力' };
+      const tgts = ((S.cards && S.cards.land) || []).filter(x => x.tgt && x.r[1] >= 0.3).sort((a, b) => b.r[1] - a.r[1]);
+      if (tgts.length) landWhy.push(`狙える土地: ${tgts.map(x => `${x.name}（${TGT_LABEL[x.tgt] || x.tgt}・4T ${pct(x.r[1])}）`).join('、')}`);
       if (landWhy.length) needs.push('land');
       // 行動干渉: 相手が3〜6ターン目にサーチ・追加のドロー・ライフ回復・追加ターンを（重み付きで）合計1回以上行う
       const actsOpp = m.sim.draw && m.sim.draw.acts; // 自分が先手のときの相手（後手）

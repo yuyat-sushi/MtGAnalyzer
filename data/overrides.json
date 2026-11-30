@@ -1,5 +1,5 @@
 {
-  "_comment": "自動判定では採用理由を決めきれないカードの例外リスト。category は大カテゴリ（mana / disrupt / resource / win / support / combo / other）、roles は小カテゴリの配列（省略すると自動判定のまま）。note は理由のメモ。",
+  "_comment": "自動判定では採用理由を決めきれないカードの例外リスト。category は大カテゴリ（mana / disrupt / resource / win / support / combo / other）、roles は小カテゴリの配列（省略すると自動判定のまま）。note は理由のメモ。 landTarget は土地の狙い撃ちの対策評価で「狙う価値のある土地」とする種類（creature / mana / utility、false で外す）。",
   "Amulet of Vigor": {
     "category": "combo",
     "roles": [
@@ -82,5 +82,9 @@
       "cheatloop"
     ],
     "note": "毎ターン、ライブラリーのクリーチャーを踏み倒す（対称効果のため自動判定では相手の効果と見なされる）"
+  },
+  "Cavern of Souls": {
+    "landTarget": "utility",
+    "note": "マナ能力に「打ち消されない」がつく。文の判定では拾えないので狙う価値のある土地に入れる"
   }
 }

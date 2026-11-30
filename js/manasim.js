@@ -440,6 +440,32 @@
     return out;
   }
 
+  // ---------- 狙う価値のある土地（土地の狙い撃ちの対策評価に使う） ----------
+  // 'creature': クリーチャーになる / 'mana': 2マナ以上出る（ウルザランド・Nykthos・Gaea's Cradle など） / 'utility': 戦場で働くマナ以外の能力
+  // ov: 例外リストの landTarget（上の3つのどれか、または false で外す）
+  function landTargetOf(card, ov) {
+    if (!isLandCard(card)) return null;
+    if (ov !== undefined && ov !== null) return ov || null;
+    const name = String(card.name || '').split(' // ')[0];
+    const text = landOracle(card).split(name).join('~');
+    if (/becomes? an? [^.]*\bcreature\b/i.test(text)) return 'creature';
+    const p = landProfile(card);
+    if (p.base >= 2 || p.tron || p.count || p.devotion || (p.cond && p.cond.amt >= 2) || /Add [^.]*for each\b/i.test(text)) return 'mana';
+    for (const raw of text.split('\n')) {
+      const l = raw.trim();
+      if (!l) continue;
+      if (/^[^:]*: (?:Choose a color\. )?Add\b/i.test(l) || /^Add\b/.test(l)) continue; // マナ能力
+      if (/\benters (?:the battlefield )?tapped\b/i.test(l) && !/:/.test(l) || /^As ~ enters/i.test(l) || /^If ~ would enter/i.test(l) || /^Hideaway\b/i.test(l)) continue; // 出方
+      if (/^When ~ enters/i.test(l)) continue; // 出たときだけ（壊しても止まらない）
+      if (/^(Channel|Cycling|\w+cycling|Bloodrush|Transmute|Forecast)\b/i.test(l)) continue; // 手札から使う
+      if (/Sacrifice ~: Search your library for an? [^.]*(?:land|Plains|Island|Swamp|Mountain|Forest)\b[^.]*card/i.test(l)) continue; // フェッチ
+      if (/^\{T\}, Sacrifice ~: Destroy target (?:nonbasic )?land/i.test(l)) continue; // 不毛（相手の土地を壊すためのもの）
+      if (/^[—•]/.test(l)) continue;
+      return 'utility';
+    }
+    return null;
+  }
+
   // ---------- 呪文による土地破壊 ----------
   // 唱えたとき・出たときに相手の土地を破壊・追放するカード。{ always: 毎回, kicker: キッカーを払ったときだけ（コスト） }
   // 一人回しに相手はいないので、盤面ではなく「土地妨害」の回数として数える
@@ -1853,7 +1879,7 @@
     [pa, ...a.cond].forEach(x => { if (x) ['search', 'draw', 'life', 'extra'].forEach(k => { a[k] += x[k]; }); });
     return [...(sp || a.search ? ['search'] : []), ...['draw', 'life', 'extra'].filter(k => a[k])];
   }
-  const api = { simulate, landProfile, searchSpec, digSpec, rockSpec, costOf, actionKinds, selfRemovalOf, altCostsOf, selfReduceOf, cyclingOf, keepRates };
+  const api = { simulate, landProfile, landTargetOf, searchSpec, digSpec, rockSpec, costOf, actionKinds, selfRemovalOf, altCostsOf, selfReduceOf, cyclingOf, keepRates };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else global.ManaSim = api;
 })(typeof window !== 'undefined' ? window : globalThis);
