@@ -448,7 +448,7 @@
     if (ov !== undefined && ov !== null) return ov || null;
     const name = String(card.name || '').split(' // ')[0];
     // 最近の効果文の「this land」も自分の名前として扱う
-    const text = landOracle(card).split(name).join('~').replace(/\b[Tt]his land\b/g, '~');
+    const text = landOracle(card).split(name).join('~').replace(/\b[Tt]his (?:land|card)\b/g, '~');
     if (/becomes? an? [^.]*\bcreature\b/i.test(text)) return 'creature';
     const p = landProfile(card);
     if (p.base >= 2 || p.tron || p.count || p.devotion || (p.cond && p.cond.amt >= 2) || /Add [^.]*for each\b/i.test(text)) return 'mana';
@@ -463,7 +463,7 @@
       if (/^(Indestructible|Hexproof|Shroud)$/i.test(l)) continue; // キーワードだけ（橋など）
       if (/^[^:]*Sacrifice ~: Draw a card\.?$/i.test(l)) continue; // 自分を生け贄にして引くだけ（ホライゾン土地）
       if (/Sacrifice ~: Search your library for an? [^.]*(?:land|Plains|Island|Swamp|Mountain|Forest)\b[^.]*card/i.test(l)) continue; // フェッチ
-      if (/^\{T\}, Sacrifice ~: Destroy target (?:nonbasic )?land/i.test(l)) continue; // 不毛（相手の土地を壊すためのもの）
+      if (/Sacrifice ~: Destroy target (?:nonbasic )?land/i.test(l)) continue; // 不毛・Field of Ruin など（相手の土地を壊すためのもの）
       if (/^[—•]/.test(l)) continue;
       return 'utility';
     }
