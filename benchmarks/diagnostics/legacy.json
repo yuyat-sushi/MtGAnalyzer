@@ -538,6 +538,14 @@
    ]
   },
   {
+   "pattern": "whenever this creature attacks, defending player reveals the top card of their library. if it's a land card, that player puts it into their hand.",
+   "kind": "triggered",
+   "decks": 5,
+   "cards": [
+    "Goblin Guide"
+   ]
+  },
+  {
    "pattern": "the \"legend rule\" doesn't apply to creatures you control.",
    "kind": "static",
    "decks": 5,
@@ -688,14 +696,6 @@
    "cards": [
     "Yuriko, the Tiger's Shadow"
    ]
-  },
-  {
-   "pattern": "spells with the chosen name can't be cast.",
-   "kind": "static",
-   "decks": 3,
-   "cards": [
-    "Meddling Mage"
-   ]
   }
  ],
  "comboCandidates": [
@@ -737,7 +737,7 @@
    "name": "5 Color Reanimator",
    "share": 0.031,
    "comboCards": [
-    "Grave Researcher // Reanimate",
+    "Reanimate",
     "Raph & Mikey, Troublemakers"
    ]
   },
@@ -827,7 +827,7 @@
    "name": "4 Color Midrange系（推定）",
    "share": 0.006,
    "comboCards": [
-    "Grave Researcher // Reanimate"
+    "Reanimate"
    ]
   },
   {
@@ -1059,6 +1059,16 @@
    "oracle": "Suspend 3—{2}{B}{B}\nEach player exiles all creature cards from their graveyard, then sacrifices all creatures they control, then puts all cards they exiled this way onto the battlefield."
   },
   {
+   "name": "Exquisite Firecraft",
+   "decks": 2,
+   "roles": [
+    "removal",
+    "reach",
+    "protection"
+   ],
+   "oracle": "Exquisite Firecraft deals 4 damage to any target.\nSpell mastery — If there are two or more instant and/or sorcery cards in your graveyard, this spell can't be countered."
+  },
+  {
    "name": "Sailors' Bane",
    "decks": 2,
    "roles": [
@@ -1205,7 +1215,7 @@
    },
    {
     "name": "Lightning Bolt",
-    "decks": 163,
+    "decks": 167,
     "oracle": "Lightning Bolt deals 3 damage to any target.",
     "detail": [
      "removal:damage:creature/planeswalker/battle/player"
@@ -2078,6 +2088,14 @@
     ]
    },
    {
+    "name": "Roiling Vortex",
+    "decks": 1,
+    "oracle": "At the beginning of each player's upkeep, this enchantment deals 1 damage to them.\nWhenever a player casts a spell, if no mana was spent to cast that spell, this enchantment deals 5 damage to that player.\n{R}: Your opponents can't gain life this turn.",
+    "detail": [
+     "hate:lock:lifegain"
+    ]
+   },
+   {
     "name": "Leovold, Emissary of Trest",
     "decks": 1,
     "oracle": "Each opponent can't draw more than one card each turn.\nWhenever you or a permanent you control becomes the target of a spell or ability an opponent controls, you may draw a card.",
@@ -2679,8 +2697,8 @@
   ]
  },
  "format": "Legacy",
- "generatedAt": "2026-11-30T16:54:07.274Z",
- "decks": 2829,
+ "generatedAt": "2026-11-30T17:22:32.212Z",
+ "decks": 2833,
  "otherOnly": [
   {
    "name": "Shallow Grave",
@@ -3063,21 +3081,6 @@
    ]
   },
   {
-   "name": "Grave Researcher // Reanimate",
-   "decks": 136,
-   "roles": [
-    "cheat",
-    "selfmill",
-    "topmanip",
-    "beater"
-   ],
-   "tags": [
-    "topmanip@each_turn",
-    "selfmill@each_turn",
-    "cheat@spell"
-   ]
-  },
-  {
    "name": "Solitude",
    "decks": 122,
    "roles": [
@@ -3324,6 +3327,20 @@
     "draw@loyalty",
     "selfmill@loyalty"
    ]
+  },
+  {
+   "name": "Narset, Parter of Veils",
+   "decks": 53,
+   "roles": [
+    "action",
+    "draw",
+    "topselect"
+   ],
+   "tags": [
+    "hate@static",
+    "topselect@loyalty",
+    "draw@loyalty"
+   ]
   }
  ],
  "byCategory": {
@@ -3477,7 +3494,7 @@
    },
    {
     "name": "Lightning Bolt",
-    "decks": 163,
+    "decks": 167,
     "roles": [
      "removal",
      "reach"
@@ -3649,7 +3666,7 @@
    },
    {
     "name": "Amped Raptor",
-    "decks": 190,
+    "decks": 191,
     "roles": [
      "topselect",
      "energy"
@@ -3929,7 +3946,7 @@
    },
    {
     "name": "Hexing Squelcher",
-    "decks": 192,
+    "decks": 193,
     "roles": [
      "protection"
     ]
@@ -4154,13 +4171,10 @@
     ]
    },
    {
-    "name": "Grave Researcher // Reanimate",
+    "name": "Reanimate",
     "decks": 136,
     "roles": [
-     "cheat",
-     "selfmill",
-     "topmanip",
-     "beater"
+     "cheat"
     ]
    },
    {
@@ -4791,6 +4805,38 @@
    ]
   },
   {
+   "name": "Eidolon of the Great Revel",
+   "decks": 6,
+   "roles": [
+    "reach",
+    "beater"
+   ],
+   "tags": [
+    "drain@cast_trigger"
+   ]
+  },
+  {
+   "name": "Monastery Swiftspear",
+   "decks": 6,
+   "roles": [
+    "beater"
+   ],
+   "tags": [
+    "haste@static",
+    "pump@cast_trigger"
+   ]
+  },
+  {
+   "name": "Price of Progress",
+   "decks": 6,
+   "roles": [
+    "reach"
+   ],
+   "tags": [
+    "drain@spell"
+   ]
+  },
+  {
    "name": "Super Shredder",
    "decks": 6,
    "roles": [
@@ -4810,6 +4856,17 @@
    "tags": [
     "evasion@activated",
     "pump@static"
+   ]
+  },
+  {
+   "name": "Goblin Guide",
+   "decks": 5,
+   "roles": [
+    "beater"
+   ],
+   "tags": [
+    "haste@static",
+    "misc@attack"
    ]
   },
   {
@@ -4859,51 +4916,6 @@
     "drain@other_trigger",
     "equip@activated"
    ]
-  },
-  {
-   "name": "Witherbloom Apprentice",
-   "decks": 4,
-   "roles": [
-    "reach",
-    "beater"
-   ],
-   "tags": [
-    "drain@cast_trigger"
-   ]
-  },
-  {
-   "name": "Callous Sell-Sword // Burn Together",
-   "decks": 4,
-   "roles": [
-    "beater"
-   ],
-   "tags": [
-    "pump@static",
-    "setup@static",
-    "misc@spell"
-   ]
-  },
-  {
-   "name": "Vampire Hexmage",
-   "decks": 4,
-   "roles": [
-    "beater"
-   ],
-   "tags": [
-    "combatkw@static",
-    "misc@activated_once"
-   ]
-  },
-  {
-   "name": "Progenitus",
-   "decks": 3,
-   "roles": [
-    "beater"
-   ],
-   "tags": [
-    "resilience@static",
-    "misc@static"
-   ]
   }
  ],
  "noTags": [],
@@ -4923,12 +4935,8 @@
  ],
  "unclassifiedDecks": 2,
  "illegalDecks": {
-  "count": 8,
+  "count": 4,
   "byCard": [
-   {
-    "name": "Crescendo Conductor // Boltwave",
-    "decks": 4
-   },
    {
     "name": "Pick Your Poison",
     "decks": 4

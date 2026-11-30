@@ -203,16 +203,6 @@
    ]
   },
   {
-   "pattern": "station",
-   "kind": "static",
-   "decks": 44,
-   "cards": [
-    "Deep Space 9",
-    "U.S.S. Voyager, Lone Wanderer",
-    "Extinguisher Battleship"
-   ]
-  },
-  {
    "pattern": "+N: look at the top card of target player's library. you may put that card on the bottom of that player's library.",
    "kind": "activated",
    "decks": 42,
@@ -250,6 +240,23 @@
    "decks": 35,
    "cards": [
     "Minamo, School at Water's Edge"
+   ]
+  },
+  {
+   "pattern": "station",
+   "kind": "static",
+   "decks": 35,
+   "cards": [
+    "Deep Space 9",
+    "U.S.S. Voyager, Lone Wanderer"
+   ]
+  },
+  {
+   "pattern": "whenever this creature attacks, defending player reveals the top card of their library. if it's a land card, that player puts it into their hand.",
+   "kind": "triggered",
+   "decks": 34,
+   "cards": [
+    "Goblin Guide"
    ]
   },
   {
@@ -395,6 +402,14 @@
    "decks": 16,
    "cards": [
     "Providence"
+   ]
+  },
+  {
+   "pattern": "~ deals N damage divided as you choose among one or two targets.",
+   "kind": "spell",
+   "decks": 16,
+   "cards": [
+    "Forked Bolt"
    ]
   },
   {
@@ -572,43 +587,19 @@
    "cards": [
     "Improvisation Capstone"
    ]
-  },
-  {
-   "pattern": "N+ | flying, trample",
-   "kind": "static",
-   "decks": 9,
-   "cards": [
-    "Extinguisher Battleship"
-   ]
-  },
-  {
-   "pattern": "{x}{x}, {t}: put x charge counters on this land.",
-   "kind": "activated",
-   "decks": 8,
-   "cards": [
-    "Blast Zone"
-   ]
-  },
-  {
-   "pattern": "when this creature enters, if {b}{b} was spent to cast it, put three -N/-N counters on up to one target creature.",
-   "kind": "triggered",
-   "decks": 8,
-   "cards": [
-    "Emptiness"
-   ]
   }
  ],
  "comboCandidates": [
   {
    "name": "Affinity系（推定）",
-   "share": 0.062,
+   "share": 0.061,
    "comboCards": [
     "Fear of Missing Out"
    ]
   },
   {
    "name": "Boros Energy",
-   "share": 0.057,
+   "share": 0.056,
    "comboCards": [
     "Ocelot Pride",
     "Ajani, Nacatl Pariah // Ajani, Nacatl Avenger",
@@ -618,14 +609,14 @@
   },
   {
    "name": "Prowess",
-   "share": 0.051,
+   "share": 0.053,
    "comboCards": [
     "Cori-Steel Cutter"
    ]
   },
   {
    "name": "Affinity",
-   "share": 0.05,
+   "share": 0.049,
    "comboCards": [
     "Pinnacle Emissary"
    ]
@@ -656,7 +647,7 @@
   },
   {
    "name": "Samwise",
-   "share": 0.014,
+   "share": 0.013,
    "comboCards": [
     "Birthing Ritual",
     "Ajani, Nacatl Pariah // Ajani, Nacatl Avenger"
@@ -709,7 +700,7 @@
   },
   {
    "name": "HardenedScales",
-   "share": 0.004,
+   "share": 0.003,
    "comboCards": [
     "Hangarback Walker"
    ]
@@ -754,6 +745,13 @@
    ]
   },
   {
+   "name": "Mono Red Aggro",
+   "share": 0.002,
+   "comboCards": [
+    "Cori-Steel Cutter"
+   ]
+  },
+  {
    "name": "SaheeliCombo",
    "share": 0.002,
    "comboCards": [
@@ -774,6 +772,13 @@
    "share": 0.002,
    "comboCards": [
     "Aether Vial"
+   ]
+  },
+  {
+   "name": "Rakdos Aggro系（推定）",
+   "share": 0.001,
+   "comboCards": [
+    "Fear of Missing Out"
    ]
   },
   {
@@ -1035,7 +1040,7 @@
   "removal": [
    {
     "name": "Lightning Bolt",
-    "decks": 1296,
+    "decks": 1356,
     "oracle": "Lightning Bolt deals 3 damage to any target.",
     "detail": [
      "removal:damage:creature/planeswalker/battle/player"
@@ -1201,7 +1206,7 @@
    },
    {
     "name": "Lava Dart",
-    "decks": 249,
+    "decks": 271,
     "oracle": "Lava Dart deals 1 damage to any target.\nFlashback—Sacrifice a Mountain. (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
     "detail": [
      "removal:damage:creature/planeswalker/battle/player"
@@ -1257,7 +1262,7 @@
    },
    {
     "name": "Boomerang Basics",
-    "decks": 174,
+    "decks": 173,
     "oracle": "Return target nonland permanent to its owner's hand. If you controlled that permanent, draw a card.",
     "detail": [
      "removal:bounce:creature/artifact/enchantment/planeswalker/battle"
@@ -2029,6 +2034,15 @@
     ]
    },
    {
+    "name": "Skullcrack",
+    "decks": 14,
+    "oracle": "Players can't gain life this turn. Damage can't be prevented this turn. Skullcrack deals 3 damage to target player or planeswalker.",
+    "detail": [
+     "removal:damage:planeswalker",
+     "hate:lock:lifegain"
+    ]
+   },
+   {
     "name": "Ashiok, Dream Render",
     "decks": 4,
     "oracle": "Spells and abilities your opponents control can't cause their controller to search their library.\n−1: Target player mills four cards. Then exile each opponent's graveyard.",
@@ -2224,7 +2238,7 @@
    },
    {
     "name": "Tormod's Crypt",
-    "decks": 484,
+    "decks": 487,
     "oracle": "{T}, Sacrifice this artifact: Exile target player's graveyard.",
     "detail": [
      "gyhate:exile:graveyard"
@@ -2808,8 +2822,8 @@
   ]
  },
  "format": "Modern",
- "generatedAt": "2026-11-30T16:54:07.274Z",
- "decks": 4807,
+ "generatedAt": "2026-11-30T17:22:32.212Z",
+ "decks": 4867,
  "otherOnly": [
   {
    "name": "Spoils of the Vault",
@@ -2821,6 +2835,14 @@
   },
   {
    "name": "Providence",
+   "decks": 16,
+   "typeLine": "Sorcery",
+   "tags": [
+    "misc@spell"
+   ]
+  },
+  {
+   "name": "Forked Bolt",
    "decks": 16,
    "typeLine": "Sorcery",
    "tags": [
@@ -3181,6 +3203,20 @@
    ]
   },
   {
+   "name": "Lava Dart",
+   "decks": 271,
+   "roles": [
+    "removal",
+    "recursion",
+    "reach"
+   ],
+   "tags": [
+    "drain@spell",
+    "removal@spell",
+    "recursion@spell"
+   ]
+  },
+  {
    "name": "Spelunking",
    "decks": 252,
    "roles": [
@@ -3193,20 +3229,6 @@
     "draw@etb",
     "extraland@etb",
     "landetb@static"
-   ]
-  },
-  {
-   "name": "Lava Dart",
-   "decks": 249,
-   "roles": [
-    "removal",
-    "recursion",
-    "reach"
-   ],
-   "tags": [
-    "drain@spell",
-    "removal@spell",
-    "recursion@spell"
    ]
   },
   {
@@ -3459,7 +3481,7 @@
   "disrupt": [
    {
     "name": "Lightning Bolt",
-    "decks": 1296,
+    "decks": 1356,
     "roles": [
      "removal",
      "reach"
@@ -3596,7 +3618,7 @@
    },
    {
     "name": "Tormod's Crypt",
-    "decks": 484,
+    "decks": 487,
     "roles": [
      "gyhate"
     ]
@@ -3659,7 +3681,7 @@
   "resource": [
    {
     "name": "Mishra's Bauble",
-    "decks": 1234,
+    "decks": 1258,
     "roles": [
      "draw"
     ]
@@ -3674,7 +3696,7 @@
    },
    {
     "name": "Preordain",
-    "decks": 731,
+    "decks": 730,
     "roles": [
      "draw",
      "topmanip"
@@ -3796,7 +3818,7 @@
    },
    {
     "name": "Expressive Iteration",
-    "decks": 272,
+    "decks": 271,
     "roles": [
      "draw",
      "topselect"
@@ -3855,7 +3877,7 @@
   "damage": [
    {
     "name": "Ragavan, Nimble Pilferer",
-    "decks": 659,
+    "decks": 674,
     "roles": [
      "beater",
      "fastmana"
@@ -3885,22 +3907,22 @@
    },
    {
     "name": "Dragon's Rage Channeler",
-    "decks": 307,
+    "decks": 332,
     "roles": [
      "selfmill",
      "beater"
     ]
    },
    {
-    "name": "Kappa Cannoneer",
-    "decks": 291,
+    "name": "Monastery Swiftspear",
+    "decks": 298,
     "roles": [
      "beater"
     ]
    },
    {
-    "name": "Monastery Swiftspear",
-    "decks": 243,
+    "name": "Kappa Cannoneer",
+    "decks": 291,
     "roles": [
      "beater"
     ]
@@ -3915,7 +3937,7 @@
    },
    {
     "name": "Slickshot Show-Off",
-    "decks": 213,
+    "decks": 212,
     "roles": [
      "beater"
     ]
@@ -4073,7 +4095,7 @@
    },
    {
     "name": "Mutagenic Growth",
-    "decks": 228,
+    "decks": 230,
     "roles": [
      "enhance"
     ]
@@ -4087,7 +4109,7 @@
    },
    {
     "name": "Violent Urge",
-    "decks": 152,
+    "decks": 151,
     "roles": [
      "enhance"
     ]
@@ -4239,7 +4261,7 @@
    },
    {
     "name": "Cori-Steel Cutter",
-    "decks": 299,
+    "decks": 321,
     "roles": [
      "tokens",
      "enhance"
@@ -4431,6 +4453,13 @@
     ]
    },
    {
+    "name": "Forked Bolt",
+    "decks": 16,
+    "roles": [
+     "other"
+    ]
+   },
+   {
     "name": "Shape Anew",
     "decks": 16,
     "roles": [
@@ -4589,7 +4618,7 @@
  "damage": [
   {
    "name": "Ragavan, Nimble Pilferer",
-   "decks": 659,
+   "decks": 674,
    "roles": [
     "beater",
     "fastmana"
@@ -4640,7 +4669,7 @@
   },
   {
    "name": "Dragon's Rage Channeler",
-   "decks": 307,
+   "decks": 332,
    "roles": [
     "selfmill",
     "beater"
@@ -4650,6 +4679,17 @@
     "selfmill@cast_trigger",
     "pump@static",
     "evasion@static"
+   ]
+  },
+  {
+   "name": "Monastery Swiftspear",
+   "decks": 298,
+   "roles": [
+    "beater"
+   ],
+   "tags": [
+    "haste@static",
+    "pump@cast_trigger"
    ]
   },
   {
@@ -4666,17 +4706,6 @@
    ]
   },
   {
-   "name": "Monastery Swiftspear",
-   "decks": 243,
-   "roles": [
-    "beater"
-   ],
-   "tags": [
-    "haste@static",
-    "pump@cast_trigger"
-   ]
-  },
-  {
    "name": "Glaring Fleshraker",
    "decks": 237,
    "roles": [
@@ -4690,7 +4719,7 @@
   },
   {
    "name": "Slickshot Show-Off",
-   "decks": 213,
+   "decks": 212,
    "roles": [
     "beater"
    ],
@@ -4884,6 +4913,16 @@
    ]
   },
   {
+   "name": "Boltwave",
+   "decks": 61,
+   "roles": [
+    "reach"
+   ],
+   "tags": [
+    "drain@spell"
+   ]
+  },
+  {
    "name": "Ornithopter",
    "decks": 60,
    "roles": [
@@ -4911,6 +4950,28 @@
     "beater"
    ],
    "tags": []
+  },
+  {
+   "name": "Eidolon of the Great Revel",
+   "decks": 34,
+   "roles": [
+    "reach",
+    "beater"
+   ],
+   "tags": [
+    "drain@cast_trigger"
+   ]
+  },
+  {
+   "name": "Goblin Guide",
+   "decks": 34,
+   "roles": [
+    "beater"
+   ],
+   "tags": [
+    "haste@static",
+    "misc@attack"
+   ]
   },
   {
    "name": "Blazing Rootwalla",
@@ -5014,43 +5075,6 @@
     "pump@static",
     "setup@static"
    ]
-  },
-  {
-   "name": "Krang, Master Mind",
-   "decks": 14,
-   "roles": [
-    "beater"
-   ],
-   "tags": [
-    "costreduce@static",
-    "misc@etb",
-    "pump@static",
-    "statdef@static"
-   ]
-  },
-  {
-   "name": "Slumbering Trudge",
-   "decks": 14,
-   "roles": [
-    "beater"
-   ],
-   "tags": [
-    "landetb@static",
-    "setup@static",
-    "tapdown@static"
-   ]
-  },
-  {
-   "name": "Callous Sell-Sword // Burn Together",
-   "decks": 14,
-   "roles": [
-    "beater"
-   ],
-   "tags": [
-    "pump@static",
-    "setup@static",
-    "misc@spell"
-   ]
   }
  ],
  "noTags": [
@@ -5091,15 +5115,11 @@
  ],
  "unclassifiedDecks": 18,
  "illegalDecks": {
-  "count": 138,
+  "count": 77,
   "byCard": [
    {
     "name": "Pick Your Poison",
     "decks": 76
-   },
-   {
-    "name": "Crescendo Conductor // Boltwave",
-    "decks": 61
    },
    {
     "name": "Pym Particles",

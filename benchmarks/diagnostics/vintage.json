@@ -1,14 +1,6 @@
 {
  "untagged": [
   {
-   "pattern": "whenever this creature attacks, you may exile eight cards from your graveyard. if you do, this creature becomes prepared.",
-   "kind": "triggered",
-   "decks": 806,
-   "cards": [
-    "Emeritus of Ideation // Ancestral Recall"
-   ]
-  },
-  {
    "pattern": "whenever an artifact you control enters, put a loyalty counter on tezzeret.",
    "kind": "triggered",
    "decks": 260,
@@ -336,14 +328,6 @@
    "decks": 3,
    "cards": [
     "Hurkyl's Recall"
-   ]
-  },
-  {
-   "pattern": "whenever this creature attacks, if you control eight or more lands, this creature becomes prepared.",
-   "kind": "triggered",
-   "decks": 3,
-   "cards": [
-    "Emeritus of Abundance // Regrowth"
    ]
   },
   {
@@ -864,7 +848,7 @@
    "name": "Scam",
    "share": 0.007,
    "comboCards": [
-    "Grave Researcher // Reanimate"
+    "Reanimate"
    ]
   }
  ],
@@ -2117,7 +2101,7 @@
   ]
  },
  "format": "Vintage",
- "generatedAt": "2026-11-30T16:54:07.274Z",
+ "generatedAt": "2026-11-30T17:22:32.212Z",
  "decks": 1218,
  "otherOnly": [
   {
@@ -2434,21 +2418,6 @@
    ]
   },
   {
-   "name": "Grave Researcher // Reanimate",
-   "decks": 10,
-   "roles": [
-    "cheat",
-    "selfmill",
-    "topmanip",
-    "beater"
-   ],
-   "tags": [
-    "topmanip@each_turn",
-    "selfmill@each_turn",
-    "cheat@spell"
-   ]
-  },
-  {
    "name": "Wistfulness",
    "decks": 10,
    "roles": [
@@ -2639,6 +2608,20 @@
     "lifegain@static",
     "removal@etb",
     "altcost@static"
+   ]
+  },
+  {
+   "name": "Boromir, Warden of the Tower",
+   "decks": 3,
+   "roles": [
+    "spell",
+    "beater",
+    "protection"
+   ],
+   "tags": [
+    "combatkw@static",
+    "counter@cast_trigger",
+    "protection@activated_once"
    ]
   }
  ],
@@ -2839,11 +2822,10 @@
   ],
   "resource": [
    {
-    "name": "Emeritus of Ideation // Ancestral Recall",
+    "name": "Ancestral Recall",
     "decks": 806,
     "roles": [
-     "draw",
-     "beater"
+     "draw"
     ]
    },
    {
@@ -3475,13 +3457,10 @@
     ]
    },
    {
-    "name": "Grave Researcher // Reanimate",
+    "name": "Reanimate",
     "decks": 10,
     "roles": [
-     "cheat",
-     "selfmill",
-     "topmanip",
-     "beater"
+     "cheat"
     ]
    },
    {
