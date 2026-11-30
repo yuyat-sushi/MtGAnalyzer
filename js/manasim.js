@@ -437,6 +437,39 @@
     return out;
   }
 
+  // ---------- 呪文による土地破壊 ----------
+  // 唱えたとき・出たときに相手の土地を破壊・追放するカード。{ always: 毎回, kicker: キッカーを払ったときだけ（コスト） }
+  // 一人回しに相手はいないので、盤面ではなく「土地妨害」の回数として数える
+  const LD_RE = /\b(?:destroy|exile) (?:up to one )?target (?:nonbasic )?land\b|\bdestroy target (?:artifact|creature|enchantment)(?:,? (?:or|and\/or) (?:artifact|creature|enchantment))* or land\b/i;
+  function ldOf(card) {
+    if (isLandCard(card)) return null;
+    const text = frontOracle(card);
+    let always = false, kicked = false;
+    for (const line of text.split('\n')) {
+      const colon = line.indexOf(':');
+      if (colon > 0 && /\{/.test(line.slice(0, colon))) continue; // 起動型能力
+      if (/^\s*(whenever|at the beginning)/i.test(line)) continue; // 繰り返す誘発
+      for (const sen of line.split(/(?<=\.)\s+/)) {
+        if (!LD_RE.test(sen) || /you control/i.test(sen)) continue;
+        if (/\bkicked\b/i.test(sen)) kicked = true; else always = true;
+      }
+    }
+    const km = kicked && text.match(/(?:^|\n)\s*Kicker ((?:\{[^}]+\})+)/i);
+    if (!always && !km) return null;
+    let kicker = null;
+    if (km) {
+      // キッカーの{C}は無色のマナでしか払えない（ほかの{C}はいままでどおり汎用マナとして数える）
+      kicker = { generic: 0, pips: {} };
+      for (const sym of km[1].match(/\{[^}]+\}/g)) {
+        const x = sym.slice(1, -1);
+        if (/^\d+$/.test(x)) kicker.generic += +x;
+        else if (/^[WUBRGC]$/.test(x)) kicker.pips[x] = (kicker.pips[x] || 0) + 1;
+        else kicker.generic += 1;
+      }
+    }
+    return { always, kicker };
+  }
+
   // ---------- 待機・続唱 ----------
   // 待機: { n: 時間カウンター, cost }。続唱: Cascade の数
   function suspendOf(card) {
@@ -587,7 +620,9 @@
       const hasAct = a => a && ((a.search + a.draw + a.life + a.extra) > 0 || (a.cond || []).length > 0);
       info.selfRm = !land && (hasAct(info.acts) || hasAct(info.plusActs) || info.search) ? selfRemovalOf(c) : null;
       // 構える妨害は、唱えて終わるインスタント・ソーサリーだけ。妨害のパーマネント（Karn、Teferi、Thalia など）は唱えて盤面に置く
-      info.disrupt = !info.key && info.cat === 'disrupt' && /\b(Instant|Sorcery)\b/.test(frontType(c));
+      info.ld = land ? null : ldOf(c);
+      // 土地破壊の呪文は構えずに、唱えられるときに唱える
+      info.disrupt = !info.key && !info.ld && info.cat === 'disrupt' && /\b(Instant|Sorcery)\b/.test(frontType(c));
       for (let i = 0; i < e.qty; i++) cards.push(info);
     }
     const lands = cards.filter(x => x.land);
@@ -773,7 +808,7 @@
     if (doTrace) { g.trace = []; g.castNames = []; }
     const dev = { W: 0, U: 0, B: 0, R: 0, G: 0 }; // 信心（戦場のパーマネントの色マナ・シンボルの数）
     // そのターンの行動の回数（相手の行動干渉が効くもの）。fetch はフェッチランドの生け贄起動、search は呪文・能力でのサーチ
-    let ev = { fetch: 0, search: 0, draw: 0, life: 0, extra: 0 };
+    let ev = { fetch: 0, search: 0, draw: 0, life: 0, extra: 0, ld: 0 };
     const dashBack = []; // 疾駆で唱えて、ターンの終わりに手札に戻るカード
     // 精力の護符の枚数と、土地がアンタップで出る効果（Spelunking）。タップ状態で出る土地はアンタップで出る扱い
     const untapFx = { amulet: 0, lands: false };
@@ -797,7 +832,7 @@
       ev.search += a.search; ev.draw += a.draw; ev.life += a.life; ev.extra += a.extra;
       if (src && src.selfRm && rmOn.has(src.name)) {
         const x = rm[src.name] = rm[src.name] || { r: turn, by: {} };
-        const b = x.by[turn] = x.by[turn] || { fetch: 0, search: 0, draw: 0, life: 0, extra: 0 };
+        const b = x.by[turn] = x.by[turn] || { fetch: 0, search: 0, draw: 0, life: 0, extra: 0, ld: 0 };
         b.search += a.search; b.draw += a.draw; b.life += a.life; b.extra += a.extra;
       }
     };
@@ -1120,6 +1155,13 @@
       }
       return null;
     };
+    // 土地破壊のキッカー: 払えるときに払う。ただし手札の目標・主力のカードが、払うと唱えられなくなるなら払わない
+    const sumCost = (a, b) => { const pips = { ...a.pips }; Object.entries(b.pips || {}).forEach(([k, n]) => { pips[k] = (pips[k] || 0) + n; }); return { generic: (a.generic || 0) + (b.generic || 0), pips }; };
+    const payKicker = kc => {
+      if (!canPay(kc)) return false;
+      if (hand.some(x => (x.goal || x.key) && !x.land && canHard(x) && !canPay(sumCost(effCost(x), kc)))) return false;
+      return pay(kc);
+    };
     const castFromHand = (c, alt) => {
       if (alt) {
         if (alt.cost && !pay(alt.cost)) return false;
@@ -1130,6 +1172,7 @@
         if (cost.delve) { const fromIS = Math.max(0, cost.delve - (gy.n - gy.is)); gy.n -= cost.delve; gy.is -= fromIS; } // 探査で墓地を追放
       }
       hand.splice(hand.indexOf(c), 1);
+      if (c.ld) { if (c.ld.always) ev.ld++; if (!alt && c.ld.kicker && payKicker(c.ld.kicker)) ev.ld++; }
       if (!(c.name in g.cast)) g.via[c.name] = alt ? 'alt' : 'hard';
       record(c);
       if (/\b(Instant|Sorcery)\b/.test(frontType(c.card))) { gy.n++; gy.is++; } // 解決して墓地へ
@@ -1161,6 +1204,7 @@
     };
     // マナ・コストを支払わずに唱える（待機が明けた、続唱でめくれた）。via: 最初に唱えたときの手段
     const castFree = (c, via) => {
+      if (c.ld && c.ld.always) ev.ld++;
       if (!(c.name in g.cast)) g.via[c.name] = via;
       record(c);
       if (/\b(Instant|Sorcery)\b/.test(frontType(c.card))) { gy.n++; gy.is++; } else addPerm(c);
@@ -1474,7 +1518,7 @@
       rocks.forEach(r => { r.sick = false; r.used = 0; });
       perms.forEach(x => { x.ready = true; });
       floated = null; landsLeft = 1 + extraDrops; landDrop = true; castThisTurn = 0; otherSpent = 0;
-      ev = { fetch: 0, search: 0, draw: 0, life: 0, extra: 0 };
+      ev = { fetch: 0, search: 0, draw: 0, life: 0, extra: 0, ld: 0 };
       hand.push(...dashBack.splice(0));
       // Urza's Saga の3章: マナ・コストが{0}か{1}のアーティファクトを戦場に出す（精力の護符を優先）。Saga は生け贄
       for (let i = bf.length - 1; i >= 0; i--) {
@@ -1603,7 +1647,7 @@
     const AK = ['normal', 'moon', 'sphere', 'b2b', 'ld'];
     const landsAgg = Array.from({ length: turns }, () => ({ n: 0, basic: 0, alt: Object.fromEntries(AK.map(k => [k, 0])) }));
     const groupsAgg = {};
-    const EK = ['fetch', 'search', 'draw', 'life', 'extra'];
+    const EK = ['fetch', 'search', 'draw', 'life', 'extra', 'ld'];
     const CK = ['W', 'U', 'B', 'R', 'G', 'C'];
     const cmAgg = Array.from({ length: turns }, () => Object.fromEntries(CK.map(k => [k, 0])));
     const actsAgg = Array.from({ length: turns }, () => Object.fromEntries(EK.map(k => [k, 0])));

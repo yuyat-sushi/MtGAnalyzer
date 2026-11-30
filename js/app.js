@@ -582,6 +582,7 @@
       ${row('出せるマナ', t => r.play.avg[t].toFixed(1))}
       ${row('何もできない', t => pctTxt(r.play.idle[t]))}
       ${row('使い残し', t => r.play.unused[t].toFixed(1))}
+      ${r.play.acts && r.play.acts.some(a => a.ld >= 0.01) ? row('土地妨害（回）', t => r.play.acts[t].ld.toFixed(2)) : ''}
       ${r.hasDisrupt ? row('妨害を手札に持つ', t => pctTxt(r.play.inHand[t])) : ''}
       ${r.hasDisrupt ? row('妨害を構えられた', t => pctTxt(r.play.held[t])) : ''}
       </table></div>`;
@@ -822,7 +823,7 @@
   // 相手の表: 3〜5ターン目それぞれに行う行動（どれかのターンで平均0.05回以上のものだけ）
   function actRows(sim, brow) {
     if (!sim.play.acts || !sim.draw.acts) return '';
-    const R = [['fetch', 'フェッチ（回）'], ['search', 'サーチ（呪文・能力）'], ['draw', '追加のドロー（枚）'], ['life', 'ライフ回復（回）'], ['extra', '追加ターン（回）']];
+    const R = [['fetch', 'フェッチ（回）'], ['search', 'サーチ（呪文・能力）'], ['draw', '追加のドロー（枚）'], ['life', 'ライフ回復（回）'], ['extra', '追加ターン（回）'], ['ld', '土地妨害（回）']];
     return R.filter(([k]) => [2, 3, 4].some(t => (sim.play.acts[t] || {})[k] >= 0.05 || (sim.draw.acts[t] || {})[k] >= 0.05))
       .map(([k, label]) => brow(label, (s, i) => (sim[s].acts[i + 2] || {})[k] || 0)).join('');
   }
