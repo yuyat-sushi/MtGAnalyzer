@@ -441,3 +441,5 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 .map-list-group { margin: 6px 0 0 4px; display: flex; flex-direction: column; gap: 2px; }
 .map-list-head { font-weight: 700; }
 @media (pointer: coarse) { .map-type { padding: 4px 0; } .map-reset { padding: 6px 12px; } }
+.legal-warn { border: 1px solid var(--warn); border-radius: 8px; padding: 8px 10px; margin: 8px 0; font-size: 13px; color: var(--warn); }
+.legal-warn .hint { margin: 4px 0 0; }

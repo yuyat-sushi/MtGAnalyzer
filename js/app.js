@@ -219,9 +219,38 @@
     $('#tabCount').textContent = mainN;
     $('#sideCount').textContent = 'SB ' + sideN;
 
+    renderLegality();
     renderList($('#deckList'), state.main, 'main', true);
     renderList($('#sideList'), state.side, 'side', false);
     renderAnalysis();
+  }
+
+  // 比較するフォーマットで今イリーガルなカードを警告する（デッキからは外さない。改定前のリストとの比較やオリジナルデッキの検討を邪魔しないため）
+  const LEGAL_LABEL = { banned: '禁止', not_legal: '使用不可', restricted: '制限（1枚まで）' };
+  function illegalEntries(fmt) {
+    const total = new Map();
+    for (const e of [...state.main, ...state.side]) {
+      if (!e.card) continue;
+      const t = total.get(e.card.name) || { card: e.card, qty: 0 };
+      t.qty += e.qty; total.set(e.card.name, t);
+    }
+    const out = [];
+    for (const { card, qty } of total.values()) {
+      const l = (card.legalities || {})[fmt];
+      if (l === 'banned' || l === 'not_legal' || (l === 'restricted' && qty > 1)) out.push({ card, status: l });
+    }
+    return out;
+  }
+  function renderLegality() {
+    const box = $('#legalWarn');
+    if (!box) return;
+    const fmt = state.format === 'constructed' ? state.meta : null;
+    const bad = fmt ? illegalEntries(fmt) : [];
+    box.hidden = !bad.length;
+    if (!bad.length) { box.innerHTML = ''; return; }
+    box.innerHTML = `<b>${esc(META_FORMATS[fmt] || fmt)} でイリーガルなカードがあるよ</b>：` +
+      bad.map(b => `《${esc(displayName(b.card))}》${LEGAL_LABEL[b.status]}`).join('、') +
+      `<div class="hint">禁止改定の前のリストかも？分析はそのまま続けられるよ。</div>`;
   }
 
   function renderList(root, list, zone, grouped) {
