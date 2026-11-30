@@ -461,6 +461,12 @@
       if (/^(Channel|Cycling|(?:Basic )?\w*cycling|Bloodrush|Transmute|Forecast)\b/i.test(l)) continue; // 手札から使う
       if (/^If ~ is in your opening hand/i.test(l)) continue; // 初手から戦場に置ける（Gemstone Caverns）
       if (/^(Indestructible|Hexproof|Shroud)$/i.test(l)) continue; // キーワードだけ（橋など）
+      if (/^~ enters with /i.test(l)) continue; // カウンターを置いて出る（Gemstone Mine）
+      if (/^~ is (?:the chosen type|every (?:basic |nonbasic )?land type)/i.test(l)) continue; // 自分の土地タイプだけ（Multiversal Passage・Planar Nexus）
+      if (/^Whenever [^,]*, (?:it|~) deals \d+ damage to you\.?$/i.test(l)) continue; // 自分へのデメリット（City of Brass）
+      if (/\b(?:target|each) opponent creates\b/i.test(l)) continue; // 相手に渡す（Forbidden Orchard）
+      if (/^When ~ is put into a graveyard from the battlefield/i.test(l) || /^When ~ dies/i.test(l)) continue; // 壊すと誘発する（壊さない方がいい）
+      if (/\bfrom your hand\b/i.test(l) && !/\{T\}/.test(l)) continue; // 手札から戦場に出す（Talon Gates）
       if (/^[^:]*Sacrifice ~: Draw a card\.?$/i.test(l)) continue; // 自分を生け贄にして引くだけ（ホライゾン土地）
       if (/Sacrifice ~: Search your library for an? [^.]*(?:land|Plains|Island|Swamp|Mountain|Forest)\b[^.]*card/i.test(l)) continue; // フェッチ
       if (/Sacrifice ~: Destroy target (?:nonbasic )?land/i.test(l)) continue; // 不毛・Field of Ruin など（相手の土地を壊すためのもの）
