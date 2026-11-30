@@ -27,11 +27,12 @@
   {
    "pattern": "prevent all combat damage that would be dealt this turn.",
    "kind": "spell",
-   "decks": 168,
+   "decks": 170,
    "cards": [
     "Moment's Peace",
     "Tangle",
-    "Fog"
+    "Fog",
+    "Angelsong"
    ]
   },
   {
@@ -513,14 +514,14 @@
  "comboCandidates": [
   {
    "name": "Dimir Control",
-   "share": 0.061,
+   "share": 0.064,
    "comboCards": [
     "Murmuring Mystic"
    ]
   },
   {
    "name": "Red Rally",
-   "share": 0.043,
+   "share": 0.045,
    "comboCards": [
     "Rally at the Hornburg",
     "Experimental Synthesizer"
@@ -528,21 +529,21 @@
   },
   {
    "name": "Elves",
-   "share": 0.043,
+   "share": 0.045,
    "comboCards": [
     "Quirion Ranger"
    ]
   },
   {
    "name": "4 Color Midrange",
-   "share": 0.043,
+   "share": 0.045,
    "comboCards": [
     "Melded Moxite"
    ]
   },
   {
    "name": "White Aggro",
-   "share": 0.033,
+   "share": 0.035,
    "comboCards": [
     "Battle Screech",
     "Mechanized Ninja Cavalry"
@@ -550,21 +551,21 @@
   },
   {
    "name": "Tron",
-   "share": 0.026,
+   "share": 0.028,
    "comboCards": [
     "Maelstrom Colossus"
    ]
   },
   {
    "name": "Ephemerate Tron",
-   "share": 0.016,
+   "share": 0.017,
    "comboCards": [
     "Weather the Storm"
    ]
   },
   {
    "name": "Turbo Fog",
-   "share": 0.013,
+   "share": 0.014,
    "comboCards": [
     "Weather the Storm"
    ]
@@ -578,7 +579,7 @@
   },
   {
    "name": "Jeskai Ephemerate",
-   "share": 0.008,
+   "share": 0.009,
    "comboCards": [
     "Murmuring Mystic",
     "Bender's Waterskin"
@@ -586,7 +587,7 @@
   },
   {
    "name": "Esper Ephemerate",
-   "share": 0.006,
+   "share": 0.007,
    "comboCards": [
     "Bender's Waterskin",
     "Murmuring Mystic"
@@ -608,7 +609,7 @@
   },
   {
    "name": "Gruul Ponza",
-   "share": 0.005,
+   "share": 0.006,
    "comboCards": [
     "Arbor Elf",
     "Boarding Party",
@@ -624,7 +625,7 @@
   },
   {
    "name": "Mono Black Sacrifice",
-   "share": 0.004,
+   "share": 0.005,
    "comboCards": [
     "Infestation Sage",
     "Nested Shambler",
@@ -702,15 +703,6 @@
  ],
  "gyhateCandidates": [
   {
-   "name": "Glimpse the Impossible",
-   "decks": 162,
-   "roles": [
-    "draw",
-    "fastmana"
-   ],
-   "oracle": "Exile the top three cards of your library. You may play those cards this turn. At the beginning of the next end step, if any of those cards remain exiled, put them into your graveyard, then create a 0/1 colorless Eldrazi Spawn creature token for each card put into your graveyard this way. Those tokens have \"Sacrifice this token: Add {C}.\""
-  },
-  {
    "name": "Lunarch Veteran // Luminous Phantom",
    "decks": 60,
    "roles": [
@@ -727,6 +719,15 @@
     "lifegain"
    ],
    "oracle": "You may exile the top three black cards of your graveyard rather than pay this spell's mana cost.\nSpinning Darkness deals 3 damage to target nonblack creature. You gain 3 life."
+  },
+  {
+   "name": "Glimpse the Impossible",
+   "decks": 2,
+   "roles": [
+    "draw",
+    "fastmana"
+   ],
+   "oracle": "Exile the top three cards of your library. You may play those cards this turn. At the beginning of the next end step, if any of those cards remain exiled, put them into your graveyard, then create a 0/1 colorless Eldrazi Spawn creature token for each card put into your graveyard this way. Those tokens have \"Sacrifice this token: Add {C}.\""
   },
   {
    "name": "Grip of Amnesia",
@@ -1714,8 +1715,8 @@
   "combat": []
  },
  "format": "Pauper",
- "generatedAt": "2026-11-30T15:39:03.722Z",
- "decks": 2738,
+ "generatedAt": "2026-11-30T16:54:07.274Z",
+ "decks": 2578,
  "otherOnly": [
   {
    "name": "Dispel",
@@ -2582,13 +2583,6 @@
     ]
    },
    {
-    "name": "Reckless Impulse",
-    "decks": 236,
-    "roles": [
-     "draw"
-    ]
-   },
-   {
     "name": "Mental Note",
     "decks": 219,
     "roles": [
@@ -2610,6 +2604,15 @@
     "roles": [
      "draw",
      "lifegain"
+    ]
+   },
+   {
+    "name": "Malevolent Rumble",
+    "decks": 209,
+    "roles": [
+     "draw",
+     "topselect",
+     "fastmana"
     ]
    }
   ],
@@ -2806,13 +2809,6 @@
     ]
    },
    {
-    "name": "First Day of Class",
-    "decks": 159,
-    "roles": [
-     "enhance"
-    ]
-   },
-   {
     "name": "Rancor",
     "decks": 134,
     "roles": [
@@ -2975,6 +2971,13 @@
     "roles": [
      "enhance"
     ]
+   },
+   {
+    "name": "Hinterland Sanctifier",
+    "decks": 8,
+    "roles": [
+     "lifegain"
+    ]
    }
   ],
   "combo": [
@@ -2998,14 +3001,6 @@
     "roles": [
      "tokens",
      "draw"
-    ]
-   },
-   {
-    "name": "Seize the Storm",
-    "decks": 162,
-    "roles": [
-     "tokens",
-     "recursion"
     ]
    },
    {
@@ -3165,6 +3160,14 @@
    {
     "name": "Witch's Mark",
     "decks": 9,
+    "roles": [
+     "tokens",
+     "draw"
+    ]
+   },
+   {
+    "name": "Hard Evidence",
+    "decks": 7,
     "roles": [
      "tokens",
      "draw"
@@ -3715,5 +3718,14 @@
    "decks": 1
   }
  ],
- "unclassifiedDecks": 8
+ "unclassifiedDecks": 8,
+ "illegalDecks": {
+  "count": 169,
+  "byCard": [
+   {
+    "name": "Blazing Firesinger // Seething Song",
+    "decks": 169
+   }
+  ]
+ }
 }

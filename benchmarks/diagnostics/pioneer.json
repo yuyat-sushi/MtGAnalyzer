@@ -66,14 +66,6 @@
    ]
   },
   {
-   "pattern": "when this creature enters, reveal the top five cards of your library. put a land card from among them onto the battlefield and the rest into your graveyard.",
-   "kind": "triggered",
-   "decks": 69,
-   "cards": [
-    "Cavalier of Thorns"
-   ]
-  },
-  {
    "pattern": "destroy x target artifacts and/or creatures. for each permanent destroyed this way, its controller reveals cards from the top of their library until an artifact or creature card is revealed and exiles that card. those players put the exiled cards onto the battlefield, then shuffle.",
    "kind": "spell",
    "decks": 63,
@@ -106,6 +98,14 @@
    ]
   },
   {
+   "pattern": "when this creature enters, reveal the top five cards of your library. put a land card from among them onto the battlefield and the rest into your graveyard.",
+   "kind": "triggered",
+   "decks": 57,
+   "cards": [
+    "Cavalier of Thorns"
+   ]
+  },
+  {
    "pattern": "−N: put target nonland permanent into its owner's library third from the top.",
    "kind": "activated",
    "decks": 50,
@@ -119,14 +119,6 @@
    "decks": 46,
    "cards": [
     "Guardian of New Benalia"
-   ]
-  },
-  {
-   "pattern": "each nonland permanent you control is all colors.",
-   "kind": "static",
-   "decks": 44,
-   "cards": [
-    "Leyline of the Guildpact"
    ]
   },
   {
@@ -154,14 +146,6 @@
    ]
   },
   {
-   "pattern": "you may spend mana as though it were mana of any color to cast planeswalker spells.",
-   "kind": "static",
-   "decks": 41,
-   "cards": [
-    "Oath of Nissa"
-   ]
-  },
-  {
    "pattern": "when this land enters, sacrifice two lands.",
    "kind": "triggered",
    "decks": 40,
@@ -178,19 +162,27 @@
    ]
   },
   {
+   "pattern": "each nonland permanent you control is all colors.",
+   "kind": "static",
+   "decks": 32,
+   "cards": [
+    "Leyline of the Guildpact"
+   ]
+  },
+  {
+   "pattern": "you may spend mana as though it were mana of any color to cast planeswalker spells.",
+   "kind": "static",
+   "decks": 29,
+   "cards": [
+    "Oath of Nissa"
+   ]
+  },
+  {
    "pattern": "if a source you control would deal noncombat damage to an opponent or a permanent an opponent controls, it deals that much damage plus N instead.",
    "kind": "static",
    "decks": 28,
    "cards": [
     "Artist's Talent"
-   ]
-  },
-  {
-   "pattern": "{N}{w/p}: transform ~. activate only as a sorcery.",
-   "kind": "activated",
-   "decks": 28,
-   "cards": [
-    "Polukranos Reborn // Polukranos, Engine of Ruin"
    ]
   },
   {
@@ -220,7 +212,7 @@
   {
    "pattern": "when this creature dies, learn.",
    "kind": "triggered",
-   "decks": 23,
+   "decks": 22,
    "cards": [
     "Eyetwitch"
    ]
@@ -247,6 +239,14 @@
    "decks": 19,
    "cards": [
     "The Queen of Dale"
+   ]
+  },
+  {
+   "pattern": "{N}{w/p}: transform ~. activate only as a sorcery.",
+   "kind": "activated",
+   "decks": 18,
+   "cards": [
+    "Polukranos Reborn // Polukranos, Engine of Ruin"
    ]
   },
   {
@@ -830,34 +830,34 @@
  "comboCandidates": [
   {
    "name": "Golgari Midrange系（推定）",
-   "share": 0.099,
+   "share": 0.1,
    "comboCards": [
     "Unholy Annex // Ritual Chamber"
    ]
   },
   {
    "name": "Mono Red Aggro",
-   "share": 0.075,
+   "share": 0.076,
    "comboCards": [
+    "Monstrous Rage"
+   ]
+  },
+  {
+   "name": "Izzet Prowess",
+   "share": 0.058,
+   "comboCards": [
+    "Stormchaser's Talent",
     "Monstrous Rage"
    ]
   },
   {
    "name": "Mono Green Devotion",
-   "share": 0.059,
+   "share": 0.049,
    "comboCards": [
     "Storm the Festival",
     "Old-Growth Troll",
     "Kiora, Behemoth Beckoner",
     "Garruk, Curse Breaker"
-   ]
-  },
-  {
-   "name": "Izzet Prowess",
-   "share": 0.057,
-   "comboCards": [
-    "Stormchaser's Talent",
-    "Monstrous Rage"
    ]
   },
   {
@@ -878,7 +878,7 @@
   },
   {
    "name": "5 Color Creativity",
-   "share": 0.042,
+   "share": 0.043,
    "comboCards": [
     "Indomitable Creativity",
     "Raph & Mikey, Troublemakers",
@@ -894,7 +894,7 @@
   },
   {
    "name": "Simic Scapeshift",
-   "share": 0.031,
+   "share": 0.032,
    "comboCards": [
     "Scapeshift",
     "Thassa's Oracle",
@@ -912,7 +912,7 @@
   },
   {
    "name": "Selesnya Stompy系（推定）",
-   "share": 0.026,
+   "share": 0.027,
    "comboCards": [
     "Collected Company",
     "Michelangelo's Technique"
@@ -1000,7 +1000,7 @@
   },
   {
    "name": "Dimir Midrange系（推定）",
-   "share": 0.008,
+   "share": 0.009,
    "comboCards": [
     "Stormchaser's Talent"
    ]
@@ -1054,7 +1054,7 @@
   },
   {
    "name": "Cavalier of Thorns",
-   "decks": 69,
+   "decks": 57,
    "roles": [
     "topmanip",
     "beater"
@@ -1210,7 +1210,7 @@
   "removal": [
    {
     "name": "Boseiju, Who Endures",
-    "decks": 339,
+    "decks": 327,
     "oracle": "{T}: Add {G}.\nChannel — {1}{G}, Discard this card: Destroy target artifact, enchantment, or nonbasic land an opponent controls. That player may search their library for a land card with a basic land type, put it onto the battlefield, then shuffle. This ability costs {1} less to activate for each legendary creature you control.",
     "detail": [
      "removal:destroy:artifact/enchantment/land"
@@ -1218,7 +1218,7 @@
    },
    {
     "name": "Fatal Push",
-    "decks": 295,
+    "decks": 294,
     "oracle": "Destroy target creature if it has mana value 2 or less.\nRevolt — Destroy that creature if it has mana value 4 or less instead if a permanent left the battlefield under your control this turn.",
     "detail": [
      "removal:destroy:creature"
@@ -1290,7 +1290,7 @@
    },
    {
     "name": "Professor Dellian Fel",
-    "decks": 121,
+    "decks": 120,
     "oracle": "+2: You gain 3 life.\n0: You draw a card and lose 1 life.\n−3: Destroy target creature.\n−6: You get an emblem with \"Whenever you gain life, target opponent loses that much life.\"",
     "detail": [
      "removal:destroy:creature"
@@ -1411,7 +1411,7 @@
    },
    {
     "name": "Mayhem Devil",
-    "decks": 48,
+    "decks": 47,
     "oracle": "Whenever a player sacrifices a permanent, this creature deals 1 damage to any target.",
     "detail": [
      "removal:sacrifice:creature/planeswalker/battle/player"
@@ -1429,14 +1429,6 @@
     "name": "Vibrant Outburst",
     "decks": 43,
     "oracle": "Vibrant Outburst deals 3 damage to any target. Tap up to one target creature.",
-    "detail": [
-     "removal:damage:creature/planeswalker/battle/player"
-    ]
-   },
-   {
-    "name": "Vibrance",
-    "decks": 43,
-    "oracle": "When this creature enters, if {R}{R} was spent to cast it, this creature deals 3 damage to any target.\nWhen this creature enters, if {G}{G} was spent to cast it, search your library for a land card, reveal it, put it into your hand, then shuffle. You gain 2 life.\nEvoke {R/G}{R/G}",
     "detail": [
      "removal:damage:creature/planeswalker/battle/player"
     ]
@@ -1520,6 +1512,14 @@
     "oracle": "Flash\nWhen this enchantment enters, target creature an opponent controls gets -3/-3 until end of turn.\nCreatures your opponents control can be the targets of spells and abilities as though they didn't have hexproof. Ward abilities of those creatures don't trigger.",
     "detail": [
      "removal:minus:creature"
+    ]
+   },
+   {
+    "name": "Vibrance",
+    "decks": 31,
+    "oracle": "When this creature enters, if {R}{R} was spent to cast it, this creature deals 3 damage to any target.\nWhen this creature enters, if {G}{G} was spent to cast it, search your library for a land card, reveal it, put it into your hand, then shuffle. You gain 2 life.\nEvoke {R/G}{R/G}",
+    "detail": [
+     "removal:damage:creature/planeswalker/battle/player"
     ]
    },
    {
@@ -2118,7 +2118,7 @@
   "discard": [
    {
     "name": "Thoughtseize",
-    "decks": 313,
+    "decks": 312,
     "oracle": "Target player reveals their hand. You choose a nonland card from it. That player discards that card. You lose 2 life.",
     "detail": [
      "discard:discard:hand"
@@ -2445,7 +2445,7 @@
   "manalock": [
    {
     "name": "Boseiju, Who Endures",
-    "decks": 339,
+    "decks": 327,
     "oracle": "{T}: Add {G}.\nChannel — {1}{G}, Discard this card: Destroy target artifact, enchantment, or nonbasic land an opponent controls. That player may search their library for a land card with a basic land type, put it onto the battlefield, then shuffle. This ability costs {1} less to activate for each legendary creature you control.",
     "detail": [
      "removal:destroy:artifact/enchantment/land"
@@ -2555,8 +2555,8 @@
   ]
  },
  "format": "Pioneer",
- "generatedAt": "2026-11-30T15:39:03.722Z",
- "decks": 1178,
+ "generatedAt": "2026-11-30T16:54:07.274Z",
+ "decks": 1165,
  "otherOnly": [
   {
    "name": "Academic Dispute",
@@ -2644,7 +2644,7 @@
  "manyRoles": [
   {
    "name": "Boseiju, Who Endures",
-   "decks": 339,
+   "decks": 327,
    "roles": [
     "land",
     "removal",
@@ -2722,20 +2722,6 @@
    ]
   },
   {
-   "name": "Professor Dellian Fel",
-   "decks": 121,
-   "roles": [
-    "removal",
-    "draw",
-    "lifegain"
-   ],
-   "tags": [
-    "lifegain@loyalty",
-    "draw@loyalty",
-    "removal@loyalty"
-   ]
-  },
-  {
    "name": "Consider",
    "decks": 120,
    "roles": [
@@ -2747,6 +2733,20 @@
     "topmanip@spell",
     "selfmill@spell",
     "draw@spell"
+   ]
+  },
+  {
+   "name": "Professor Dellian Fel",
+   "decks": 120,
+   "roles": [
+    "removal",
+    "draw",
+    "lifegain"
+   ],
+   "tags": [
+    "lifegain@loyalty",
+    "draw@loyalty",
+    "removal@loyalty"
    ]
   },
   {
@@ -2780,7 +2780,7 @@
   },
   {
    "name": "The Sackville-Bagginses",
-   "decks": 78,
+   "decks": 77,
    "roles": [
     "draw",
     "reach",
@@ -2820,50 +2820,6 @@
     "pump@loyalty",
     "evasion@loyalty",
     "removal@loyalty"
-   ]
-  },
-  {
-   "name": "Outcaster Trailblazer",
-   "decks": 70,
-   "roles": [
-    "draw",
-    "ramp",
-    "beater"
-   ],
-   "tags": [
-    "mana@etb",
-    "draw@creature_enters",
-    "altcost@static"
-   ]
-  },
-  {
-   "name": "Storm the Festival",
-   "decks": 70,
-   "roles": [
-    "cheat",
-    "recursion",
-    "topmanip"
-   ],
-   "tags": [
-    "topmanip@spell",
-    "cheat@spell",
-    "recursion@spell"
-   ]
-  },
-  {
-   "name": "Old-Growth Troll",
-   "decks": 69,
-   "roles": [
-    "tokens",
-    "recursion",
-    "ramp",
-    "beater"
-   ],
-   "tags": [
-    "evasion@static",
-    "token@dies",
-    "mana@dies",
-    "recursion@dies"
    ]
   },
   {
@@ -2932,20 +2888,47 @@
    ]
   },
   {
-   "name": "Garruk, Curse Breaker",
-   "decks": 55,
+   "name": "Outcaster Trailblazer",
+   "decks": 58,
    "roles": [
-    "untap",
-    "tokens",
     "draw",
-    "enhance"
+    "ramp",
+    "beater"
    ],
    "tags": [
+    "mana@etb",
     "draw@creature_enters",
-    "untap@loyalty",
-    "token@loyalty",
-    "pump@loyalty",
-    "evasion@loyalty"
+    "altcost@static"
+   ]
+  },
+  {
+   "name": "Storm the Festival",
+   "decks": 58,
+   "roles": [
+    "cheat",
+    "recursion",
+    "topmanip"
+   ],
+   "tags": [
+    "topmanip@spell",
+    "cheat@spell",
+    "recursion@spell"
+   ]
+  },
+  {
+   "name": "Old-Growth Troll",
+   "decks": 57,
+   "roles": [
+    "tokens",
+    "recursion",
+    "ramp",
+    "beater"
+   ],
+   "tags": [
+    "evasion@static",
+    "token@dies",
+    "mana@dies",
+    "recursion@dies"
    ]
   },
   {
@@ -2977,6 +2960,23 @@
    ]
   },
   {
+   "name": "Garruk, Curse Breaker",
+   "decks": 53,
+   "roles": [
+    "untap",
+    "tokens",
+    "draw",
+    "enhance"
+   ],
+   "tags": [
+    "draw@creature_enters",
+    "untap@loyalty",
+    "token@loyalty",
+    "pump@loyalty",
+    "evasion@loyalty"
+   ]
+  },
+  {
    "name": "Divide by Zero",
    "decks": 51,
    "roles": [
@@ -2991,7 +2991,7 @@
   },
   {
    "name": "Mayhem Devil",
-   "decks": 48,
+   "decks": 47,
    "roles": [
     "removal",
     "reach",
@@ -3048,27 +3048,8 @@
    ]
   },
   {
-   "name": "Vibrance",
-   "decks": 43,
-   "roles": [
-    "removal",
-    "tutor",
-    "reach",
-    "beater",
-    "lifegain"
-   ],
-   "tags": [
-    "drain@etb",
-    "removal@etb",
-    "lifegain@etb",
-    "tutor@etb",
-    "landsearch@etb",
-    "altcost@static"
-   ]
-  },
-  {
    "name": "Cauldron Familiar",
-   "decks": 42,
+   "decks": 41,
    "roles": [
     "recursion",
     "reach",
@@ -3096,20 +3077,35 @@
     "mana@spell",
     "removal@spell"
    ]
+  },
+  {
+   "name": "Spelunking",
+   "decks": 37,
+   "roles": [
+    "draw",
+    "ramp",
+    "lifegain"
+   ],
+   "tags": [
+    "lifegain@etb",
+    "draw@etb",
+    "extraland@etb",
+    "landetb@static"
+   ]
   }
  ],
  "byCategory": {
   "disrupt": [
    {
     "name": "Thoughtseize",
-    "decks": 313,
+    "decks": 312,
     "roles": [
      "discard"
     ]
    },
    {
     "name": "Fatal Push",
-    "decks": 295,
+    "decks": 294,
     "roles": [
      "removal"
     ]
@@ -3182,7 +3178,7 @@
    },
    {
     "name": "Professor Dellian Fel",
-    "decks": 121,
+    "decks": 120,
     "roles": [
      "removal",
      "draw",
@@ -3361,7 +3357,7 @@
    },
    {
     "name": "Lively Dirge",
-    "decks": 82,
+    "decks": 81,
     "roles": [
      "tutor",
      "recursion"
@@ -3376,15 +3372,6 @@
     ]
    },
    {
-    "name": "The Sackville-Bagginses",
-    "decks": 78,
-    "roles": [
-     "draw",
-     "reach",
-     "fastmana"
-    ]
-   },
-   {
     "name": "Consult the Star Charts",
     "decks": 77,
     "roles": [
@@ -3393,10 +3380,11 @@
     ]
    },
    {
-    "name": "Deadly Dispute",
+    "name": "The Sackville-Bagginses",
     "decks": 77,
     "roles": [
      "draw",
+     "reach",
      "fastmana"
     ]
    },
@@ -3409,12 +3397,11 @@
     ]
    },
    {
-    "name": "Outcaster Trailblazer",
-    "decks": 70,
+    "name": "Deadly Dispute",
+    "decks": 76,
     "roles": [
      "draw",
-     "ramp",
-     "beater"
+     "fastmana"
     ]
    },
    {
@@ -3422,14 +3409,6 @@
     "decks": 70,
     "roles": [
      "recursion",
-     "beater"
-    ]
-   },
-   {
-    "name": "Cavalier of Thorns",
-    "decks": 69,
-    "roles": [
-     "topmanip",
      "beater"
     ]
    },
@@ -3465,11 +3444,28 @@
     ]
    },
    {
+    "name": "Outcaster Trailblazer",
+    "decks": 58,
+    "roles": [
+     "draw",
+     "ramp",
+     "beater"
+    ]
+   },
+   {
     "name": "Greedy Freebooter",
     "decks": 57,
     "roles": [
      "topmanip",
      "fastmana"
+    ]
+   },
+   {
+    "name": "Cavalier of Thorns",
+    "decks": 57,
+    "roles": [
+     "topmanip",
+     "beater"
     ]
    },
    {
@@ -3491,7 +3487,7 @@
    },
    {
     "name": "Invasion of Ixalan // Belligerent Regisaur",
-    "decks": 50,
+    "decks": 48,
     "roles": [
      "draw",
      "topselect"
@@ -3544,13 +3540,6 @@
     ]
    },
    {
-    "name": "Ulvenwald Oddity // Ulvenwald Behemoth",
-    "decks": 70,
-    "roles": [
-     "beater"
-    ]
-   },
-   {
     "name": "Eddymurk Crab",
     "decks": 64,
     "roles": [
@@ -3567,6 +3556,13 @@
    {
     "name": "Ouroboroid",
     "decks": 61,
+    "roles": [
+     "beater"
+    ]
+   },
+   {
+    "name": "Ulvenwald Oddity // Ulvenwald Behemoth",
+    "decks": 58,
     "roles": [
      "beater"
     ]
@@ -3609,13 +3605,6 @@
     ]
    },
    {
-    "name": "Polukranos Reborn // Polukranos, Engine of Ruin",
-    "decks": 28,
-    "roles": [
-     "beater"
-    ]
-   },
-   {
     "name": "Ornithopter",
     "decks": 24,
     "roles": [
@@ -3623,15 +3612,15 @@
     ]
    },
    {
-    "name": "Eyetwitch",
+    "name": "Slickshot Show-Off",
     "decks": 23,
     "roles": [
      "beater"
     ]
    },
    {
-    "name": "Slickshot Show-Off",
-    "decks": 23,
+    "name": "Eyetwitch",
+    "decks": 22,
     "roles": [
      "beater"
     ]
@@ -3647,6 +3636,13 @@
    {
     "name": "The Queen of Dale",
     "decks": 19,
+    "roles": [
+     "beater"
+    ]
+   },
+   {
+    "name": "Polukranos Reborn // Polukranos, Engine of Ruin",
+    "decks": 18,
     "roles": [
      "beater"
     ]
@@ -3692,7 +3688,7 @@
   "support": [
    {
     "name": "Witch's Oven",
-    "decks": 42,
+    "decks": 41,
     "roles": [
      "lifegain"
     ]
@@ -3908,37 +3904,10 @@
     ]
    },
    {
-    "name": "Storm the Festival",
-    "decks": 70,
-    "roles": [
-     "cheat",
-     "recursion",
-     "topmanip"
-    ]
-   },
-   {
     "name": "Parhelion II",
     "decks": 70,
     "roles": [
      "tokens",
-     "beater"
-    ]
-   },
-   {
-    "name": "Kiora, Behemoth Beckoner",
-    "decks": 69,
-    "roles": [
-     "untap",
-     "draw"
-    ]
-   },
-   {
-    "name": "Old-Growth Troll",
-    "decks": 69,
-    "roles": [
-     "tokens",
-     "recursion",
-     "ramp",
      "beater"
     ]
    },
@@ -3951,19 +3920,19 @@
     ]
    },
    {
-    "name": "Biotech Specialist",
-    "decks": 65,
-    "roles": [
-     "tokens",
-     "reach"
-    ]
-   },
-   {
     "name": "Raph & Mikey, Troublemakers",
     "decks": 64,
     "roles": [
      "cheatloop",
      "beater"
+    ]
+   },
+   {
+    "name": "Biotech Specialist",
+    "decks": 64,
+    "roles": [
+     "tokens",
+     "reach"
     ]
    },
    {
@@ -3982,8 +3951,35 @@
     ]
    },
    {
+    "name": "Storm the Festival",
+    "decks": 58,
+    "roles": [
+     "cheat",
+     "recursion",
+     "topmanip"
+    ]
+   },
+   {
+    "name": "Kiora, Behemoth Beckoner",
+    "decks": 57,
+    "roles": [
+     "untap",
+     "draw"
+    ]
+   },
+   {
+    "name": "Old-Growth Troll",
+    "decks": 57,
+    "roles": [
+     "tokens",
+     "recursion",
+     "ramp",
+     "beater"
+    ]
+   },
+   {
     "name": "Garruk, Curse Breaker",
-    "decks": 55,
+    "decks": 53,
     "roles": [
      "untap",
      "tokens",
@@ -4207,18 +4203,6 @@
    ]
   },
   {
-   "name": "Ulvenwald Oddity // Ulvenwald Behemoth",
-   "decks": 70,
-   "roles": [
-    "beater"
-   ],
-   "tags": [
-    "evasion@static",
-    "haste@static",
-    "transform@activated"
-   ]
-  },
-  {
    "name": "Eddymurk Crab",
    "decks": 64,
    "roles": [
@@ -4251,6 +4235,18 @@
    ],
    "tags": [
     "pump@each_turn"
+   ]
+  },
+  {
+   "name": "Ulvenwald Oddity // Ulvenwald Behemoth",
+   "decks": 58,
+   "roles": [
+    "beater"
+   ],
+   "tags": [
+    "evasion@static",
+    "haste@static",
+    "transform@activated"
    ]
   },
   {
@@ -4310,17 +4306,6 @@
    ]
   },
   {
-   "name": "Polukranos Reborn // Polukranos, Engine of Ruin",
-   "decks": 28,
-   "roles": [
-    "beater"
-   ],
-   "tags": [
-    "combatkw@static",
-    "misc@activated"
-   ]
-  },
-  {
    "name": "Ornithopter",
    "decks": 24,
    "roles": [
@@ -4328,17 +4313,6 @@
    ],
    "tags": [
     "evasion@static"
-   ]
-  },
-  {
-   "name": "Eyetwitch",
-   "decks": 23,
-   "roles": [
-    "beater"
-   ],
-   "tags": [
-    "evasion@static",
-    "misc@dies"
    ]
   },
   {
@@ -4352,6 +4326,17 @@
     "haste@static",
     "pump@cast_trigger",
     "altcost@static"
+   ]
+  },
+  {
+   "name": "Eyetwitch",
+   "decks": 22,
+   "roles": [
+    "beater"
+   ],
+   "tags": [
+    "evasion@static",
+    "misc@dies"
    ]
   },
   {
@@ -4373,6 +4358,17 @@
    ],
    "tags": [
     "misc@cast_trigger"
+   ]
+  },
+  {
+   "name": "Polukranos Reborn // Polukranos, Engine of Ruin",
+   "decks": 18,
+   "roles": [
+    "beater"
+   ],
+   "tags": [
+    "combatkw@static",
+    "misc@activated"
    ]
   },
   {
@@ -4492,19 +4488,6 @@
    ]
   },
   {
-   "name": "Ygra, Eater of All",
-   "decks": 11,
-   "roles": [
-    "beater",
-    "lifegain"
-   ],
-   "tags": [
-    "resilience@static",
-    "lifegain@static",
-    "pump@dies"
-   ]
-  },
-  {
    "name": "Skrelv, Defector Mite",
    "decks": 11,
    "roles": [
@@ -4527,6 +4510,19 @@
     "addcost@static",
     "drain@etb",
     "drain@attack"
+   ]
+  },
+  {
+   "name": "Ygra, Eater of All",
+   "decks": 10,
+   "roles": [
+    "beater",
+    "lifegain"
+   ],
+   "tags": [
+    "resilience@static",
+    "lifegain@static",
+    "pump@dies"
    ]
   },
   {
@@ -4615,7 +4611,7 @@
  "unknownCards": [
   {
    "name": "Fire-Brained Scheme",
-   "decks": 28
+   "decks": 26
   },
   {
    "name": "Leyline Weaver",
@@ -4642,5 +4638,18 @@
    "decks": 1
   }
  ],
- "unclassifiedDecks": 44
+ "unclassifiedDecks": 44,
+ "illegalDecks": {
+  "count": 15,
+  "byCard": [
+   {
+    "name": "Pick Your Poison",
+    "decks": 15
+   },
+   {
+    "name": "Crescendo Conductor // Boltwave",
+    "decks": 2
+   }
+  ]
+ }
 }

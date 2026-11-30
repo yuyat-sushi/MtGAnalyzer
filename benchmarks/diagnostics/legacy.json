@@ -3,7 +3,7 @@
   {
    "pattern": "whenever one or more permanent cards are put into your graveyard from anywhere while this creature has a -N/-N counter on it, remove a -N/-N counter from this creature.",
    "kind": "triggered",
-   "decks": 385,
+   "decks": 384,
    "cards": [
     "Moonshadow"
    ]
@@ -11,7 +11,7 @@
   {
    "pattern": "{N}: remove an ice counter from ~.",
    "kind": "activated",
-   "decks": 193,
+   "decks": 192,
    "cards": [
     "Dark Depths"
    ]
@@ -27,7 +27,7 @@
   {
    "pattern": "{t}: untap target attacking creature. prevent all combat damage that would be dealt to and dealt by that creature this turn.",
    "kind": "activated",
-   "decks": 170,
+   "decks": 169,
    "cards": [
     "Maze of Ith"
    ]
@@ -204,7 +204,7 @@
   {
    "pattern": "creature cards in graveyards and libraries can't enter the battlefield.",
    "kind": "static",
-   "decks": 41,
+   "decks": 40,
    "cards": [
     "Grafdigger's Cage"
    ]
@@ -538,14 +538,6 @@
    ]
   },
   {
-   "pattern": "whenever this creature attacks, defending player reveals the top card of their library. if it's a land card, that player puts it into their hand.",
-   "kind": "triggered",
-   "decks": 5,
-   "cards": [
-    "Goblin Guide"
-   ]
-  },
-  {
    "pattern": "the \"legend rule\" doesn't apply to creatures you control.",
    "kind": "static",
    "decks": 5,
@@ -583,14 +575,6 @@
    "decks": 4,
    "cards": [
     "Liliana of the Veil"
-   ]
-  },
-  {
-   "pattern": "whenever you conjure one or more cards, this creature becomes prepared.",
-   "kind": "triggered",
-   "decks": 4,
-   "cards": [
-    "Crescendo Conductor // Boltwave"
    ]
   },
   {
@@ -704,6 +688,14 @@
    "cards": [
     "Yuriko, the Tiger's Shadow"
    ]
+  },
+  {
+   "pattern": "spells with the chosen name can't be cast.",
+   "kind": "static",
+   "decks": 3,
+   "cards": [
+    "Meddling Mage"
+   ]
   }
  ],
  "comboCandidates": [
@@ -736,7 +728,7 @@
   },
   {
    "name": "Death & Taxes",
-   "share": 0.033,
+   "share": 0.034,
    "comboCards": [
     "Aether Vial"
    ]
@@ -751,10 +743,10 @@
   },
   {
    "name": "Elves",
-   "share": 0.029,
+   "share": 0.028,
    "comboCards": [
-    "Natural Order",
     "Wirewood Symbiote",
+    "Natural Order",
     "Quirion Ranger",
     "Formidable Speaker"
    ]
@@ -1067,16 +1059,6 @@
    "oracle": "Suspend 3—{2}{B}{B}\nEach player exiles all creature cards from their graveyard, then sacrifices all creatures they control, then puts all cards they exiled this way onto the battlefield."
   },
   {
-   "name": "Exquisite Firecraft",
-   "decks": 2,
-   "roles": [
-    "removal",
-    "reach",
-    "protection"
-   ],
-   "oracle": "Exquisite Firecraft deals 4 damage to any target.\nSpell mastery — If there are two or more instant and/or sorcery cards in your graveyard, this spell can't be countered."
-  },
-  {
    "name": "Sailors' Bane",
    "decks": 2,
    "roles": [
@@ -1132,7 +1114,7 @@
   "removal": [
    {
     "name": "Karakas",
-    "decks": 824,
+    "decks": 823,
     "oracle": "{T}: Add {W}.\n{T}: Return target legendary creature to its owner's hand.",
     "detail": [
      "removal:bounce:creature"
@@ -1148,7 +1130,7 @@
    },
    {
     "name": "Orcish Bowmasters",
-    "decks": 521,
+    "decks": 520,
     "oracle": "Flash\nWhen this creature enters and whenever an opponent draws a card except the first one they draw in each of their draw steps, this creature deals 1 damage to any target. Then amass Orcs 1.",
     "detail": [
      "removal:damage:creature/planeswalker/battle/player",
@@ -1157,7 +1139,7 @@
    },
    {
     "name": "Boseiju, Who Endures",
-    "decks": 499,
+    "decks": 497,
     "oracle": "{T}: Add {G}.\nChannel — {1}{G}, Discard this card: Destroy target artifact, enchantment, or nonbasic land an opponent controls. That player may search their library for a land card with a basic land type, put it onto the battlefield, then shuffle. This ability costs {1} less to activate for each legendary creature you control.",
     "detail": [
      "removal:destroy:artifact/enchantment/land"
@@ -1223,7 +1205,7 @@
    },
    {
     "name": "Lightning Bolt",
-    "decks": 167,
+    "decks": 163,
     "oracle": "Lightning Bolt deals 3 damage to any target.",
     "detail": [
      "removal:damage:creature/planeswalker/battle/player"
@@ -1379,7 +1361,7 @@
    },
    {
     "name": "Otawara, Soaring City",
-    "decks": 81,
+    "decks": 80,
     "oracle": "{T}: Add {U}.\nChannel — {3}{U}, Discard this card: Return target artifact, creature, enchantment, or planeswalker to its owner's hand. This ability costs {1} less to activate for each legendary creature you control.",
     "detail": [
      "removal:bounce:creature/artifact/enchantment/planeswalker"
@@ -1641,7 +1623,7 @@
    },
    {
     "name": "Disruptor Flute",
-    "decks": 186,
+    "decks": 185,
     "oracle": "Flash\nAs this artifact enters, choose a card name.\nSpells with the chosen name cost {3} more to cast.\nActivated abilities of sources with the chosen name can't be activated unless they're mana abilities.",
     "detail": [
      "hate:lock:tax",
@@ -1739,7 +1721,7 @@
    },
    {
     "name": "Grafdigger's Cage",
-    "decks": 41,
+    "decks": 40,
     "oracle": "Creature cards in graveyards and libraries can't enter the battlefield.\nPlayers can't cast spells from graveyards or libraries.",
     "detail": [
      "hate:lock:spell/graveyard"
@@ -1933,7 +1915,7 @@
   "ability": [
    {
     "name": "Pithing Needle",
-    "decks": 298,
+    "decks": 297,
     "oracle": "As this artifact enters, choose a card name.\nActivated abilities of sources with the chosen name can't be activated unless they're mana abilities.",
     "detail": [
      "hate:lock:activated ability"
@@ -1949,7 +1931,7 @@
    },
    {
     "name": "Disruptor Flute",
-    "decks": 186,
+    "decks": 185,
     "oracle": "Flash\nAs this artifact enters, choose a card name.\nSpells with the chosen name cost {3} more to cast.\nActivated abilities of sources with the chosen name can't be activated unless they're mana abilities.",
     "detail": [
      "hate:lock:tax",
@@ -2048,7 +2030,7 @@
   "action": [
    {
     "name": "Orcish Bowmasters",
-    "decks": 521,
+    "decks": 520,
     "oracle": "Flash\nWhen this creature enters and whenever an opponent draws a card except the first one they draw in each of their draw steps, this creature deals 1 damage to any target. Then amass Orcs 1.",
     "detail": [
      "removal:damage:creature/planeswalker/battle/player",
@@ -2096,14 +2078,6 @@
     ]
    },
    {
-    "name": "Roiling Vortex",
-    "decks": 1,
-    "oracle": "At the beginning of each player's upkeep, this enchantment deals 1 damage to them.\nWhenever a player casts a spell, if no mana was spent to cast that spell, this enchantment deals 5 damage to that player.\n{R}: Your opponents can't gain life this turn.",
-    "detail": [
-     "hate:lock:lifegain"
-    ]
-   },
-   {
     "name": "Leovold, Emissary of Trest",
     "decks": 1,
     "oracle": "Each opponent can't draw more than one card each turn.\nWhenever you or a permanent you control becomes the target of a spell or ability an opponent controls, you may draw a card.",
@@ -2124,7 +2098,7 @@
   "discard": [
    {
     "name": "Thoughtseize",
-    "decks": 817,
+    "decks": 816,
     "oracle": "Target player reveals their hand. You choose a nonland card from it. That player discards that card. You lose 2 life.",
     "detail": [
      "discard:discard:hand"
@@ -2251,7 +2225,7 @@
    },
    {
     "name": "Bojuka Bog",
-    "decks": 261,
+    "decks": 260,
     "oracle": "This land enters tapped.\nWhen this land enters, exile target player's graveyard.\n{T}: Add {B}.",
     "detail": [
      "gyhate:exile:graveyard"
@@ -2307,19 +2281,19 @@
     ]
    },
    {
-    "name": "Grafdigger's Cage",
-    "decks": 41,
-    "oracle": "Creature cards in graveyards and libraries can't enter the battlefield.\nPlayers can't cast spells from graveyards or libraries.",
-    "detail": [
-     "hate:lock:spell/graveyard"
-    ]
-   },
-   {
     "name": "Boggart Trawler // Boggart Bog",
     "decks": 41,
     "oracle": "When this creature enters, exile target player's graveyard.\n//\nAs this land enters, you may pay 3 life. If you don't, it enters tapped.\n{T}: Add {B}.",
     "detail": [
      "gyhate:exile:graveyard"
+    ]
+   },
+   {
+    "name": "Grafdigger's Cage",
+    "decks": 40,
+    "oracle": "Creature cards in graveyards and libraries can't enter the battlefield.\nPlayers can't cast spells from graveyards or libraries.",
+    "detail": [
+     "hate:lock:spell/graveyard"
     ]
    },
    {
@@ -2467,7 +2441,7 @@
   "manalock": [
    {
     "name": "Wasteland",
-    "decks": 1485,
+    "decks": 1481,
     "oracle": "{T}: Add {C}.\n{T}, Sacrifice this land: Destroy target nonbasic land.",
     "detail": [
      "removal:destroy:land"
@@ -2475,7 +2449,7 @@
    },
    {
     "name": "Boseiju, Who Endures",
-    "decks": 499,
+    "decks": 497,
     "oracle": "{T}: Add {G}.\nChannel — {1}{G}, Discard this card: Destroy target artifact, enchantment, or nonbasic land an opponent controls. That player may search their library for a land card with a basic land type, put it onto the battlefield, then shuffle. This ability costs {1} less to activate for each legendary creature you control.",
     "detail": [
      "removal:destroy:artifact/enchantment/land"
@@ -2483,7 +2457,7 @@
    },
    {
     "name": "Ghost Quarter",
-    "decks": 207,
+    "decks": 206,
     "oracle": "{T}: Add {C}.\n{T}, Sacrifice this land: Destroy target land. Its controller may search their library for a basic land card, put it onto the battlefield, then shuffle.",
     "detail": [
      "removal:destroy:land"
@@ -2705,8 +2679,8 @@
   ]
  },
  "format": "Legacy",
- "generatedAt": "2026-11-30T15:39:03.722Z",
- "decks": 2837,
+ "generatedAt": "2026-11-30T16:54:07.274Z",
+ "decks": 2829,
  "otherOnly": [
   {
    "name": "Shallow Grave",
@@ -2896,7 +2870,7 @@
  "manyRoles": [
   {
    "name": "Orcish Bowmasters",
-   "decks": 521,
+   "decks": 520,
    "roles": [
     "removal",
     "action",
@@ -2911,7 +2885,7 @@
   },
   {
    "name": "Boseiju, Who Endures",
-   "decks": 499,
+   "decks": 497,
    "roles": [
     "land",
     "removal",
@@ -2924,7 +2898,7 @@
   },
   {
    "name": "Atraxa, Grand Unifier",
-   "decks": 440,
+   "decks": 438,
    "roles": [
     "draw",
     "beater",
@@ -3006,7 +2980,7 @@
   },
   {
    "name": "Malevolent Rumble",
-   "decks": 172,
+   "decks": 170,
    "roles": [
     "draw",
     "topselect",
@@ -3076,7 +3050,7 @@
   },
   {
    "name": "Icetill Explorer",
-   "decks": 146,
+   "decks": 145,
    "roles": [
     "recursion",
     "selfmill",
@@ -3363,7 +3337,7 @@
    },
    {
     "name": "Thoughtseize",
-    "decks": 817,
+    "decks": 816,
     "roles": [
      "discard"
     ]
@@ -3384,7 +3358,7 @@
    },
    {
     "name": "Orcish Bowmasters",
-    "decks": 521,
+    "decks": 520,
     "roles": [
      "removal",
      "action",
@@ -3424,7 +3398,7 @@
    },
    {
     "name": "Pithing Needle",
-    "decks": 298,
+    "decks": 297,
     "roles": [
      "ability"
     ]
@@ -3495,7 +3469,7 @@
    },
    {
     "name": "Disruptor Flute",
-    "decks": 186,
+    "decks": 185,
     "roles": [
      "spell",
      "ability"
@@ -3503,7 +3477,7 @@
    },
    {
     "name": "Lightning Bolt",
-    "decks": 167,
+    "decks": 163,
     "roles": [
      "removal",
      "reach"
@@ -3579,7 +3553,7 @@
    },
    {
     "name": "Atraxa, Grand Unifier",
-    "decks": 440,
+    "decks": 438,
     "roles": [
      "draw",
      "beater",
@@ -3630,7 +3604,7 @@
    },
    {
     "name": "Hogaak, Arisen Necropolis",
-    "decks": 287,
+    "decks": 284,
     "roles": [
      "recursion",
      "beater"
@@ -3638,14 +3612,14 @@
    },
    {
     "name": "Dark Matter Manipulator",
-    "decks": 277,
+    "decks": 276,
     "roles": [
      "selfmill"
     ]
    },
    {
     "name": "Stitcher's Supplier",
-    "decks": 268,
+    "decks": 267,
     "roles": [
      "selfmill"
     ]
@@ -3660,7 +3634,7 @@
    },
    {
     "name": "Once Upon a Time",
-    "decks": 239,
+    "decks": 237,
     "roles": [
      "draw",
      "topselect"
@@ -3668,36 +3642,36 @@
    },
    {
     "name": "Expedition Map",
-    "decks": 236,
+    "decks": 235,
     "roles": [
      "tutor"
     ]
    },
    {
     "name": "Amped Raptor",
-    "decks": 191,
+    "decks": 190,
     "roles": [
      "topselect",
      "energy"
     ]
    },
    {
-    "name": "Green Sun's Zenith",
-    "decks": 184,
-    "roles": [
-     "tutor"
-    ]
-   },
-   {
     "name": "Life from the Loam",
-    "decks": 184,
+    "decks": 183,
     "roles": [
      "recursion"
     ]
    },
    {
+    "name": "Green Sun's Zenith",
+    "decks": 182,
+    "roles": [
+     "tutor"
+    ]
+   },
+   {
     "name": "Malevolent Rumble",
-    "decks": 172,
+    "decks": 170,
     "roles": [
      "draw",
      "topselect",
@@ -3756,7 +3730,7 @@
   "damage": [
    {
     "name": "Moonshadow",
-    "decks": 385,
+    "decks": 384,
     "roles": [
      "beater"
     ]
@@ -3800,7 +3774,7 @@
    },
    {
     "name": "Craterhoof Behemoth",
-    "decks": 101,
+    "decks": 99,
     "roles": [
      "beater"
     ]
@@ -3828,18 +3802,18 @@
     ]
    },
    {
-    "name": "Temur Sabertooth",
-    "decks": 77,
-    "roles": [
-     "beater",
-     "protection"
-    ]
-   },
-   {
     "name": "Kappa Cannoneer",
     "decks": 76,
     "roles": [
      "beater"
+    ]
+   },
+   {
+    "name": "Temur Sabertooth",
+    "decks": 75,
+    "roles": [
+     "beater",
+     "protection"
     ]
    },
    {
@@ -3940,7 +3914,7 @@
   "support": [
    {
     "name": "Skateboard",
-    "decks": 304,
+    "decks": 303,
     "roles": [
      "enhance"
     ]
@@ -3955,7 +3929,7 @@
    },
    {
     "name": "Hexing Squelcher",
-    "decks": 193,
+    "decks": 192,
     "roles": [
      "protection"
     ]
@@ -3969,7 +3943,7 @@
    },
    {
     "name": "Allosaurus Shepherd",
-    "decks": 84,
+    "decks": 82,
     "roles": [
      "protection"
     ]
@@ -4228,19 +4202,19 @@
     ]
    },
    {
-    "name": "Natural Order",
-    "decks": 105,
-    "roles": [
-     "cheat",
-     "tutor"
-    ]
-   },
-   {
     "name": "Raph & Mikey, Troublemakers",
     "decks": 104,
     "roles": [
      "cheatloop",
      "beater"
+    ]
+   },
+   {
+    "name": "Natural Order",
+    "decks": 103,
+    "roles": [
+     "cheat",
+     "tutor"
     ]
    },
    {
@@ -4284,7 +4258,7 @@
    },
    {
     "name": "Formidable Speaker",
-    "decks": 89,
+    "decks": 87,
     "roles": [
      "untap",
      "tutor"
@@ -4292,14 +4266,7 @@
    },
    {
     "name": "Quirion Ranger",
-    "decks": 84,
-    "roles": [
-     "untap"
-    ]
-   },
-   {
-    "name": "Wirewood Symbiote",
-    "decks": 80,
+    "decks": 82,
     "roles": [
      "untap"
     ]
@@ -4310,6 +4277,13 @@
     "roles": [
      "tokens",
      "beater"
+    ]
+   },
+   {
+    "name": "Aluren",
+    "decks": 78,
+    "roles": [
+     "cheatloop"
     ]
    }
   ],
@@ -4473,7 +4447,7 @@
  "damage": [
   {
    "name": "Moonshadow",
-   "decks": 385,
+   "decks": 384,
    "roles": [
     "beater"
    ],
@@ -4548,7 +4522,7 @@
   },
   {
    "name": "Craterhoof Behemoth",
-   "decks": 101,
+   "decks": 99,
    "roles": [
     "beater"
    ],
@@ -4594,17 +4568,6 @@
    ]
   },
   {
-   "name": "Temur Sabertooth",
-   "decks": 77,
-   "roles": [
-    "beater",
-    "protection"
-   ],
-   "tags": [
-    "protection@activated"
-   ]
-  },
-  {
    "name": "Kappa Cannoneer",
    "decks": 76,
    "roles": [
@@ -4615,6 +4578,17 @@
     "resilience@static",
     "pump@etb",
     "evasion@etb"
+   ]
+  },
+  {
+   "name": "Temur Sabertooth",
+   "decks": 75,
+   "roles": [
+    "beater",
+    "protection"
+   ],
+   "tags": [
+    "protection@activated"
    ]
   },
   {
@@ -4817,38 +4791,6 @@
    ]
   },
   {
-   "name": "Eidolon of the Great Revel",
-   "decks": 6,
-   "roles": [
-    "reach",
-    "beater"
-   ],
-   "tags": [
-    "drain@cast_trigger"
-   ]
-  },
-  {
-   "name": "Monastery Swiftspear",
-   "decks": 6,
-   "roles": [
-    "beater"
-   ],
-   "tags": [
-    "haste@static",
-    "pump@cast_trigger"
-   ]
-  },
-  {
-   "name": "Price of Progress",
-   "decks": 6,
-   "roles": [
-    "reach"
-   ],
-   "tags": [
-    "drain@spell"
-   ]
-  },
-  {
    "name": "Super Shredder",
    "decks": 6,
    "roles": [
@@ -4868,17 +4810,6 @@
    "tags": [
     "evasion@activated",
     "pump@static"
-   ]
-  },
-  {
-   "name": "Goblin Guide",
-   "decks": 5,
-   "roles": [
-    "beater"
-   ],
-   "tags": [
-    "haste@static",
-    "misc@attack"
    ]
   },
   {
@@ -4928,6 +4859,51 @@
     "drain@other_trigger",
     "equip@activated"
    ]
+  },
+  {
+   "name": "Witherbloom Apprentice",
+   "decks": 4,
+   "roles": [
+    "reach",
+    "beater"
+   ],
+   "tags": [
+    "drain@cast_trigger"
+   ]
+  },
+  {
+   "name": "Callous Sell-Sword // Burn Together",
+   "decks": 4,
+   "roles": [
+    "beater"
+   ],
+   "tags": [
+    "pump@static",
+    "setup@static",
+    "misc@spell"
+   ]
+  },
+  {
+   "name": "Vampire Hexmage",
+   "decks": 4,
+   "roles": [
+    "beater"
+   ],
+   "tags": [
+    "combatkw@static",
+    "misc@activated_once"
+   ]
+  },
+  {
+   "name": "Progenitus",
+   "decks": 3,
+   "roles": [
+    "beater"
+   ],
+   "tags": [
+    "resilience@static",
+    "misc@static"
+   ]
   }
  ],
  "noTags": [],
@@ -4945,5 +4921,18 @@
    "decks": 1
   }
  ],
- "unclassifiedDecks": 2
+ "unclassifiedDecks": 2,
+ "illegalDecks": {
+  "count": 8,
+  "byCard": [
+   {
+    "name": "Crescendo Conductor // Boltwave",
+    "decks": 4
+   },
+   {
+    "name": "Pick Your Poison",
+    "decks": 4
+   }
+  ]
+ }
 }

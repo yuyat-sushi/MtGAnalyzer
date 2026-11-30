@@ -3,7 +3,7 @@
   {
    "pattern": "landfall whenever a land you control enters, double the power of target creature you control until end of turn.",
    "kind": "triggered",
-   "decks": 281,
+   "decks": 246,
    "cards": [
     "Mightform Harmonizer"
    ]
@@ -208,17 +208,9 @@
   {
    "pattern": "target creature you control deals damage equal to its power to any other target. then sacrifice it.",
    "kind": "spell",
-   "decks": 53,
+   "decks": 50,
    "cards": [
     "Callous Sell-Sword // Burn Together"
-   ]
-  },
-  {
-   "pattern": "when thor enters, exile target equipment, instant, or sorcery card from your graveyard. until the end of your next turn, you may play that card.",
-   "kind": "triggered",
-   "decks": 51,
-   "cards": [
-    "Thor, God of Thunder"
    ]
   },
   {
@@ -230,9 +222,17 @@
    ]
   },
   {
-   "pattern": "whenever one or more permanent cards are put into your graveyard from anywhere while this creature has a -N/-N counter on it, remove a -N/-N counter from this creature.",
+   "pattern": "when thor enters, exile target equipment, instant, or sorcery card from your graveyard. until the end of your next turn, you may play that card.",
    "kind": "triggered",
    "decks": 49,
+   "cards": [
+    "Thor, God of Thunder"
+   ]
+  },
+  {
+   "pattern": "whenever one or more permanent cards are put into your graveyard from anywhere while this creature has a -N/-N counter on it, remove a -N/-N counter from this creature.",
+   "kind": "triggered",
+   "decks": 47,
    "cards": [
     "Moonshadow"
    ]
@@ -254,19 +254,19 @@
    ]
   },
   {
-   "pattern": "leatherhead enters with a hexproof counter on her.",
-   "kind": "static",
-   "decks": 41,
-   "cards": [
-    "Leatherhead, Swamp Stalker"
-   ]
-  },
-  {
    "pattern": "if a lizard, mouse, otter, or raccoon you control would deal damage to a permanent or player, it deals that much damage plus N instead.",
    "kind": "static",
    "decks": 40,
    "cards": [
     "Valley Flamecaller"
+   ]
+  },
+  {
+   "pattern": "leatherhead enters with a hexproof counter on her.",
+   "kind": "static",
+   "decks": 40,
+   "cards": [
+    "Leatherhead, Swamp Stalker"
    ]
   },
   {
@@ -320,34 +320,25 @@
   {
    "pattern": "−N: any number of target players each discard a card.",
    "kind": "activated",
-   "decks": 28,
+   "decks": 26,
    "cards": [
     "Ral Zarek, Guest Lecturer"
    ]
   },
   {
-   "pattern": "if a source you control would deal noncombat damage to an opponent or a permanent an opponent controls, it deals that much damage plus N instead.",
-   "kind": "static",
-   "decks": 25,
+   "pattern": "at the beginning of each opponent's upkeep, manifest dread.",
+   "kind": "triggered",
+   "decks": 21,
    "cards": [
-    "Tomik, Izzet Sparkmage",
-    "Artist's Talent"
+    "Abhorrent Oculus"
    ]
   },
   {
    "pattern": "whenever ~ attacks, if there are seven or more cards in your graveyard, exile a card at random from your graveyard. you may play that card this turn.",
    "kind": "triggered",
-   "decks": 24,
+   "decks": 21,
    "cards": [
     "Tersa Lightshatter"
-   ]
-  },
-  {
-   "pattern": "at the beginning of each opponent's upkeep, manifest dread.",
-   "kind": "triggered",
-   "decks": 22,
-   "cards": [
-    "Abhorrent Oculus"
    ]
   },
   {
@@ -391,6 +382,15 @@
    ]
   },
   {
+   "pattern": "if a source you control would deal noncombat damage to an opponent or a permanent an opponent controls, it deals that much damage plus N instead.",
+   "kind": "static",
+   "decks": 17,
+   "cards": [
+    "Tomik, Izzet Sparkmage",
+    "Artist's Talent"
+   ]
+  },
+  {
    "pattern": "at the beginning of your upkeep, tap this creature.",
    "kind": "triggered",
    "decks": 16,
@@ -404,22 +404,6 @@
    "decks": 16,
    "cards": [
     "Tiger-Seal"
-   ]
-  },
-  {
-   "pattern": "whenever you conjure one or more cards, this creature becomes prepared.",
-   "kind": "triggered",
-   "decks": 15,
-   "cards": [
-    "Crescendo Conductor // Boltwave"
-   ]
-  },
-  {
-   "pattern": "void — ~ deals N damage instead if a nonland permanent left the battlefield this turn or a spell was warped this turn.",
-   "kind": "spell",
-   "decks": 15,
-   "cards": [
-    "Plasma Bolt"
    ]
   },
   {
@@ -464,6 +448,14 @@
    ]
   },
   {
+   "pattern": "void — ~ deals N damage instead if a nonland permanent left the battlefield this turn or a spell was warped this turn.",
+   "kind": "spell",
+   "decks": 13,
+   "cards": [
+    "Plasma Bolt"
+   ]
+  },
+  {
    "pattern": "when aang enters, airbend up to one other target creature or spell.",
    "kind": "triggered",
    "decks": 12,
@@ -504,19 +496,19 @@
    ]
   },
   {
-   "pattern": "landfall whenever a land you control enters, double ~'s power until end of turn.",
-   "kind": "triggered",
-   "decks": 12,
-   "cards": [
-    "Tifa Lockhart"
-   ]
-  },
-  {
    "pattern": "increment",
    "kind": "static",
    "decks": 12,
    "cards": [
     "Ambitious Augmenter"
+   ]
+  },
+  {
+   "pattern": "landfall whenever a land you control enters, double ~'s power until end of turn.",
+   "kind": "triggered",
+   "decks": 11,
+   "cards": [
+    "Tifa Lockhart"
    ]
   },
   {
@@ -576,14 +568,6 @@
    ]
   },
   {
-   "pattern": "if a land or bird you control entering the battlefield causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.",
-   "kind": "static",
-   "decks": 8,
-   "cards": [
-    "Traveling Chocobo"
-   ]
-  },
-  {
    "pattern": "craft with four or more nonlands with activated abilities {N}{u}",
    "kind": "static",
    "decks": 8,
@@ -613,6 +597,14 @@
    "decks": 7,
    "cards": [
     "Roiling Dragonstorm"
+   ]
+  },
+  {
+   "pattern": "if a land or bird you control entering the battlefield causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.",
+   "kind": "static",
+   "decks": 7,
+   "cards": [
+    "Traveling Chocobo"
    ]
   },
   {
@@ -696,14 +688,6 @@
    ]
   },
   {
-   "pattern": "when the fourth plan counter is put on this enchantment, sacrifice it. when you do, it deals N damage divided as you choose among one or two targets.",
-   "kind": "triggered",
-   "decks": 5,
-   "cards": [
-    "Death to Our Enemies"
-   ]
-  },
-  {
    "pattern": "if you would put one or more counters on a permanent or player, put twice that many of each of those kinds of counters on that permanent or player instead.",
    "kind": "static",
    "decks": 5,
@@ -757,14 +741,6 @@
    "decks": 4,
    "cards": [
     "Null Summoner"
-   ]
-  },
-  {
-   "pattern": "when this creature enters, it explores.",
-   "kind": "triggered",
-   "decks": 4,
-   "cards": [
-    "Cenote Scout"
    ]
   },
   {
@@ -848,19 +824,19 @@
    ]
   },
   {
-   "pattern": "if a red source you control would deal an amount of noncombat damage less than ojer axonil's power to an opponent, that source deals damage equal to ojer axonil's power instead.",
-   "kind": "static",
-   "decks": 3,
-   "cards": [
-    "Ojer Axonil, Deepest Might // Temple of Power"
-   ]
-  },
-  {
    "pattern": "planeswalkers you control aren't put into their owners' graveyards for having N loyalty.",
    "kind": "static",
    "decks": 3,
    "cards": [
     "Sanctum Lurker"
+   ]
+  },
+  {
+   "pattern": "when the fourth plan counter is put on this enchantment, sacrifice it. when you do, it deals N damage divided as you choose among one or two targets.",
+   "kind": "triggered",
+   "decks": 3,
+   "cards": [
+    "Death to Our Enemies"
    ]
   },
   {
@@ -888,14 +864,6 @@
    ]
   },
   {
-   "pattern": "double target creature's power until end of turn.",
-   "kind": "spell",
-   "decks": 3,
-   "cards": [
-    "Bulk Up"
-   ]
-  },
-  {
    "pattern": "this creature is the chosen type in addition to its other types.",
    "kind": "static",
    "decks": 3,
@@ -910,12 +878,20 @@
    "cards": [
     "Roaming Throne"
    ]
+  },
+  {
+   "pattern": "at the beginning of your second main phase, if you gained N or more life this turn, this creature becomes prepared.",
+   "kind": "triggered",
+   "decks": 2,
+   "cards": [
+    "Scheming Silvertongue // Sign in Blood"
+   ]
   }
  ],
  "comboCandidates": [
   {
    "name": "Jund Sacrifice",
-   "share": 0.093,
+   "share": 0.095,
    "comboCards": [
     "Biotech Specialist",
     "The Misty Mountains Cold",
@@ -923,33 +899,33 @@
    ]
   },
   {
-   "name": "Mono Green Landfall",
-   "share": 0.081,
-   "comboCards": [
-    "Sapling Nursery"
-   ]
-  },
-  {
    "name": "Lifegain",
-   "share": 0.076,
+   "share": 0.078,
    "comboCards": [
     "Moseo, Vein's New Dean",
     "Lunar Convocation"
    ]
   },
   {
-   "name": "Izzet (Unknown)",
-   "share": 0.039,
-   "comboCards": []
+   "name": "Mono Green Landfall",
+   "share": 0.07,
+   "comboCards": [
+    "Sapling Nursery"
+   ]
   },
   {
    "name": "Jeskai Artifacts系（推定）",
-   "share": 0.039,
+   "share": 0.04,
    "comboCards": [
     "Simulacrum Synthesizer",
     "United Battlefront",
     "The Fire Crystal"
    ]
+  },
+  {
+   "name": "Izzet (Unknown)",
+   "share": 0.036,
+   "comboCards": []
   },
   {
    "name": "Selesnya Midrange系（推定）",
@@ -983,7 +959,7 @@
   },
   {
    "name": "Temur Omniscience",
-   "share": 0.005,
+   "share": 0.006,
    "comboCards": [
     "Kona, Rescue Beastie",
     "Omniscience",
@@ -1008,7 +984,7 @@
   },
   {
    "name": "Boros (Unknown)",
-   "share": 0.003,
+   "share": 0.004,
    "comboCards": [
     "Caretaker's Talent",
     "Chandra, Spark Hunter"
@@ -1087,7 +1063,7 @@
   },
   {
    "name": "Flow State",
-   "decks": 108,
+   "decks": 111,
    "roles": [
     "draw",
     "topselect"
@@ -1136,15 +1112,6 @@
     "beater"
    ],
    "oracle": "This spell costs {1} less to cast for each creature card you own in exile and in your graveyard.\nMenace, deathtouch"
-  },
-  {
-   "name": "Patchwork Beastie",
-   "decks": 5,
-   "roles": [
-    "selfmill",
-    "beater"
-   ],
-   "oracle": "Delirium — This creature can't attack or block unless there are four or more card types among cards in your graveyard.\nAt the beginning of your upkeep, you may mill a card. (You may put the top card of your library into your graveyard.)"
   },
   {
    "name": "Null Summoner",
@@ -1204,6 +1171,15 @@
    "oracle": "This spell costs {1} less to cast for each instant and sorcery card in your graveyard.\nReach\nWhenever The Dawning Archaic attacks, you may cast target instant or sorcery card from your graveyard without paying its mana cost. If that spell would be put into your graveyard, exile it instead."
   },
   {
+   "name": "Patchwork Beastie",
+   "decks": 1,
+   "roles": [
+    "selfmill",
+    "beater"
+   ],
+   "oracle": "Delirium — This creature can't attack or block unless there are four or more card types among cards in your graveyard.\nAt the beginning of your upkeep, you may mill a card. (You may put the top card of your library into your graveyard.)"
+  },
+  {
    "name": "Proft, Sinister Mastermind",
    "decks": 1,
    "roles": [
@@ -1217,7 +1193,7 @@
   "removal": [
    {
     "name": "Erode",
-    "decks": 679,
+    "decks": 678,
     "oracle": "Destroy target creature or planeswalker. Its controller may search their library for a basic land card, put it onto the battlefield tapped, then shuffle.",
     "detail": [
      "removal:destroy:creature/planeswalker"
@@ -1241,7 +1217,7 @@
    },
    {
     "name": "Seam Rip",
-    "decks": 454,
+    "decks": 452,
     "oracle": "When this enchantment enters, exile target nonland permanent an opponent controls with mana value 2 or less until this enchantment leaves the battlefield.",
     "detail": [
      "removal:exile:creature/artifact/enchantment/planeswalker/battle"
@@ -1257,7 +1233,7 @@
    },
    {
     "name": "Burst Lightning",
-    "decks": 423,
+    "decks": 409,
     "oracle": "Kicker {4} (You may pay an additional {4} as you cast this spell.)\nBurst Lightning deals 2 damage to any target. If this spell was kicked, it deals 4 damage instead.",
     "detail": [
      "removal:damage:creature/planeswalker/battle/player/spell"
@@ -1282,7 +1258,7 @@
    },
    {
     "name": "Smaug the Magnificent",
-    "decks": 293,
+    "decks": 290,
     "oracle": "Flying, haste\nWhenever Smaug attacks, he deals damage equal to the number of Treasures you control to any target.\nAt the beginning of your upkeep, create a Treasure token.",
     "detail": [
      "removal:damage:creature/planeswalker/battle/player"
@@ -1290,7 +1266,7 @@
    },
    {
     "name": "Torch the Tower",
-    "decks": 275,
+    "decks": 274,
     "oracle": "Bargain (You may sacrifice an artifact, enchantment, or token as you cast this spell.)\nTorch the Tower deals 2 damage to target creature or planeswalker. If this spell was bargained, instead it deals 3 damage to that permanent and you scry 1.\nIf a permanent dealt damage by Torch the Tower would die this turn, exile it instead.",
     "detail": [
      "removal:damage:creature/planeswalker"
@@ -1315,7 +1291,7 @@
    },
    {
     "name": "Sear",
-    "decks": 187,
+    "decks": 186,
     "oracle": "Sear deals 4 damage to target creature or planeswalker.",
     "detail": [
      "removal:damage:creature/planeswalker"
@@ -1323,7 +1299,7 @@
    },
    {
     "name": "Impractical Joke",
-    "decks": 177,
+    "decks": 181,
     "oracle": "Damage can't be prevented this turn. Impractical Joke deals 3 damage to up to one target creature or planeswalker.",
     "detail": [
      "removal:damage:creature/planeswalker"
@@ -1356,7 +1332,7 @@
    },
    {
     "name": "Meltstrider's Resolve",
-    "decks": 143,
+    "decks": 149,
     "oracle": "Enchant creature you control\nWhen this Aura enters, enchanted creature fights up to one target creature an opponent controls. (Each deals damage equal to its power to the other.)\nEnchanted creature gets +0/+2 and can't be blocked by more than one creature.",
     "detail": [
      "removal:damage:creature"
@@ -1508,7 +1484,7 @@
    },
    {
     "name": "Into the Flood Maw",
-    "decks": 62,
+    "decks": 63,
     "oracle": "Gift a tapped Fish (You may promise an opponent a gift as you cast this spell. If you do, they create a tapped 1/1 blue Fish creature token before its other effects.)\nReturn target creature an opponent controls to its owner's hand. If the gift was promised, instead return target nonland permanent an opponent controls to its owner's hand.",
     "detail": [
      "removal:bounce:creature"
@@ -1531,11 +1507,11 @@
     ]
    },
    {
-    "name": "Vibrant Outburst",
-    "decks": 57,
-    "oracle": "Vibrant Outburst deals 3 damage to any target. Tap up to one target creature.",
+    "name": "Bounce Off",
+    "decks": 56,
+    "oracle": "Return target creature or Vehicle to its owner's hand.",
     "detail": [
-     "removal:damage:creature/planeswalker/battle/player"
+     "removal:bounce:creature"
     ]
    }
   ],
@@ -1662,7 +1638,7 @@
    },
    {
     "name": "Slagstorm",
-    "decks": 8,
+    "decks": 6,
     "oracle": "Choose one —\n• Slagstorm deals 3 damage to each creature.\n• Slagstorm deals 3 damage to each player.",
     "detail": [
      "wipe:damage:creature"
@@ -1721,7 +1697,7 @@
   "spell": [
    {
     "name": "Spell Snare",
-    "decks": 679,
+    "decks": 682,
     "oracle": "Counter target spell with mana value 2.",
     "detail": [
      "counter:counter:spell"
@@ -1729,7 +1705,7 @@
    },
    {
     "name": "Burst Lightning",
-    "decks": 423,
+    "decks": 409,
     "oracle": "Kicker {4} (You may pay an additional {4} as you cast this spell.)\nBurst Lightning deals 2 damage to any target. If this spell was kicked, it deals 4 damage instead.",
     "detail": [
      "removal:damage:creature/planeswalker/battle/player/spell"
@@ -1834,7 +1810,7 @@
    },
    {
     "name": "Thor, God of Thunder",
-    "decks": 51,
+    "decks": 49,
     "oracle": "Flying\nWhen Thor enters, exile target Equipment, instant, or sorcery card from your graveyard. Until the end of your next turn, you may play that card.\nWhenever you cast a noncreature spell, Thor deals damage equal to that spell's mana value to any target.",
     "detail": [
      "removal:damage:creature/planeswalker/battle/player/spell"
@@ -2032,7 +2008,7 @@
    },
    {
     "name": "Karn, Argent Defender",
-    "decks": 3,
+    "decks": 2,
     "oracle": "Artifacts and creatures entering the battlefield don't cause abilities to trigger.",
     "detail": [
      "hate:lock:triggered ability"
@@ -2203,14 +2179,6 @@
     ]
    },
    {
-    "name": "Keen-Eyed Curator",
-    "decks": 74,
-    "oracle": "As long as there are four or more card types among cards exiled with this creature, it gets +4/+4 and has trample.\n{1}: Exile target card from a graveyard.",
-    "detail": [
-     "gyhate:exile:graveyard"
-    ]
-   },
-   {
     "name": "The Ooze",
     "decks": 50,
     "oracle": "Whenever a creature you control with a +1/+1 counter on it leaves the battlefield, create a Mutagen token for each +1/+1 counter on it. (A Mutagen token is an artifact with \"{1}, {T}, Sacrifice this token: Put a +1/+1 counter on target creature. Activate only as a sorcery.\")\n{T}: Exile target card from a graveyard. Create a Mutagen token.",
@@ -2219,9 +2187,9 @@
     ]
    },
    {
-    "name": "Pit of Offerings",
-    "decks": 46,
-    "oracle": "This land enters tapped.\nWhen this land enters, exile up to three target cards from graveyards.\n{T}: Add {C}.\n{T}: Add one mana of any of the exiled cards' colors.",
+    "name": "Keen-Eyed Curator",
+    "decks": 44,
+    "oracle": "As long as there are four or more card types among cards exiled with this creature, it gets +4/+4 and has trample.\n{1}: Exile target card from a graveyard.",
     "detail": [
      "gyhate:exile:graveyard"
     ]
@@ -2230,6 +2198,14 @@
     "name": "Restless Cottage",
     "decks": 19,
     "oracle": "This land enters tapped.\n{T}: Add {B} or {G}.\n{2}{B}{G}: This land becomes a 4/4 black and green Horror creature until end of turn. It's still a land.\nWhenever this land attacks, create a Food token and exile up to one target card from a graveyard.",
+    "detail": [
+     "gyhate:exile:graveyard"
+    ]
+   },
+   {
+    "name": "Pit of Offerings",
+    "decks": 15,
+    "oracle": "This land enters tapped.\nWhen this land enters, exile up to three target cards from graveyards.\n{T}: Add {C}.\n{T}: Add one mana of any of the exiled cards' colors.",
     "detail": [
      "gyhate:exile:graveyard"
     ]
@@ -2313,7 +2289,7 @@
   "manalock": [
    {
     "name": "Demolition Field",
-    "decks": 273,
+    "decks": 240,
     "oracle": "{T}: Add {C}.\n{2}, {T}, Sacrifice this land: Destroy target nonbasic land an opponent controls. That land's controller may search their library for a basic land card, put it onto the battlefield, then shuffle. You may search your library for a basic land card, put it onto the battlefield, then shuffle.",
     "detail": [
      "removal:destroy:land"
@@ -2390,8 +2366,8 @@
   ]
  },
  "format": "Standard",
- "generatedAt": "2026-11-30T15:39:03.722Z",
- "decks": 2604,
+ "generatedAt": "2026-11-30T16:54:07.274Z",
+ "decks": 2545,
  "otherOnly": [
   {
    "name": "Outrageous Robbery",
@@ -2417,12 +2393,6 @@
     "haste@static",
     "misc@etb"
    ]
-  },
-  {
-   "name": "Pym Particles",
-   "decks": 4,
-   "typeLine": "Card",
-   "tags": []
   },
   {
    "name": "Harmless Offering",
@@ -2473,15 +2443,6 @@
    "tags": [
     "misc@spell"
    ]
-  },
-  {
-   "name": "Loading Zone",
-   "decks": 1,
-   "typeLine": "Enchantment",
-   "tags": [
-    "misc@static",
-    "altcost@static"
-   ]
   }
  ],
  "manyRoles": [
@@ -2501,7 +2462,7 @@
   },
   {
    "name": "Burst Lightning",
-   "decks": 423,
+   "decks": 409,
    "roles": [
     "removal",
     "spell",
@@ -2515,7 +2476,7 @@
   },
   {
    "name": "Smaug the Magnificent",
-   "decks": 293,
+   "decks": 290,
    "roles": [
     "removal",
     "reach",
@@ -2532,7 +2493,7 @@
   },
   {
    "name": "Icetill Explorer",
-   "decks": 290,
+   "decks": 255,
    "roles": [
     "recursion",
     "selfmill",
@@ -2561,7 +2522,7 @@
   },
   {
    "name": "The Sackville-Bagginses",
-   "decks": 244,
+   "decks": 243,
    "roles": [
     "draw",
     "reach",
@@ -2575,7 +2536,7 @@
   },
   {
    "name": "Umbral Collar Zealot",
-   "decks": 243,
+   "decks": 242,
    "roles": [
     "selfmill",
     "topmanip",
@@ -2946,14 +2907,14 @@
   "disrupt": [
    {
     "name": "Spell Snare",
-    "decks": 679,
+    "decks": 682,
     "roles": [
      "spell"
     ]
    },
    {
     "name": "Erode",
-    "decks": 679,
+    "decks": 678,
     "roles": [
      "removal"
     ]
@@ -2975,7 +2936,7 @@
    },
    {
     "name": "Seam Rip",
-    "decks": 454,
+    "decks": 452,
     "roles": [
      "removal"
     ]
@@ -2991,7 +2952,7 @@
    },
    {
     "name": "Burst Lightning",
-    "decks": 423,
+    "decks": 409,
     "roles": [
      "removal",
      "spell",
@@ -3022,7 +2983,7 @@
    },
    {
     "name": "Smaug the Magnificent",
-    "decks": 293,
+    "decks": 290,
     "roles": [
      "removal",
      "reach",
@@ -3032,7 +2993,7 @@
    },
    {
     "name": "Torch the Tower",
-    "decks": 275,
+    "decks": 274,
     "roles": [
      "removal",
      "topmanip"
@@ -3119,14 +3080,14 @@
    },
    {
     "name": "Sear",
-    "decks": 187,
+    "decks": 186,
     "roles": [
      "removal"
     ]
    },
    {
     "name": "Impractical Joke",
-    "decks": 177,
+    "decks": 181,
     "roles": [
      "removal"
     ]
@@ -3149,17 +3110,8 @@
     ]
    },
    {
-    "name": "Icetill Explorer",
-    "decks": 290,
-    "roles": [
-     "recursion",
-     "selfmill",
-     "ramp"
-    ]
-   },
-   {
     "name": "Practiced Offense",
-    "decks": 275,
+    "decks": 272,
     "roles": [
      "recursion",
      "enhance"
@@ -3167,7 +3119,7 @@
    },
    {
     "name": "Stock Up",
-    "decks": 261,
+    "decks": 264,
     "roles": [
      "draw",
      "topselect"
@@ -3175,15 +3127,24 @@
    },
    {
     "name": "Sleight of Hand",
-    "decks": 253,
+    "decks": 256,
     "roles": [
      "draw",
      "topselect"
     ]
    },
    {
+    "name": "Icetill Explorer",
+    "decks": 255,
+    "roles": [
+     "recursion",
+     "selfmill",
+     "ramp"
+    ]
+   },
+   {
     "name": "Opt",
-    "decks": 249,
+    "decks": 253,
     "roles": [
      "draw",
      "topmanip"
@@ -3191,7 +3152,7 @@
    },
    {
     "name": "Greedy Freebooter",
-    "decks": 245,
+    "decks": 244,
     "roles": [
      "topmanip",
      "fastmana"
@@ -3199,7 +3160,7 @@
    },
    {
     "name": "Obsessive Pursuit",
-    "decks": 245,
+    "decks": 244,
     "roles": [
      "draw",
      "enhance"
@@ -3207,7 +3168,7 @@
    },
    {
     "name": "The Sackville-Bagginses",
-    "decks": 244,
+    "decks": 243,
     "roles": [
      "draw",
      "reach",
@@ -3216,7 +3177,7 @@
    },
    {
     "name": "Umbral Collar Zealot",
-    "decks": 243,
+    "decks": 242,
     "roles": [
      "selfmill",
      "topmanip",
@@ -3225,7 +3186,7 @@
    },
    {
     "name": "Lively Dirge",
-    "decks": 242,
+    "decks": 241,
     "roles": [
      "tutor",
      "recursion"
@@ -3342,29 +3303,15 @@
     ]
    },
    {
-    "name": "Carnivorous Cultivator // Enroot",
-    "decks": 177,
+    "name": "Tablet of Discovery",
+    "decks": 174,
     "roles": [
-     "tutor",
-     "recursion"
+     "selfmill",
+     "ramp"
     ]
    }
   ],
   "damage": [
-   {
-    "name": "Mightform Harmonizer",
-    "decks": 281,
-    "roles": [
-     "beater"
-    ]
-   },
-   {
-    "name": "Sazh's Chocobo",
-    "decks": 280,
-    "roles": [
-     "beater"
-    ]
-   },
    {
     "name": "The Wondrous Wasp",
     "decks": 275,
@@ -3373,15 +3320,15 @@
     ]
    },
    {
-    "name": "Mossborn Hydra",
-    "decks": 260,
+    "name": "Mightform Harmonizer",
+    "decks": 246,
     "roles": [
      "beater"
     ]
    },
    {
-    "name": "Guiding Hydra",
-    "decks": 232,
+    "name": "Sazh's Chocobo",
+    "decks": 245,
     "roles": [
      "beater"
     ]
@@ -3396,6 +3343,20 @@
    {
     "name": "Floodpits Drowner",
     "decks": 229,
+    "roles": [
+     "beater"
+    ]
+   },
+   {
+    "name": "Guiding Hydra",
+    "decks": 229,
+    "roles": [
+     "beater"
+    ]
+   },
+   {
+    "name": "Mossborn Hydra",
+    "decks": 223,
     "roles": [
      "beater"
     ]
@@ -3425,7 +3386,7 @@
    },
    {
     "name": "Eddymurk Crab",
-    "decks": 160,
+    "decks": 163,
     "roles": [
      "beater"
     ]
@@ -3446,7 +3407,7 @@
    },
    {
     "name": "Slickshot Show-Off",
-    "decks": 118,
+    "decks": 103,
     "roles": [
      "beater"
     ]
@@ -3468,7 +3429,7 @@
    },
    {
     "name": "Hired Claw",
-    "decks": 90,
+    "decks": 77,
     "roles": [
      "reach",
      "beater"
@@ -3484,21 +3445,21 @@
    },
    {
     "name": "Ouroboroid",
-    "decks": 75,
+    "decks": 72,
     "roles": [
      "beater"
     ]
    },
    {
     "name": "Pawpatch Recruit",
-    "decks": 73,
+    "decks": 69,
     "roles": [
      "beater"
     ]
    },
    {
     "name": "Bejeweled Warg",
-    "decks": 66,
+    "decks": 63,
     "roles": [
      "beater",
      "fastmana"
@@ -3609,28 +3570,20 @@
    },
    {
     "name": "Full Bore",
-    "decks": 57,
+    "decks": 55,
     "roles": [
      "enhance"
     ]
    },
    {
     "name": "Turn Inside Out",
-    "decks": 43,
+    "decks": 41,
     "roles": [
      "enhance"
     ]
    },
    {
     "name": "Snakeskin Veil",
-    "decks": 38,
-    "roles": [
-     "enhance",
-     "protection"
-    ]
-   },
-   {
-    "name": "Shore Up",
     "decks": 30,
     "roles": [
      "enhance",
@@ -3641,6 +3594,14 @@
     "name": "Zack Fair",
     "decks": 30,
     "roles": [
+     "protection"
+    ]
+   },
+   {
+    "name": "Shore Up",
+    "decks": 28,
+    "roles": [
+     "enhance",
      "protection"
     ]
    },
@@ -3659,18 +3620,18 @@
     ]
    },
    {
-    "name": "Octopus Form",
-    "decks": 9,
-    "roles": [
-     "enhance",
-     "protection"
-    ]
-   },
-   {
     "name": "Leonardo, Cutting Edge",
     "decks": 8,
     "roles": [
      "lifegain"
+    ]
+   },
+   {
+    "name": "Octopus Form",
+    "decks": 8,
+    "roles": [
+     "enhance",
+     "protection"
     ]
    },
    {
@@ -3711,28 +3672,20 @@
     ]
    },
    {
-    "name": "Violent Urge",
-    "decks": 4,
+    "name": "Airbender Ascension",
+    "decks": 3,
     "roles": [
-     "enhance"
+     "protection"
     ]
    }
   ],
   "combo": [
    {
     "name": "Biotech Specialist",
-    "decks": 243,
+    "decks": 242,
     "roles": [
      "tokens",
      "reach"
-    ]
-   },
-   {
-    "name": "Sapling Nursery",
-    "decks": 206,
-    "roles": [
-     "tokens",
-     "protection"
     ]
    },
    {
@@ -3755,8 +3708,16 @@
     ]
    },
    {
+    "name": "Sapling Nursery",
+    "decks": 178,
+    "roles": [
+     "tokens",
+     "protection"
+    ]
+   },
+   {
     "name": "The Misty Mountains Cold",
-    "decks": 139,
+    "decks": 136,
     "roles": [
      "tokens",
      "fastmana"
@@ -3797,7 +3758,7 @@
    },
    {
     "name": "Michelangelo, Weirdness to 11",
-    "decks": 67,
+    "decks": 64,
     "roles": [
      "tokens"
     ]
@@ -3883,14 +3844,6 @@
     ]
    },
    {
-    "name": "Fear of Missing Out",
-    "decks": 27,
-    "roles": [
-     "untap",
-     "draw"
-    ]
-   },
-   {
     "name": "Kona, Rescue Beastie",
     "decks": 26,
     "roles": [
@@ -3906,19 +3859,27 @@
     ]
    },
    {
-    "name": "Colorstorm Stallion",
-    "decks": 20,
+    "name": "Fear of Missing Out",
+    "decks": 23,
     "roles": [
-     "tokens",
-     "beater"
+     "untap",
+     "draw"
     ]
    },
    {
     "name": "Royal Treatment",
-    "decks": 19,
+    "decks": 21,
     "roles": [
      "tokens",
      "protection"
+    ]
+   },
+   {
+    "name": "Colorstorm Stallion",
+    "decks": 19,
+    "roles": [
+     "tokens",
+     "beater"
     ]
    }
   ],
@@ -3940,13 +3901,6 @@
    {
     "name": "Hit It!",
     "decks": 5,
-    "roles": [
-     "other"
-    ]
-   },
-   {
-    "name": "Pym Particles",
-    "decks": 4,
     "roles": [
      "other"
     ]
@@ -3992,38 +3946,10 @@
     "roles": [
      "other"
     ]
-   },
-   {
-    "name": "Loading Zone",
-    "decks": 1,
-    "roles": [
-     "other"
-    ]
    }
   ]
  },
  "damage": [
-  {
-   "name": "Mightform Harmonizer",
-   "decks": 281,
-   "roles": [
-    "beater"
-   ],
-   "tags": [
-    "misc@landfall",
-    "altcost@static"
-   ]
-  },
-  {
-   "name": "Sazh's Chocobo",
-   "decks": 280,
-   "roles": [
-    "beater"
-   ],
-   "tags": [
-    "pump@landfall"
-   ]
-  },
   {
    "name": "The Wondrous Wasp",
    "decks": 275,
@@ -4037,28 +3963,24 @@
    ]
   },
   {
-   "name": "Mossborn Hydra",
-   "decks": 260,
+   "name": "Mightform Harmonizer",
+   "decks": 246,
    "roles": [
     "beater"
    ],
    "tags": [
-    "evasion@static",
-    "pump@static",
-    "setup@static",
-    "pump@landfall"
+    "misc@landfall",
+    "altcost@static"
    ]
   },
   {
-   "name": "Guiding Hydra",
-   "decks": 232,
+   "name": "Sazh's Chocobo",
+   "decks": 245,
    "roles": [
     "beater"
    ],
    "tags": [
-    "pump@static",
-    "setup@static",
-    "pump@each_turn"
+    "pump@landfall"
    ]
   },
   {
@@ -4082,6 +4004,31 @@
     "combatkw@static",
     "tapdown@etb",
     "tapdown@activated"
+   ]
+  },
+  {
+   "name": "Guiding Hydra",
+   "decks": 229,
+   "roles": [
+    "beater"
+   ],
+   "tags": [
+    "pump@static",
+    "setup@static",
+    "pump@each_turn"
+   ]
+  },
+  {
+   "name": "Mossborn Hydra",
+   "decks": 223,
+   "roles": [
+    "beater"
+   ],
+   "tags": [
+    "evasion@static",
+    "pump@static",
+    "setup@static",
+    "pump@landfall"
    ]
   },
   {
@@ -4123,7 +4070,7 @@
   },
   {
    "name": "Eddymurk Crab",
-   "decks": 160,
+   "decks": 163,
    "roles": [
     "beater"
    ],
@@ -4160,7 +4107,7 @@
   },
   {
    "name": "Slickshot Show-Off",
-   "decks": 118,
+   "decks": 103,
    "roles": [
     "beater"
    ],
@@ -4198,7 +4145,7 @@
   },
   {
    "name": "Hired Claw",
-   "decks": 90,
+   "decks": 77,
    "roles": [
     "reach",
     "beater"
@@ -4224,7 +4171,7 @@
   },
   {
    "name": "Ouroboroid",
-   "decks": 75,
+   "decks": 72,
    "roles": [
     "beater"
    ],
@@ -4234,7 +4181,7 @@
   },
   {
    "name": "Pawpatch Recruit",
-   "decks": 73,
+   "decks": 69,
    "roles": [
     "beater"
    ],
@@ -4246,7 +4193,7 @@
   },
   {
    "name": "Bejeweled Warg",
-   "decks": 66,
+   "decks": 63,
    "roles": [
     "beater",
     "fastmana"
@@ -4304,7 +4251,7 @@
   },
   {
    "name": "Callous Sell-Sword // Burn Together",
-   "decks": 53,
+   "decks": 50,
    "roles": [
     "beater"
    ],
@@ -4326,7 +4273,7 @@
   },
   {
    "name": "Moonshadow",
-   "decks": 49,
+   "decks": 47,
    "roles": [
     "beater"
    ],
@@ -4362,18 +4309,6 @@
    ]
   },
   {
-   "name": "Balmor, Battlemage Captain",
-   "decks": 41,
-   "roles": [
-    "beater"
-   ],
-   "tags": [
-    "evasion@static",
-    "pump@cast_trigger",
-    "evasion@cast_trigger"
-   ]
-  },
-  {
    "name": "Valley Flamecaller",
    "decks": 40,
    "roles": [
@@ -4381,6 +4316,18 @@
    ],
    "tags": [
     "misc@static"
+   ]
+  },
+  {
+   "name": "Balmor, Battlemage Captain",
+   "decks": 38,
+   "roles": [
+    "beater"
+   ],
+   "tags": [
+    "evasion@static",
+    "pump@cast_trigger",
+    "evasion@cast_trigger"
    ]
   },
   {
@@ -4392,17 +4339,6 @@
    ],
    "tags": [
     "protection@activated"
-   ]
-  },
-  {
-   "name": "Tomik, Izzet Sparkmage",
-   "decks": 21,
-   "roles": [
-    "beater"
-   ],
-   "tags": [
-    "pump@cast_trigger",
-    "misc@static"
    ]
   },
   {
@@ -4440,17 +4376,6 @@
    ]
   },
   {
-   "name": "Bristly Bill, Spine Sower",
-   "decks": 17,
-   "roles": [
-    "beater"
-   ],
-   "tags": [
-    "pump@landfall",
-    "pump@activated"
-   ]
-  },
-  {
    "name": "Tiger-Seal",
    "decks": 16,
    "roles": [
@@ -4463,28 +4388,39 @@
    ]
   },
   {
-   "name": "Crescendo Conductor // Boltwave",
-   "decks": 15,
+   "name": "Thought-Stalker Warlock",
+   "decks": 14,
    "roles": [
-    "reach",
     "beater"
    ],
    "tags": [
-    "combatkw@static",
-    "misc@other_trigger",
-    "drain@spell"
+    "evasion@static",
+    "setup@etb"
+   ]
+  },
+  {
+   "name": "Sentinel of the Nameless City",
+   "decks": 14,
+   "roles": [
+    "beater"
+   ],
+   "tags": [
+    "combatkw@static"
+   ]
+  },
+  {
+   "name": "Avatar of Burgeoning Echoes",
+   "decks": 14,
+   "roles": [
+    "beater"
+   ],
+   "tags": [
+    "pump@landfall",
+    "pump@static"
    ]
   }
  ],
  "noTags": [
-  {
-   "name": "Pym Particles",
-   "decks": 4,
-   "roles": [
-    "other"
-   ],
-   "typeLine": "Card"
-  },
   {
    "name": "Aegis Turtle",
    "decks": 1,
@@ -4505,19 +4441,15 @@
  "unknownCards": [
   {
    "name": "Kavaero, Mind-Bitten",
-   "decks": 113
+   "decks": 112
   },
   {
    "name": "Zora, Spider Fancier",
    "decks": 79
   },
   {
-   "name": "Fire-Brained Scheme",
-   "decks": 20
-  },
-  {
    "name": "Skittering Kitten",
-   "decks": 19
+   "decks": 18
   },
   {
    "name": "Desecrex, Gift of Servitude",
@@ -4526,6 +4458,10 @@
   {
    "name": "Detect Intrusion",
    "decks": 9
+  },
+  {
+   "name": "Fire-Brained Scheme",
+   "decks": 8
   },
   {
    "name": "Leyline Weaver",
@@ -4552,10 +4488,6 @@
    "decks": 3
   },
   {
-   "name": "Bayo, Irritable Instructor",
-   "decks": 2
-  },
-  {
    "name": "Belion, the Parched",
    "decks": 2
   },
@@ -4580,5 +4512,22 @@
    "decks": 1
   }
  ],
- "unclassifiedDecks": 216
+ "unclassifiedDecks": 200,
+ "illegalDecks": {
+  "count": 90,
+  "byCard": [
+   {
+    "name": "Pick Your Poison",
+    "decks": 68
+   },
+   {
+    "name": "Crescendo Conductor // Boltwave",
+    "decks": 18
+   },
+   {
+    "name": "Pym Particles",
+    "decks": 4
+   }
+  ]
+ }
 }
