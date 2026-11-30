@@ -145,7 +145,7 @@
         else p.base = Math.max(p.base, 1); // クリーチャーの数などは追跡しないので1マナ
         continue;
       }
-      let amt = symCount(first.split(/ or /)[0].replace(/^Add /, ''));
+      let amt = symCount(first.split(/,? or |, /)[0].replace(/^Add /, '')); // 「{W}, {B}, or {G}」は1マナ
       const word = first.match(/Add (one|two|three) mana/i);
       if (word) amt = num(word[1]);
       if (/Add an amount of mana/i.test(first)) amt = 1;
@@ -273,7 +273,7 @@
       if (!/\{T\}/.test(cost) || /Sacrifice|Exile|Discard|Remove/i.test(cost)) continue;
       const first = line.slice(ci + 2).split(/\.\s/)[0];
       if (/for each|an amount/i.test(first)) { best = Math.max(best, 1); continue; }
-      let amt = symCount(first.split(/ or /)[0].replace(/^Add /, ''));
+      let amt = symCount(first.split(/,? or |, /)[0].replace(/^Add /, '')); // 「{W}, {B}, or {G}」は1マナ
       const w = first.match(/Add (one|two|three) mana/i);
       if (w) amt = num(w[1]);
       best = Math.max(best, amt - genericCost(cost));
@@ -447,7 +447,8 @@
     if (!isLandCard(card)) return null;
     if (ov !== undefined && ov !== null) return ov || null;
     const name = String(card.name || '').split(' // ')[0];
-    const text = landOracle(card).split(name).join('~');
+    // 最近の効果文の「this land」も自分の名前として扱う
+    const text = landOracle(card).split(name).join('~').replace(/\b[Tt]his land\b/g, '~');
     if (/becomes? an? [^.]*\bcreature\b/i.test(text)) return 'creature';
     const p = landProfile(card);
     if (p.base >= 2 || p.tron || p.count || p.devotion || (p.cond && p.cond.amt >= 2) || /Add [^.]*for each\b/i.test(text)) return 'mana';
@@ -457,7 +458,10 @@
       if (/^[^:]*: (?:Choose a color\. )?Add\b/i.test(l) || /^Add\b/.test(l)) continue; // マナ能力
       if (/\benters (?:the battlefield )?tapped\b/i.test(l) && !/:/.test(l) || /^As ~ enters/i.test(l) || /^If ~ would enter/i.test(l) || /^Hideaway\b/i.test(l)) continue; // 出方
       if (/^When ~ enters/i.test(l)) continue; // 出たときだけ（壊しても止まらない）
-      if (/^(Channel|Cycling|\w+cycling|Bloodrush|Transmute|Forecast)\b/i.test(l)) continue; // 手札から使う
+      if (/^(Channel|Cycling|(?:Basic )?\w*cycling|Bloodrush|Transmute|Forecast)\b/i.test(l)) continue; // 手札から使う
+      if (/^If ~ is in your opening hand/i.test(l)) continue; // 初手から戦場に置ける（Gemstone Caverns）
+      if (/^(Indestructible|Hexproof|Shroud)$/i.test(l)) continue; // キーワードだけ（橋など）
+      if (/^[^:]*Sacrifice ~: Draw a card\.?$/i.test(l)) continue; // 自分を生け贄にして引くだけ（ホライゾン土地）
       if (/Sacrifice ~: Search your library for an? [^.]*(?:land|Plains|Island|Swamp|Mountain|Forest)\b[^.]*card/i.test(l)) continue; // フェッチ
       if (/^\{T\}, Sacrifice ~: Destroy target (?:nonbasic )?land/i.test(l)) continue; // 不毛（相手の土地を壊すためのもの）
       if (/^[—•]/.test(l)) continue;
