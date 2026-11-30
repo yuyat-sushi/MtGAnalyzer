@@ -125,6 +125,9 @@
       name: card.name, typeStr, every: /is every nonbasic land type/i.test(text),
       base: 0, tron: null, count: null, cond: null, tapped: 'no', bounce: false, fetch: null
     };
+    // マナ拒否型の土地破壊（Wasteland・Strip Mine）: 自分を生け贄にして土地を破壊し、相手に代わりの土地を渡さない・条件もない
+    // （Field of Ruin・Ghost Quarter・Tectonic Edge のような狙い撃ち型は一人回しでは起動しない）
+    p.wasteland = text.split('\n').some(l => /\{T\}, Sacrifice [^:]*: Destroy target (?:nonbasic )?land\.?\s*$/i.test(l.trim()) && !/search|Activate only/i.test(l));
     for (const line of text.split('\n')) {
       // 信心の数だけマナを出す（Nykthos, Shrine to Nyx の「{2}, {T}: Choose a color. Add …」）。一番信心の多い色を選ぶ。起動コストは差し引く
       if (/equal to your devotion to that color/i.test(line) && line.indexOf(':') > 0) { p.devotion = { cost: genericCost(line.slice(0, line.indexOf(':'))) }; continue; }
@@ -1558,6 +1561,25 @@
       hand.forEach(c => seenNames.add(nk(c.name)));
       Object.keys(g.cast).forEach(n => seenNames.add(nk(n)));
       bf.forEach(l => l.card && seenNames.add(nk(l.card.name)));
+      // マナ拒否型の土地（Wasteland など）: このターン使わずに残っていて、失っても次のターンに手札の呪文を唱えるマナが足りるなら起動する
+      for (let i = bf.length - 1; i >= 0; i--) {
+        const l = bf[i];
+        if (!l.p.wasteland || l.sick || l.used > 0) continue;
+        const rockNext = rocks.reduce((s2, r) => s2 + r.amt, 0);
+        const drops = hand.filter(c => c.land);
+        const nextMana = list => {
+          const b = list.map(x => ({ p: x.p, condOn: x.condOn, dev: x.dev }));
+          let best = manaOf(b);
+          drops.forEach(c => { best = Math.max(best, manaOf(b.concat([{ p: c.p, sick: entersTapped(c.p, b) }]))); });
+          return best + rockNext;
+        };
+        const withL = nextMana(bf), without = nextMana(bf.filter(x => x !== l));
+        const need = Math.max(0, ...hand.filter(c => !c.land && !c.noCost && Math.round(c.cmc) <= withL).map(c => Math.round(c.cmc)));
+        if (without < need) continue;
+        bf.splice(i, 1);
+        gy.n++;
+        ev.ld++;
+      }
       const cr = board.creatures;
       g.board.push({
         creatures: cr.length, power: cr.reduce((s, x) => s + x.power, 0), toughness: cr.reduce((s, x) => s + x.toughness, 0),
