@@ -243,6 +243,15 @@ function representative(ds) {
   return sample[best];
 }
 const r2 = a => a.map(x => +x.toFixed(2));
+// 狙う価値のある土地（例外リストの landTarget を優先）。名前 → { tgt } または {}
+let LAND_BY_NAME = new Map();
+const landTgt = name => {
+  const card = LAND_BY_NAME.get(name);
+  if (!card) return {};
+  const ov = Roles.overrideOf(card);
+  const t = ManaSim.landTargetOf(card, ov && 'landTarget' in ov ? ov.landTarget : undefined);
+  return t ? { tgt: t } : {};
+};
 const r2o = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, +v.toFixed(2)]));
 // 代表リストを一人回しして、3・4・5ターン目の盤面・マナ・妨害・コンボを保存する（対策の傾向を決めるため）
 function simOf(ds) {
@@ -251,6 +260,7 @@ function simOf(ds) {
   const lands = rep.cards.filter(c => c.roles.includes('land')).reduce((s, c) => s + c.qty, 0);
   const combos = Combos.detect({ main: rep.cards.map(c => ({ name: c.name, qty: c.qty })) }, lands)
     .filter(x => x.complete).map(x => ({ name: x.combo.name, pieces: x.combo.pieces }));
+  LAND_BY_NAME = new Map(rep.cards.filter(c => c.card).flatMap(c => [[String(c.card.name), c.card], [String(c.card.name).split(' // ')[0], c.card]]));
   const r = ManaSim.simulate(rep.cards.map(c => ({ qty: c.qty, card: c.card, cat: c.cat })), { iters: 800, combos, trace: 6, mulligan: true }); // 対戦相手として見る数字なので、キープ基準でマリガンした結果
   if (!r) return null;
   const side = s => ({
@@ -292,8 +302,9 @@ function simOf(ds) {
     // 土地の平均枚数・基本土地と、土地への対策（Blood Moon／Damping Sphere／Back to Basics／土地1枚破壊）が効いたときのマナ
     lands: [3, 4, 5].map(t => ({ n: +s.lands[t - 1].n.toFixed(2), basic: +s.lands[t - 1].basic.toFixed(2), alt: r2o(s.lands[t - 1].alt) })),
     // 3・4・5ターン目に戦場にある確率が高いカード（種類ごとに、4ターン目に5%以上のものを上位8枚）
+    // 土地には狙う価値のある土地の印（tgt: creature / mana / utility）を付ける
     cards: Object.fromEntries(Object.entries(s.names).map(([k, m]) => [k,
-      Object.entries(m).map(([name, v]) => ({ name, r: r2([3, 4, 5].map(t => v[t - 1])) }))
+      Object.entries(m).map(([name, v]) => Object.assign({ name, r: r2([3, 4, 5].map(t => v[t - 1])) }, k === 'land' ? landTgt(name) : {}))
         .filter(x => Math.max(...x.r) >= 0.05).sort((a, b) => b.r[1] - a.r[1]).slice(0, 8)]))
   });
   // 行動（フェッチ・サーチ・ドロー・ライフ回復・追加ターン）をするカードと、先手で3・4・5ターン目までに唱えた率（土地は手札に来た率）
