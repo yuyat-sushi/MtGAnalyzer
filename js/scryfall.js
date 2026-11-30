@@ -106,12 +106,14 @@
       try { localStorage.setItem(CACHE_PREFIX + key, JSON.stringify({ t: Date.now(), c: card })); } catch (e2) { /* 諦める */ }
     }
     aliasIndex[key] = key;
-    if (card.faceNames) card.faceNames.forEach(f => { aliasIndex[norm(f)] = key; });
+    // 別名は、同じ名前の別のカード（例: Seething Song と、片面が Seething Song の Blazing Firesinger）を上書きしない
+    const setAlias = a => { const k = norm(a); if (k !== key && aliasIndex[k] === k) return; aliasIndex[k] = key; };
+    if (card.faceNames) card.faceNames.forEach(setAlias);
     // MTGO表記ゆれ（"Fire/Ice" "Fire / Ice"）も同じカードとして引けるようにする
-    aliasIndex[norm(card.name.replace(/ \/\/ /g, '/'))] = key;
-    aliasIndex[norm(card.name.replace(/ \/\/ /g, ' / '))] = key;
-    if (card.printedName) aliasIndex[norm(card.printedName)] = key;
-    aliases.filter(Boolean).forEach(a => { aliasIndex[norm(a)] = key; });
+    setAlias(card.name.replace(/ \/\/ /g, '/'));
+    setAlias(card.name.replace(/ \/\/ /g, ' / '));
+    if (card.printedName) setAlias(card.printedName);
+    aliases.filter(Boolean).forEach(setAlias);
     saveIndex();
   }
 
@@ -164,12 +166,11 @@
       });
       const data = (body && body.data) || [];
       // 返ってきたカードを入力名に対応づける
+      //   片面の名前より、カード全体の名前の一致を優先する（同じ名前の片面を持つ別のカードと取り違えないため）
       const byNorm = new Map();
-      data.forEach(raw => {
-        const card = slim(raw);
-        const keys = [card.name, ...(card.faceNames || []), card.name.split(' // ')[0]];
-        keys.forEach(k => byNorm.set(norm(k), card));
-      });
+      const cards = data.map(slim);
+      cards.forEach(card => [...(card.faceNames || []), card.name.split(' // ')[0]].forEach(k => byNorm.set(norm(k), card)));
+      cards.forEach(card => byNorm.set(norm(card.name), card));
       chunk.forEach(n => {
         const card = byNorm.get(norm(lookupName(n))) || byNorm.get(norm(lookupName(n).split(' // ')[0]));
         if (card) { cachePut(card, n); found.set(n, card); }
