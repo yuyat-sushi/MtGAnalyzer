@@ -91,28 +91,26 @@ async function loadOracle() {
   return data;
 }
 
-const NON_GAME = new Set(['token', 'double_faced_token', 'art_series', 'emblem', 'planar', 'scheme', 'vanguard']);
 // カード全体の名前の一致を優先し、片面の名前（両面・出来事・分割カードの各面）は全体の名前で見つからないときだけ使う
 //   例: 《Seething Song》を、片面が Seething Song の《Blazing Firesinger // Seething Song》と取り違えないため
+//   デッキに採用できないカード（トークン・テーマカードなどのコンポーネント）は索引に入れない
+//   同じ名前のカードが複数あるときは、使えるフォーマットが多い方（プレイテストカードより本物）を選ぶ
 function buildCardIndex(oracle) {
   const full = new Map(), face = new Map();
-  const put = (idx, k, card, game) => {
+  const put = (idx, k, card) => {
     const prev = idx.get(k);
-    if (!prev || (!prev.game && game)) idx.set(k, { card, game });
+    if (!prev || CardModel.legalCount(card) > CardModel.legalCount(prev)) idx.set(k, card);
   };
   for (const raw of oracle) {
-    const game = !NON_GAME.has(raw.layout);
+    if (!CardModel.isDeckCard(raw)) continue;
     const card = CardModel.slim(raw);
-    put(full, CardModel.nameKey(card.name), card, game);
-    if (card.name.includes(' // ')) put(face, CardModel.nameKey(card.name.split(' // ')[0]), card, game);
-    (card.faceNames || []).forEach(f => put(face, CardModel.nameKey(f), card, game));
+    put(full, CardModel.nameKey(card.name), card);
+    if (card.name.includes(' // ')) put(face, CardModel.nameKey(card.name.split(' // ')[0]), card);
+    (card.faceNames || []).forEach(f => put(face, CardModel.nameKey(f), card));
   }
   return name => {
     const k = CardModel.nameKey(name);
-    const f = full.get(k), p = face.get(k);
-    // トークンなどゲーム外のカードより、片面の名前で一致するゲームのカードを優先する
-    const hit = (f && f.game) ? f : (p && p.game) ? p : (f || p);
-    return hit ? hit.card : null;
+    return full.get(k) || face.get(k) || null;
   };
 }
 
