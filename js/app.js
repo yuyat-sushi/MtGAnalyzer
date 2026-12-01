@@ -572,12 +572,18 @@
           ${TT.map(t => `<td>${pctTxt(tot(x, t))}<span class="muted">/${pctTxt(tot(dOf(x), t))}</span></td>`).join('')}
           <td>${Object.entries(x.via).filter(([, v]) => (v[3] || 0) >= 0.005).map(([k, v]) => `${VIA[k] || k} ${pctTxt(v[3])}`).join('・') || '-'}</td></tr>`).join('')}
         </table></div>
-        ${Object.entries(r.play.selfTime || {}).map(([name, o]) => `<p class="hint">${esc(name)}（自分で時間カウンターを減らせる）: 出すのに必要な生け贄の数と、生け贄にできるパーマネント（土地・クリーチャー・アーティファクト）の数（先手の平均）。いつ出すかは一人回しでは決めずに、数字だけ出しています。</p>
+        ${Object.entries(r.play.selfTime || {}).map(([name, o]) => {
+          const opp = o.kind === 'oppGy';
+          return `<p class="hint">${esc(name)}（${opp ? '相手の墓地にカードが置かれると時間カウンターが減る' : '自分で時間カウンターを減らせる'}）: ${opp
+            ? '自分のカード（手札破壊・切削・小悪疫など）で相手の墓地に送った枚数だけ減らしています。除去など相手の盤面次第で送るカードは数えていないので、実際はもう少し早く出せます（先手の平均）。'
+            : '出すのに必要な生け贄の数と、生け贄にできるパーマネント（土地・クリーチャー・アーティファクト）の数（先手の平均）。いつ出すかは一人回しでは決めずに、数字だけ出しています。'}</p>
         <div class="sim-scroll"><table class="meta-table sim-table"><tr><th></th>${TT.map(t => `<th>${t}T</th>`).join('')}</tr>
           <tr><td>待機している率</td>${TT.map(t => `<td>${pctTxt(o.suspended[t - 1])}</td>`).join('')}</tr>
-          <tr><td>出すのに必要な生け贄</td>${TT.map(t => `<td>${o.need[t - 1] == null ? '-' : o.need[t - 1].toFixed(1)}</td>`).join('')}</tr>
-          <tr><td>生け贄にできるパーマネント</td>${TT.map(t => `<td>${r.play.sacable[t - 1].toFixed(1)}</td>`).join('')}</tr>
-        </table></div>`).join('')}`;
+          <tr><td>${opp ? '残りの時間カウンター' : '出すのに必要な生け贄'}</td>${TT.map(t => `<td>${o.need[t - 1] == null ? '-' : o.need[t - 1].toFixed(1)}</td>`).join('')}</tr>
+          ${opp ? `<tr><td>相手の墓地に送った枚数（累計）</td>${TT.map(t => `<td>${(r.play.oppGy || [])[t - 1] != null ? r.play.oppGy[t - 1].toFixed(1) : '-'}</td>`).join('')}</tr>`
+            : `<tr><td>生け贄にできるパーマネント</td>${TT.map(t => `<td>${r.play.sacable[t - 1].toFixed(1)}</td>`).join('')}</tr>`}
+        </table></div>`;
+        }).join('')}`;
       r.play.suspend.forEach(x => { if (TT.includes(4)) tips.push({ level: 'info', text: `${x.name}を4ターン目までに唱えた率は先手${pctTxt(tot(x, 4))}・後手${pctTxt(tot(dOf(x), 4))}（${Object.entries(x.via).filter(([, v]) => (v[3] || 0) >= 0.005).map(([k, v]) => `${VIA[k] || k}${pctTxt(v[3])}`).join('・') || '唱えられなかった'}）。` }); });
     }
     const n1 = x => x.toFixed(1);

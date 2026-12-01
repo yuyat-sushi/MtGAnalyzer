@@ -508,6 +508,31 @@
     return { always, kicker };
   }
 
+  // ---------- 待機カードの時間カウンターが減る手段 ----------
+  function selfTimeOf(card) {
+    const t = Tags.selfToTilde(frontOracle(card), card);
+    if (!suspendOf(card)) return null;
+    if (/(?:^|\n)[^:\n]*:\s*Remove (?:a|one|\w+) time counters? from ~/i.test(t)) return 'activated';
+    if (/Whenever a card is put into an opponent's graveyard[^.]*remove (?:a|one) time counters? from ~/i.test(t)) return 'oppGy';
+    return null;
+  }
+  /** 唱えたときに相手の墓地に送るカードの枚数（相手が捨てる・切削する・生け贄にする土地）。相手の盤面次第のもの（除去）は数えない */
+  function oppGraveyardOf(card) {
+    const t = Tags.selfToTilde(frontOracle(card), card);
+    let n = 0;
+    const N = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, that: 1 };
+    const cnt = w => N[w.toLowerCase()] || +w || 1;
+    for (const sen of t.split(/(?<=\.)\s+|\n/)) {
+      // 条件つき（「If you control a Liliana planeswalker, …」）は数えない
+      if (!/\b(?:target opponent|target player|each opponent|each player|that player)\b/i.test(sen) || /^\s*(?:you|if)\b/i.test(sen)) continue;
+      for (const m of sen.matchAll(/\bdiscards? (a|an|one|two|three|four|that|\d+) cards?/gi)) n += cnt(m[1]);
+      const mill = sen.match(/\bmills? (a|one|two|three|four|five|six|seven|eight|nine|ten|\d+) cards?/i);
+      if (mill) n += cnt(mill[1]);
+      if (/\beach player\b[^.]*sacrifices? a land/i.test(sen)) n += 1; // 小悪疫: 相手も土地を1枚墓地に置く
+    }
+    return n;
+  }
+
   // ---------- 待機・続唱 ----------
   // 待機: { n: 時間カウンター, cost }。続唱: Cascade の数
   function suspendOf(card) {
@@ -650,8 +675,11 @@
       info.discover = land ? 0 : discoverOf(c);
       info.tutorCast = land ? null : tutorCastOf(c);
       info.enabler = land ? null : suspendEnabler(c);
-      // 自分の時間カウンターを自分で取り除ける（Greater Gargadon の「生け贄に捧げる：時間カウンターを1個取り除く」）
-      info.selfTime = !land && !!info.susp && /remove (?:a|one|\w+) time counters? from ~/i.test(Tags.selfToTilde(frontOracle(c), c));
+      // 自分の時間カウンターが減る手段（selfTimeOf）: 'activated'（Greater Gargadon の起動型能力）／'oppGy'（Nihilith。相手の墓地にカードが置かれたら）
+      // 相手が呪文を唱えたら減る（Deep-Sea Kraken）は一人回しでは減らないので null
+      info.selfTime = land ? null : selfTimeOf(c);
+      // 相手の墓地に送るカードの枚数（手札破壊・切削・小悪疫）。Nihilith の時間カウンターを減らす
+      info.oppGy = land ? 0 : oppGraveyardOf(c);
       // 手札のカードをライブラリーに戻せる（Brainstorm）。続唱で唱えたいカードを素引きしたときに戻せる
       info.putBack = !land && /put (?:\w+ )?cards? from your hand (?:on top of|on the bottom of|into) your library/i.test(frontOracle(c));
       // マナ・コストを持たないカード（Living End、Ancestral Vision など）は手札から普通には唱えられない
@@ -685,8 +713,11 @@
     const tronTypes = [...new Set(lands.filter(l => l.p.tron).flatMap(l => [...l.p.tron.needs, tronOwnType(l.p)]).filter(Boolean))];
     // 時間カウンターを取り除くほかのカードがある／続唱・発見・ライブラリーから唱える手段がある（マナ・コストのないカードを直接唱える構築）
     const timeEnabler = cards.some(x => x.enabler === 'time' && !x.selfTime);
+    const oppGyCards = cards.some(x => x.oppGy > 0);
+    // Nihilith 型の待機カードがあるデッキでは、相手の墓地に送る妨害（手札破壊・切削）は構えずに唱えて時間カウンターを減らす
+    if (cards.some(x => x.selfTime === 'oppGy')) cards.forEach(x => { if (x.oppGy > 0 && x.disrupt) x.disrupt = false; });
     const directCast = cards.some(x => x.cascade || x.discover || x.tutorCast) && cards.some(x => x.noCost && x.susp);
-    return { cards, lands, ratio, tronTypes, timeEnabler, directCast };
+    return { cards, lands, ratio, tronTypes, timeEnabler, directCast, oppGyCards };
   }
   // 盤面に残るパーマネントの情報（クリーチャーのパワー・タフネス、出たときと毎ターンのトークン）
   const nk = n => String(n || '').split(' // ')[0].toLowerCase();
@@ -854,7 +885,7 @@
     const rocks = []; // マナを出すパーマネント {amt, colors, sick, used}
     const perms = []; // 起動型のサーチを持つパーマネント（Expedition Map など）
     const tron = deck.tronTypes;
-    const g = { selfTime: [], sacable: [], mana: [], idle: [], unused: [], held: [], inHand: [], cast: {}, seen: {}, board: [], combo: [], names: [], lands: [], groups: [], acts: [], colorMana: [], curve: {}, alt: {}, cycled: {}, via: {}, haste: {}, lost: 0, mull };
+    const g = { selfTime: [], sacable: [], oppGy: [], mana: [], idle: [], unused: [], held: [], inHand: [], cast: {}, seen: {}, board: [], combo: [], names: [], lands: [], groups: [], acts: [], colorMana: [], curve: {}, alt: {}, cycled: {}, via: {}, haste: {}, lost: 0, mull };
     if (doTrace) { g.trace = []; g.castNames = []; }
     const dev = { W: 0, U: 0, B: 0, R: 0, G: 0 }; // 信心（戦場のパーマネントの色マナ・シンボルの数）
     // そのターンの行動の回数（相手の行動干渉が効くもの）。fetch はフェッチランドの生け贄起動、search は呪文・能力でのサーチ
@@ -1223,11 +1254,13 @@
       }
       hand.splice(hand.indexOf(c), 1);
       if (c.ld) { if (c.ld.always) ev.ld++; if (!alt && c.ld.kicker && payKicker(c.ld.kicker)) ev.ld++; }
+      if (c.oppGy) pendingOppGy += c.oppGy;
       if (!(c.name in g.cast)) g.via[c.name] = alt ? 'alt' : 'hard';
       record(c);
       if (/\b(Instant|Sorcery)\b/.test(frontType(c.card))) { gy.n++; gy.is++; } // 解決して墓地へ
       afterCast(c);
       if (alt) g.alt[c.name] = (g.alt[c.name] || 0) + 1;
+      flushOppGy();
       // 想起・疾駆・威迫で唱えたパーマネントは戦場に残らない（疾駆は手札に戻る）
       if (alt && !alt.stays) {
         if (alt.kind === 'dash') dashBack.push(c); // ターンの終わりに手札に戻る
@@ -1245,8 +1278,22 @@
     const canHard = c => !c.noCost && canPay(effCost(c)); // 普通に（マナ・コストで）唱えられるか
     // 待機: 待機コストを払って追放し、毎ターンのアップキープに時間カウンターを1つ取り除き、0になったら唱える
     const suspended = [];
+    let pendingOppGy = 0;
+    const flushOppGy = () => { const n = pendingOppGy; pendingOppGy = 0; sendOppGy(n); };
     // 待機してよいか: 一人回しのターン数のうちに解決するか、時間カウンターを減らす手段がある（自分の能力・ほかのカード）
-    const suspOk = c => !!c.susp && (c.susp.n < turns || c.selfTime || deck.timeEnabler);
+    const suspOk = c => !!c.susp && (c.susp.n < turns || c.selfTime === 'activated' || (c.selfTime === 'oppGy' && deck.oppGyCards) || deck.timeEnabler);
+    let oppGyTotal = 0; // このゲームで相手の墓地に送ったカードの枚数（累計）
+    // 相手の墓地にカードを送ったら、Nihilith 型の待機カードの時間カウンターを減らす（0になったら唱える）
+    const sendOppGy = n => {
+      if (!n) return;
+      oppGyTotal += n;
+      for (let i = suspended.length - 1; i >= 0; i--) {
+        const x = suspended[i];
+        if (x.c.selfTime !== 'oppGy') continue;
+        x.n -= n;
+        if (x.n <= 0) { suspended.splice(i, 1); castFree(x.c, 'suspend'); }
+      }
+    };
     const doSuspend = c => {
       if (!pay(c.susp.cost)) return false;
       hand.splice(hand.indexOf(c), 1);
@@ -1258,10 +1305,12 @@
     const castFree = (c, via) => {
       if (c.ld && c.ld.always) ev.ld++;
       if (via === 'suspend' && c.suspDisrupt) ev.fire++; // 待機した妨害（Rift Bolt）を撃った
+      if (c.oppGy) pendingOppGy += c.oppGy;
       if (!(c.name in g.cast)) g.via[c.name] = via;
       record(c);
       if (/\b(Instant|Sorcery)\b/.test(frontType(c.card))) { gy.n++; gy.is++; } else addPerm(c);
       afterCast(c);
+      flushOppGy();
     };
     // 唱えたあとの、ライブラリーからタダで唱える効果（続唱・発見・Beseech the Mirror 型）
     const afterCast = c => {
@@ -1635,6 +1684,7 @@
       const cr = board.creatures;
       // 自分で時間カウンターを減らせる待機カード（Greater Gargadon）: 残りの時間カウンターと、生け贄にできるパーマネント（土地・クリーチャー・アーティファクト）の数
       g.selfTime.push(Object.fromEntries(suspended.filter(x => x.c.selfTime).map(x => [x.c.name, x.n])));
+      g.oppGy.push(oppGyTotal);
       g.sacable.push(bf.length + cr.length + board.artifact);
       g.board.push({
         creatures: cr.length, power: cr.reduce((s, x) => s + x.power, 0), toughness: cr.reduce((s, x) => s + x.toughness, 0),
@@ -1730,7 +1780,7 @@
     const actsAgg = Array.from({ length: turns }, () => Object.fromEntries(EK.map(k => [k, 0])));
     const rmAgg = {};
     const selfTimeAgg = {}; // カード名 → { sus: 待機中だったゲーム数, left: 残りの時間カウンターの合計 }（ターンごと）
-    const sacAgg = Array(turns).fill(0);
+    const sacAgg = Array(turns).fill(0), oppGyAgg = Array(turns).fill(0);
     const curveAgg = {}; // カード名 → { ok, mana, color, miss: {色: 回数}, cyc, either }
     const cycledAgg = {}; // カード名 → サイクリングした回数
     const viaAgg = {};
@@ -1755,6 +1805,7 @@
       r.lands.forEach((l, t) => { landsAgg[t].n += l.n; landsAgg[t].basic += l.basic; AK.forEach(k => { landsAgg[t].alt[k] += l.alt[k]; }); });
       r.acts.forEach((a, t) => EK.forEach(k => { actsAgg[t][k] += a[k]; }));
       r.sacable.forEach((n, t) => { sacAgg[t] += n; });
+      r.oppGy.forEach((n, t) => { oppGyAgg[t] += n; });
       r.selfTime.forEach((m, t) => Object.entries(m).forEach(([name, n]) => {
         const o = selfTimeAgg[name] = selfTimeAgg[name] || { sus: Array(turns).fill(0), left: Array(turns).fill(0) };
         o.sus[t]++; o.left[t] += n;
@@ -1814,7 +1865,8 @@
       // そのターンに行った行動の平均回数（フェッチ・呪文や能力でのサーチ・ドロー枚数・ライフ回復・追加ターン）
       acts: actsAgg.map(a => Object.fromEntries(EK.map(k => [k, a[k] / iters]))),
       // 自分で時間カウンターを減らせる待機カード: 待機中だった率と、待機中のときの残りの時間カウンター（＝出すのに必要な生け贄の数）の平均
-      selfTime: Object.fromEntries(Object.entries(selfTimeAgg).map(([n, o]) => [n, { suspended: f(o.sus), need: o.left.map((v, t) => o.sus[t] ? v / o.sus[t] : null) }])),
+      selfTime: Object.fromEntries(Object.entries(selfTimeAgg).map(([n, o]) => [n, { kind: (deck.cards.find(c => c.name === n) || {}).selfTime, suspended: f(o.suspended || o.sus), need: o.left.map((v, t) => o.sus[t] ? v / o.sus[t] : null) }])),
+      oppGy: f(oppGyAgg), // 相手の墓地に送ったカードの枚数（そのターンまでの累計の平均）
       sacable: f(sacAgg), // 生け贄にできるパーマネント（土地・クリーチャー・アーティファクト）の平均
       // 色ごとに出せるマナの平均（その色だけを出すとしたとき）
       colorMana: cmAgg.map(a => Object.fromEntries(CK.map(k => [k, a[k] / iters]))),

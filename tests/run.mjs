@@ -195,6 +195,35 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   check('マリガン', '続唱のない構築（Ancestral Vision を待機する）は対象外', !noCascade.directCast);
 }
 
+// ---------- 時間カウンターが減る手段（Nihilith・Deep-Sea Kraken）とストームのマリガン ----------
+{
+  const deck = list => list.map(([qty, n, cat]) => ({ qty, card: card(n), cat }));
+  const prep = list => ManaSim._test.prepare(deck(list), []);
+  const info = (d, n) => d.cards.find(c => c.name === n);
+  const p0 = prep([[4, 'Greater Gargadon', 'win'], [4, 'Nihilith', 'win'], [4, 'Deep-Sea Kraken', 'win'], [4, 'Shivan Sand-Mage', 'win'], [44, 'Mountain', 'land']]);
+  eq('時間カウンター', 'Greater Gargadon は自分の起動型能力', info(p0, 'Greater Gargadon').selfTime, 'activated');
+  eq('時間カウンター', 'Nihilith は相手の墓地', info(p0, 'Nihilith').selfTime, 'oppGy');
+  eq('時間カウンター', 'Deep-Sea Kraken は一人回しでは減らない', info(p0, 'Deep-Sea Kraken').selfTime, null);
+  eq('時間カウンター', 'Shivan Sand-Mage はほかのカードを減らす側', [info(p0, 'Shivan Sand-Mage').selfTime, info(p0, 'Shivan Sand-Mage').enabler], [null, 'time']);
+  const og = n => ManaSim._test.prepare(deck([[4, n, 'disrupt'], [4, 'Mountain', 'land'], [4, 'Forest', 'land']]), []).cards.find(c => c.name === n).oppGy;
+  const wantGy = { Duress: 1, Thoughtseize: 1, Stupor: 2, 'Funeral Charm': 1, 'Hymn to Tourach': 2, 'Glimpse the Unthinkable': 10, Smallpox: 2, 'Lightning Bolt': 0, 'Liliana\'s Triumph': 0 };
+  for (const [n, w] of Object.entries(wantGy)) eq('相手の墓地', `${n} は ${w} 枚`, og(n), w);
+  // Nihilith: 手札破壊で減らして、一人回しのうちに出せる。Kraken は待機しない
+  const nih = [[4, 'Nihilith', 'win'], [4, 'Hymn to Tourach', 'disrupt'], [4, 'Stupor', 'disrupt'], [4, 'Duress', 'disrupt'], [4, 'Funeral Charm', 'disrupt'], [4, 'Smallpox', 'disrupt'], [24, 'Swamp', 'land'], [12, 'Deep-Sea Kraken', 'win']];
+  const nd = ManaSim.simulate(nih.map(([q, n, cat]) => ({ qty: q, card: n === 'Swamp' ? Object.assign({}, card('Plains'), { name: 'Swamp', typeLine: 'Basic Land — Swamp', oracle: '({T}: Add {B}.)', producedMana: ['B'] }) : card(n), cat })), { iters: 800 });
+  const ns = nd.play.suspend.find(x => x.name === 'Nihilith');
+  check('時間カウンター', 'Nihilith を待機して、6ターン目までに出せることがある', !!ns && (ns.via.suspend || [])[5] > 0.05, ns && JSON.stringify(ns.via));
+  check('時間カウンター', '相手の墓地に送った枚数を数える', nd.play.oppGy[3] > 1, nd.play.oppGy[3].toFixed(1));
+  check('時間カウンター', 'Deep-Sea Kraken は待機しない', !((nd.play.suspend.find(x => x.name === 'Deep-Sea Kraken') || { via: {} }).via.suspend));
+  // ストーム: Beseech the Mirror ＋ Gaea's Will も直接唱える構築。Gaea's Will の素引きは戻す手段がなければマリガン（墓地の儀式・サーチを使い直せないとストームが足りない）
+  const storm = [[4, "Gaea's Will", 'combo'], [4, 'Beseech the Mirror', 'combo'], [4, 'Dark Ritual', 'mana'], [4, 'Tendrils of Agony', 'win'], [4, 'Brainstorm', 'resource'], [4, 'Duress', 'disrupt'], [20, 'Forest', 'land'], [16, 'Llanowar Elves', 'mana']];
+  const ps = prep(storm);
+  check('マリガン', 'Beseech the Mirror ＋ Gaea\'s Will は直接唱える構築', !!ps.directCast);
+  const hs = names => names.map(n => info(ps, n));
+  eq('マリガン', "Gaea's Will を素引き・Brainstorm なしはマリガン", ManaSim._test.keepable(hs(['Forest', 'Forest', 'Forest', 'Dark Ritual', 'Duress', 'Llanowar Elves', "Gaea's Will"]), ps), false);
+  eq('マリガン', "Gaea's Will を素引き・Brainstorm ありはキープ", ManaSim._test.keepable(hs(['Forest', 'Forest', 'Forest', 'Dark Ritual', 'Brainstorm', 'Llanowar Elves', "Gaea's Will"]), ps), true);
+}
+
 // ---------- 結果 ----------
 for (const r of results) console.log(r);
 console.log(`\n${pass} passed, ${fail} failed` + (todoFail + todoPass ? `, todo ${todoFail}（通るようになった todo: ${todoPass}）` : ''));
