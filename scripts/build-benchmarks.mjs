@@ -8,12 +8,14 @@
  *   --out         出力先（既定: benchmarks）
  *   --days        集計期間（日数。既定: 60）
  *   --cards       Scryfall の oracle-cards バルクJSON（省略時はダウンロード）
+ *   --aliases     別名の対応表JSON（省略時は Scryfall で om1 などを検索して作る）。--no-aliases で使わない
  *
  * 出力
  *   benchmarks/index.json               集計の概要・出典
  *   benchmarks/<format>.json            フォーマット全体とアーキタイプ別の役割枚数（中央値・四分位）
  *   benchmarks/archetypes/<format>.json アプリ側でアーキタイプ判定に使う定義（MTGOFormatData由来）
  *   benchmarks/diagnostics/<format>.json 役割判定の見直し用（「その他」判定が多いカードなど）
+ *   benchmarks/aliases.json             MTGO の別名 → 正式名（アプリのインポートでも使う）
  *
  * 生のデッキリストは再配布せず、集計値だけを出力する。
  */
@@ -112,6 +114,47 @@ function buildCardIndex(oracle) {
     const k = CardModel.nameKey(name);
     return full.get(k) || face.get(k) || null;
   };
+}
+
+// ---------- MTGO の別名 ----------
+// ユニバースビヨンドのカードは、MTGO では別名（Through the Omenpaths の名前）で登録されている
+//   例: Kavaero, Mind-Bitten = Superior Spider-Man、Zora, Spider Fancier = Aunt May
+//   oracle-cards のバルクには1つの印刷しか入らないので、別名のセットを検索して「別名 → 正式名」の対応表を作る
+const ALIAS_SETS = ['om1'];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function loadAliases() {
+  if (args['no-aliases']) return {};
+  if (args.aliases) return JSON.parse(fs.readFileSync(args.aliases, 'utf8')).aliases || {}; // 動作確認用
+  const headers = { 'User-Agent': USER_AGENT, 'Accept': 'application/json' };
+  const aliases = {};
+  for (const set of ALIAS_SETS) {
+    let url = `https://api.scryfall.com/cards/search?unique=prints&q=${encodeURIComponent('set:' + set)}`;
+    let n = 0;
+    try {
+      while (url) {
+        const res = await fetch(url, { headers });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const page = await res.json();
+        for (const c of page.data || []) {
+          const alts = [c.printed_name, c.flavor_name, ...(c.card_faces || []).flatMap(f => [f.printed_name, f.flavor_name])];
+          // 両面カードは「表 // 裏」の別名もつくる
+          const faces = c.card_faces || [];
+          const faceAlts = faces.map(f => f.printed_name || f.flavor_name).filter(Boolean);
+          if (faces.length > 1 && faceAlts.length === faces.length) alts.push(faceAlts.join(' // '));
+          for (const a of new Set(alts.filter(Boolean))) {
+            if (CardModel.nameKey(a) === CardModel.nameKey(c.name)) continue;
+            aliases[a] = c.name; n++;
+          }
+        }
+        url = page.has_more ? page.next_page : null;
+        if (url) await sleep(120); // Scryfall の推奨（1秒あたり10件まで）
+      }
+      console.log(`aliases from ${set}: ${n}`);
+    } catch (e) {
+      console.warn(`別名の取得に失敗しました（${set}）: ${e.message}。別名なしで続けます`);
+    }
+  }
+  return aliases;
 }
 
 // ---------- アーキタイプ定義 ----------
@@ -351,7 +394,16 @@ function simOf(ds) {
 // ---------- メイン ----------
 async function main() {
   const t0 = Date.now();
-  const lookup = buildCardIndex(await loadOracle());
+  const baseLookup = buildCardIndex(await loadOracle());
+  const aliases = await loadAliases();
+  const aliasKeys = new Map(Object.entries(aliases).map(([a, name]) => [CardModel.nameKey(a), name]));
+  // 見つからないときだけ、別名を正式名に置き換えて探し直す
+  const lookup = name => baseLookup(name) || (aliasKeys.has(CardModel.nameKey(name)) ? baseLookup(aliasKeys.get(CardModel.nameKey(name))) : null);
+  // アプリでも同じ対応表を使う（取得できなかったときは前回のファイルを残す）
+  if (Object.keys(aliases).length) {
+    fs.mkdirSync(OUT, { recursive: true });
+    fs.writeFileSync(path.join(OUT, 'aliases.json'), JSON.stringify({ generatedAt: new Date().toISOString(), sets: ALIAS_SETS, source: 'Scryfall', aliases }, null, 1));
+  }
   console.log(`card index ready (${((Date.now() - t0) / 1000).toFixed(1)}s)`);
 
   const defs = {};

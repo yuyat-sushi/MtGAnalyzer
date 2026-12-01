@@ -194,11 +194,17 @@
     return { found, notFound: stillMissing };
   }
 
-  // MTGO表記 "Fire/Ice" → Scryfall表記 "Fire // Ice"
+  // MTGO の別名（Through the Omenpaths の名前など）→ 正式名。キーは norm した名前
+  let nameAliases = new Map();
+  function setAliases(obj) {
+    nameAliases = new Map(Object.entries(obj || {}).map(([k, v]) => [norm(k), v]));
+  }
+
+  // MTGO表記 "Fire/Ice" → Scryfall表記 "Fire // Ice"。別名は正式名に置き換える
   function lookupName(n) {
     let s = String(n).trim();
     if (/[^/]\/[^/]/.test(s) && !s.includes('//')) s = s.replace(/\s*\/\s*/, ' // ');
-    return s;
+    return nameAliases.get(norm(s)) || s;
   }
 
   async function fetchNamed(name, fuzzy) {
@@ -238,5 +244,5 @@
 
   pruneCache();
 
-  global.Scryfall = { fetchCardsByName, fetchNamed, search, autocomplete, onStats, clearCache, lookupName };
+  global.Scryfall = { fetchCardsByName, fetchNamed, search, autocomplete, onStats, clearCache, lookupName, setAliases };
 })(window);
