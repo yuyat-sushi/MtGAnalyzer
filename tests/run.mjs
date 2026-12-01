@@ -119,7 +119,7 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   eq('自分を指す言葉', '伝説の短い名前', T.selfToTilde('When Ajani enters, exile Ajani.', card('Ajani, Nacatl Pariah')), 'When ~ enters, exile ~.');
   eq('自分を指す言葉', 'this token は自分ではない', T.selfToTilde('This token gets +1/+1.', card("Urza's Saga")), 'This token gets +1/+1.');
   eq('自分を指す言葉', 'ほかのカード名は置き換えない', T.selfToTilde("If you control an Urza's Mine, add {C}{C}.", card("Urza's Tower")), "If you control an Urza's Mine, add {C}{C}.");
-  eq('自分を指す言葉', '名前 → this creature', T.selfToThis('When Phlage enters, sacrifice it.', card("Phlage, Titan of Fire's Fury"), 'Legendary Creature — Elder Giant'), 'When this creature enters, sacrifice it.');
+  eq('自分を指す言葉', '名前だけ ~（this はそのまま）', T.namesToTilde('When Phlage enters, this creature deals 3 damage.', card("Phlage, Titan of Fire's Fury")), 'When ~ enters, this creature deals 3 damage.');
   // 名前の書き方と this の書き方で、ウェブマップの線が同じになる
   const old = (n, text) => Object.assign({}, card(n), { oracle: text });
   const mk = list => Relations.build(list.map(c => ({ name: c.name, qty: 4, card: c }))).edges.map(e => `${e.from}>${e.to}>${e.type}`).sort();
@@ -128,6 +128,18 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
     old('Solemn Simulacrum', 'When Solemn Simulacrum enters, you may search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.\nWhen Solemn Simulacrum dies, you may draw a card.'),
     card('Amulet of Vigor'), old('Raucous Theater', '({T}: Add {B} or {R}.)\nRaucous Theater enters tapped.\nWhen Raucous Theater enters, surveil 1.')]);
   eq('自分を指す言葉', '名前の書き方と this の書き方で線が同じ', nameForm, thisForm);
+}
+
+// ---------- 役割（Roles.inspect） ----------
+{
+  const roles = n => Roles.inspect(card(n)).roles;
+  // 名前を「this spell」に置き換えると、火力が呪文干渉に見えてしまっていた（#54 の再集計で発覚）
+  for (const n of ['Lightning Bolt', 'Fireblast', "Kolaghan's Command", 'Grapeshot']) {
+    check('役割', `${n} は呪文干渉ではない`, !roles(n).includes('spell'), JSON.stringify(roles(n)));
+    check('役割', `${n} は除去`, roles(n).includes('removal'), JSON.stringify(roles(n)));
+  }
+  check('役割', 'Counterspell は呪文干渉', roles('Counterspell').includes('spell'), JSON.stringify(roles('Counterspell')));
+  check('役割', 'The Blackstaff of Waterdeep はアンタップではない（アンタップしないことを選べるだけ）', !roles('The Blackstaff of Waterdeep').includes('untap'), JSON.stringify(roles('The Blackstaff of Waterdeep')));
 }
 
 // ---------- 一人回し（ManaSim.simulate） ----------

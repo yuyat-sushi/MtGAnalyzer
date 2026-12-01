@@ -274,7 +274,8 @@
 
   // ---------- 自分を指す言葉 ----------
   // 効果文の自分の書き方は「カード名」「伝説の短い名前（Ajani）」「this creature / this land …」が混ざっている。
-  // relations.js・manasim.js は「~」に、このファイルの判定は「this <種類>」に揃えて読む
+  // relations.js・manasim.js は全部「~」に揃えて読む。このファイルの判定は名前だけを「~」にする
+  // （名前を「this spell」にすると、Lightning Bolt の「this spell deals 3 damage」が呪文への干渉に見えてしまうため）
   const SELF_WORDS = 'land|creature|artifact|enchantment|card|spell|permanent|planeswalker|saga|aura|equipment|vehicle|battle|siege|class|case|room';
   const SELF_THIS_RE = new RegExp(`\\b[Tt]his (?:${SELF_WORDS})\\b`, 'g');
   const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -294,28 +295,16 @@
   function selfToTilde(text, card) {
     return replaceNames(text, card, '~').replace(SELF_THIS_RE, '~');
   }
-  /** 面のタイプから「this <種類>」の言葉を決める */
-  function selfWordOf(type) {
-    const t = String(type || '');
-    if (/\bCreature\b/.test(t)) return 'this creature';
-    if (/\b(Instant|Sorcery)\b/.test(t)) return 'this spell';
-    if (/\bPlaneswalker\b/.test(t)) return 'this planeswalker';
-    if (/\bLand\b/.test(t)) return 'this land';
-    if (/\bArtifact\b/.test(t)) return 'this artifact';
-    if (/\bEnchantment\b/.test(t)) return 'this enchantment';
-    if (/\bBattle\b/.test(t)) return 'this battle';
-    return 'this permanent';
-  }
-  /** カード名・短い名前で書かれた自分を「this <種類>」に揃える（このファイルの正規表現は this の書き方で書いてある） */
-  function selfToThis(text, card, type) {
-    return replaceNames(text, card, selfWordOf(type));
+  /** カード名・短い名前で書かれた自分だけを「~」に揃える（「this creature」などはそのまま。このファイルの正規表現は this と ~ の両方で書いてある） */
+  function namesToTilde(text, card) {
+    return replaceNames(text, card, '~');
   }
 
   function analyze(card) {
     if (!card) return { abilities: [], tags: [], tokens: [], evasion: false, power: null, speed: 'sorcery' };
     const abilities = [], untagged = [];
     faces(card).filter(f => f.playable).forEach(({ type, text: faceText0 }) => {
-      const faceText = selfToThis(faceText0, card, type);
+      const faceText = namesToTilde(faceText0, card);
       const isSpell = /\b(Instant|Sorcery)\b/.test(type);
       let prev = null;
       for (const raw of faceText.split('\n')) {
@@ -572,5 +561,5 @@
 
   const tagLabel = t => `${EFFECT_MAP[t.effect].label} × ${TRIGGERS[t.trigger].label}`;
 
-  return { TRIGGERS, KINDS, kindOf, EFFECTS, EFFECT_MAP, analyze, selfNames, selfToTilde, selfToThis, tagLabel, detailOf, tokensOf, playableOracle, backFace, ultimateFace };
+  return { TRIGGERS, KINDS, kindOf, EFFECTS, EFFECT_MAP, analyze, selfNames, selfToTilde, namesToTilde, tagLabel, detailOf, tokensOf, playableOracle, backFace, ultimateFace };
 });
