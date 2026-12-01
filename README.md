@@ -63,5 +63,8 @@ js/webmap.js    … ウェブマップの描画とドラッグ
 js/app.js       … 画面とその操作
 scripts/build-benchmarks.mjs … 上位デッキの集計（GitHub Actionsで実行）
 benchmarks/     … 集計結果（Actionsが自動更新）
+tests/run.mjs   … 判定のテスト（node tests/run.mjs。PR ごとに Actions で実行）
+tests/fixtures/cards.json … テストに使うカードの効果文（Scryfall の今の効果文を CardModel の形で保存）
 ```
+判定を変えたら `node tests/run.mjs` で確かめてね。テストのカードを足すときは、公開サイトのページで `api.scryfall.com/cards/collection` を取得して `CardModel.slim` の形にしたものを `tests/fixtures/cards.json` に足します。まだ直していない取りこぼしは `todo` として書いておくと、落ちても全体は失敗にならず、通るようになったら知らせてくれます。
 役割の判定ルールは `js/roles.js` の `RULES`（オラクルテキストの正規表現）を、目安の枚数は `targets()` を編集すると変えられます。

@@ -1,0 +1,132 @@
+// 判定のテスト。node tests/run.mjs で実行する（追加のライブラリは不要）
+// カードの効果文は tests/fixtures/cards.json（Scryfall の今の効果文を CardModel.slim の形で保存したもの）
+// todo: まだ直していない取りこぼし。落ちても全体は失敗にしないが、通るようになったら知らせる
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const Tags = require(path.join(ROOT, 'js/tags.js'));
+globalThis.Tags = Tags; // manasim.js は Tags をグローバルから使う
+const Roles = require(path.join(ROOT, 'js/roles.js'));
+const ManaSim = require(path.join(ROOT, 'js/manasim.js'));
+const Relations = require(path.join(ROOT, 'js/relations.js'));
+Roles.setOverrides(JSON.parse(fs.readFileSync(path.join(ROOT, 'data/overrides.json'), 'utf8')));
+
+const CARDS = new Map(JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/fixtures/cards.json'), 'utf8')).map(c => [c.name, c]));
+const card = name => {
+  const c = CARDS.get(name) || [...CARDS.values()].find(x => x.name.split(' // ')[0] === name);
+  if (!c) throw new Error(`fixture にないカード: ${name}`);
+  return c;
+};
+
+let pass = 0, fail = 0, todoFail = 0, todoPass = 0;
+const results = [];
+function check(group, label, ok, detail, todo = false) {
+  if (ok && !todo) pass++;
+  else if (!ok && !todo) fail++;
+  else if (ok && todo) todoPass++;
+  else todoFail++;
+  if (!ok || todo) results.push(`${!ok && !todo ? 'NG  ' : ok ? 'TODO→OK' : 'todo'} [${group}] ${label}${detail ? ` — ${detail}` : ''}`);
+}
+const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify(got) === JSON.stringify(want), `got ${JSON.stringify(got)} want ${JSON.stringify(want)}`, todo);
+
+// ---------- 狙う価値のある土地（ManaSim.landTargetOf） ----------
+{
+  const target = name => {
+    const c = card(name);
+    const ov = Roles.overrideOf(c);
+    return ManaSim.landTargetOf(c, ov && 'landTarget' in ov ? ov.landTarget : undefined);
+  };
+  const want = {
+    creature: ['Mutavault'],
+    mana: ["Urza's Tower", "Urza's Mine", 'Nykthos, Shrine to Nyx', "Gaea's Cradle", 'Eldrazi Temple', 'Simic Growth Chamber'],
+    utility: ["Urza's Saga", 'Cavern of Souls', 'Karakas', 'Valakut, the Molten Pinnacle', 'Barbarian Ring', 'Bazaar of Baghdad', 'Petrified Hamlet',
+      "Thespian's Stage", "Spymaster's Vault", 'Abundant Countryside', 'Yavimaya, Cradle of Growth', 'Hanweir Battlements'],
+    none: ['City of Brass', 'Gemstone Mine', 'Multiversal Passage', 'Planar Nexus', 'Forbidden Orchard', 'Eumidian Hatchery', 'Talon Gates of Madara',
+      'Gemstone Caverns', 'Field of Ruin', 'Wasteland', 'Indatha Triome', 'Raucous Theater', 'Crumbling Vestige', 'Fiery Islet', 'Ash Barrens',
+      'Drossforge Bridge', 'Otawara, Soaring City', 'Boseiju, Who Endures', 'Arid Mesa', 'Elegant Parlor', 'Sacred Foundry', 'Mountain']
+  };
+  for (const [kind, names] of Object.entries(want)) for (const n of names) eq('狙える土地', n, target(n), kind === 'none' ? null : kind);
+}
+
+// ---------- 土地のマナ（ManaSim.landProfile） ----------
+{
+  const base = n => ManaSim.landProfile(card(n)).base;
+  eq('土地のマナ', 'Indatha Triome は1マナ（{W}, {B}, or {G}）', base('Indatha Triome'), 1);
+  eq('土地のマナ', 'Sacred Foundry は1マナ', base('Sacred Foundry'), 1);
+  eq('土地のマナ', 'Simic Growth Chamber は2マナ', base('Simic Growth Chamber'), 2);
+  eq('土地のマナ', 'Arena of Glory は疲労の2マナを数えない', base('Arena of Glory'), 1);
+  check('土地のマナ', "Urza's Tower はトロンの条件つき", !!ManaSim.landProfile(card("Urza's Tower")).tron);
+  const et = ManaSim.landProfile(card('Eldrazi Temple'));
+  check('土地のマナ', 'Eldrazi Temple は条件つきの2マナ', !!et.cond && et.cond.amt === 2, JSON.stringify(et.cond));
+  const wl = n => !!ManaSim.landProfile(card(n)).wasteland;
+  for (const n of ['Wasteland', 'Strip Mine']) eq('マナ拒否型の土地', `${n} は起動する`, wl(n), true);
+  for (const n of ['Field of Ruin', 'Ghost Quarter', 'Tectonic Edge']) eq('マナ拒否型の土地', `${n} は一人回しでは起動しない`, wl(n), false);
+}
+
+// ---------- 呪文の土地破壊（ManaSim.ldOf） ----------
+{
+  const ld = n => ManaSim.ldOf(card(n));
+  eq('土地破壊', 'Stone Rain は毎回', ld('Stone Rain') && ld('Stone Rain').always, true);
+  eq('土地破壊', 'White Orchid Phantom は毎回', ld('White Orchid Phantom') && ld('White Orchid Phantom').always, true);
+  const sm = ld('Sowing Mycospawn');
+  eq('土地破壊', 'Sowing Mycospawn はキッカーのときだけ', sm && { always: sm.always, kicker: sm.kicker }, { always: false, kicker: { generic: 1, pips: { C: 1 } } });
+  for (const n of ["Liliana's Triumph", 'Galvanic Discharge', 'Boseiju, Who Endures']) eq('土地破壊', `${n} は数えない`, ld(n), null);
+}
+
+// ---------- ウェブマップの線（Relations.build） ----------
+{
+  const names = ['Arena of Glory', 'Sacred Foundry', 'Elegant Parlor', 'Mountain', 'Plains', 'Arid Mesa', 'Flooded Strand', 'Glacial Fortress',
+    'Guide of Souls', 'Galvanic Discharge', 'Static Prison', 'Goblin Bombardment', 'Ajani, Nacatl Pariah', 'Ocelot Pride', 'Ranger-Captain of Eos',
+    'Ragavan, Nimble Pilferer', 'Seasoned Pyromancer', 'Phlage, Titan of Fire\'s Fury', 'Solemn Simulacrum', 'Viscera Seer', 'Grim Haruspex',
+    'Blood Artist', "Liliana's Triumph", 'Amulet of Vigor', 'Raucous Theater', 'Simic Growth Chamber', "Urza's Tower", "Urza's Mine"];
+  const entries = names.map(n => ({ name: card(n).name, qty: 4, card: card(n) }));
+  const { edges } = Relations.build(entries);
+  const has = (from, to, type) => edges.some(e => e.from.split(' // ')[0] === from && e.to.split(' // ')[0] === to && e.type === type);
+  const yes = (from, to, type, todo) => check('ウェブマップ', `${from} → ${to}（${type}）`, has(from, to, type), '', todo);
+  const no = (from, to, type) => check('ウェブマップ', `${from} → ${to}（${type}）は結ばない`, !has(from, to, type));
+  // マナの噛み合い
+  yes('Sacred Foundry', 'Arena of Glory', 'mana'); yes('Mountain', 'Arena of Glory', 'mana'); yes('Elegant Parlor', 'Arena of Glory', 'mana');
+  yes('Plains', 'Glacial Fortress', 'mana'); no('Mountain', 'Glacial Fortress', 'mana');
+  yes("Urza's Mine", "Urza's Tower", 'mana');
+  yes('Amulet of Vigor', 'Simic Growth Chamber', 'mana');
+  yes('Amulet of Vigor', 'Raucous Theater', 'mana', true); // 「This land enters tapped.」の書き方（PR②で直す）
+  // エネルギー
+  yes('Galvanic Discharge', 'Guide of Souls', 'energy'); yes('Guide of Souls', 'Galvanic Discharge', 'energy'); yes('Static Prison', 'Guide of Souls', 'energy');
+  // 死亡誘発
+  yes('Goblin Bombardment', 'Ajani, Nacatl Pariah', 'trigger'); yes('Viscera Seer', 'Grim Haruspex', 'trigger');
+  // 「When this creature dies」「Whenever this creature or another creature dies」の書き方（PR②で直す）
+  yes('Goblin Bombardment', 'Solemn Simulacrum', 'trigger', true); yes('Viscera Seer', 'Blood Artist', 'trigger', true);
+  check('ウェブマップ', "Liliana's Triumph からは線を引かない", !edges.some(e => e.from === "Liliana's Triumph"));
+  // サーチ
+  yes('Ranger-Captain of Eos', 'Ragavan, Nimble Pilferer', 'search'); yes('Ranger-Captain of Eos', 'Ocelot Pride', 'search');
+  no('Ranger-Captain of Eos', 'Ajani, Nacatl Pariah', 'search');
+  yes('Arid Mesa', 'Sacred Foundry', 'search'); yes('Flooded Strand', 'Plains', 'search'); no('Flooded Strand', 'Mountain', 'search');
+  // 墓地（フェッチは「Sacrifice this land」の書き方。PR②で直す）
+  yes('Arid Mesa', 'Phlage, Titan of Fire\'s Fury', 'graveyard', true);
+  yes('Seasoned Pyromancer', 'Phlage, Titan of Fire\'s Fury', 'graveyard');
+}
+
+// ---------- 一人回し（ManaSim.simulate） ----------
+{
+  const deck = list => list.map(([qty, n, cat]) => ({ qty, card: card(n), cat }));
+  const ldTotal = r => r.play.acts.reduce((s, a) => s + a.ld, 0);
+  const base = [[4, 'Llanowar Elves', 'mana'], [4, 'Grim Haruspex', 'resource'], [4, 'Blood Artist', 'win'], [10, 'Forest', 'land'], [8, 'Mountain', 'land']];
+  const noC = ManaSim.simulate(deck([...base, [4, 'Sowing Mycospawn', 'mana'], [4, 'Seasoned Pyromancer', 'resource']]), { iters: 600 });
+  eq('一人回し', '無色マナがないと Sowing Mycospawn のキッカーは払えない', ldTotal(noC), 0);
+  const withC = ManaSim.simulate(deck([...base.slice(0, 4), [4, 'Mountain', 'land'], [4, 'Eldrazi Temple', 'land'], [4, 'Sowing Mycospawn', 'mana'], [4, 'Seasoned Pyromancer', 'resource']]), { iters: 600 });
+  check('一人回し', 'Eldrazi Temple があればキッカーを払うことがある', ldTotal(withC) > 0, `合計 ${ldTotal(withC).toFixed(2)}`);
+  const sr = ManaSim.simulate(deck([...base, [4, 'Stone Rain', 'disrupt'], [4, 'Seasoned Pyromancer', 'resource']]), { iters: 600 });
+  check('一人回し', 'Stone Rain は唱えて土地妨害に数える', sr.play.acts[2].ld > 0.1, `3T ${sr.play.acts[2].ld.toFixed(2)}`);
+  const wl = ManaSim.simulate(deck([[4, 'Wasteland', 'land'], [4, 'Field of Ruin', 'land'], [12, 'Plains', 'land'], [20, 'Ocelot Pride', 'win'], [20, 'Guide of Souls', 'win']]), { iters: 600 });
+  check('一人回し', 'Wasteland は余ったら起動する', ldTotal(wl) > 0, `合計 ${ldTotal(wl).toFixed(2)}`);
+}
+
+// ---------- 結果 ----------
+for (const r of results) console.log(r);
+console.log(`\n${pass} passed, ${fail} failed` + (todoFail + todoPass ? `, todo ${todoFail}（通るようになった todo: ${todoPass}）` : ''));
+if (todoPass) console.log('通るようになった todo があるよ。テストの todo を外してね。');
+process.exit(fail ? 1 : 0);
