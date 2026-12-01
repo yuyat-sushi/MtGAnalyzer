@@ -446,9 +446,8 @@
   function landTargetOf(card, ov) {
     if (!isLandCard(card)) return null;
     if (ov !== undefined && ov !== null) return ov || null;
-    const name = String(card.name || '').split(' // ')[0];
-    // 最近の効果文の「this land」も自分の名前として扱う
-    const text = landOracle(card).split(name).join('~').replace(/\b[Tt]his (?:land|card)\b/g, '~');
+    // 自分の名前・「this land」「this card」などを「~」に揃える（Tags.selfToTilde）
+    const text = Tags.selfToTilde(landOracle(card), card);
     if (/becomes? an? [^.]*\bcreature\b/i.test(text)) return 'creature';
     const p = landProfile(card);
     if (p.base >= 2 || p.tron || p.count || p.devotion || (p.cond && p.cond.amt >= 2) || /Add [^.]*for each\b/i.test(text)) return 'mana';
