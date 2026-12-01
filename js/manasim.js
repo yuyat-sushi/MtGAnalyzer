@@ -286,6 +286,8 @@
   // ---------- 即席マナ（1回きりのマナ） ----------
   // hand: 手札から使えるマナ（エルフの指導霊・Lotus Petal・儀式の差し引き）、
   // treasure: 唱えたとき・出たときに出る宝物・落とし子の数、combat: 攻撃・戦闘ダメージで毎ターン出る宝物の数
+  // 撃てばストームがいくつかを出すストームのカードの使われ方（勝ち手段・コンボの始動役・エンジン）
+  const STORM_SHOT = ['finish', 'combo', 'engine'];
   function fastSpec(c) {
     if (!Tags || isLandCard(c)) return null;
     const name = String(c.name || '').split(' // ')[0].toLowerCase();
@@ -295,7 +297,7 @@
       if (!ab.effects.includes('mana')) continue;
       const txt = ab.text;
       const cost = txt.split(':')[0];
-      const anyColor = /any color|any combination|treasure|one mana of any/.test(txt);
+      const anyColor = /any color|any one color|any combination|treasure|one mana of any/.test(txt);
       const col = anyColor ? ['W', 'U', 'B', 'R', 'G'] : [((txt.match(/add \{([wubrg])\}/) || [])[1] || 'c').toUpperCase()];
       const tok = txt.match(/create (a|an|one|two|three|four|x|\d+) [a-z0-9/ ]*?\b(treasure|eldrazi spawn|eldrazi scion)/);
       if (tok) {
@@ -305,8 +307,14 @@
         continue;
       }
       if (txt.includes(':') && new RegExp(`exile ${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} from your hand`).test(cost)) { out.hand = { amt: 1, colors: col, kind: 'exile' }; continue; }
-      if (txt.includes(':') && (cost.includes(`sacrifice ${name}`) || cost.includes('sacrifice this')) && (c.cmc || 0) === 0) { out.hand = { amt: 1, colors: col, kind: 'petal' }; continue; }
-      if (isSpell && ab.triggers.includes('spell')) {
+      if (txt.includes(':') && (cost.includes(`sacrifice ${name}`) || cost.includes('sacrifice this')) && (c.cmc || 0) === 0) {
+        // Lion's Eye Diamond は3つ（手札を捨てる）。それ以外の Lotus Petal 型は1つ
+        const w = txt.match(/add (one|two|three) mana/);
+        out.hand = { amt: w ? NUM[w[1]] : 1, colors: col, kind: 'petal' };
+        continue;
+      }
+      // 儀式は最初のマナ能力だけ見る（Cabal Ritual の深淵の条件つきの量は数えない）
+      if (isSpell && ab.triggers.includes('spell') && !out.hand) {
         const syms = ((txt.match(/add ((?:\{[^}]+\})+)/) || [])[1] || '').split('}').length - 1;
         const w = txt.match(/add (one|two|three) mana/);
         const net = (syms || (w ? NUM[w[1]] : 0)) - (c.cmc || 0);
@@ -696,7 +704,16 @@
         // エンジン: 他のカードをめくって／墓地から唱える（Mind's Desire・Storm of Memories・Galvanic Relay）
         else if (/\byou may (?:play|cast) (?:that card|it|them|those cards)\b/i.test(frontOracle(c)) || /\bcast [^.]* without paying (?:its|their) mana costs?/i.test(frontOracle(c))) info.stormRole = 'engine';
       }
-      info.putBack = !land && /put (?:\w+ )?cards? from your hand (?:on top of|on the bottom of|into) your library/i.test(frontOracle(c));
+      // ストームの燃料（ストームで勝つデッキの、決めに行くターンに使うカード）
+      // recast: 墓地から唱え直せる（'all': Gaea's Will・Yawgmoth's Will ／ 'is': インスタント・ソーサリーだけ。Past in Flames）
+      info.recast = land ? null : /\bcast spells from your graveyard\b/i.test(frontOracle(c)) ? 'all' : /\binstant and sorcery cards? in your graveyard gains? flashback\b/i.test(frontOracle(c)) ? 'is' : null;
+      // tutorHand: 好きなカードを手札に持ってくる（Demonic Tutor・Infernal Tutor の暗黒）
+      info.tutorHand = !land && !info.tutorCast && /\bsearch your library for a card, (?:reveal it, )?put (?:that card|it) into your hand\b/i.test(frontOracle(c));
+      // manaNeutral: 唱えてもマナが増えも減りもしない儀式（Manamorphose）。ストームは1つ増える
+      info.manaNeutral = !land && !(info.fast && info.fast.hand) && /\b(Instant|Sorcery)\b/.test(frontType(c)) && /(?:^|\n)Add (?:\{[^}]+\}|one|two|three)/.test(frontOracle(c));
+      // led: 手札を捨ててマナを出す（Lion's Eye Diamond）。最後にストームのカードを払うときだけ使える
+      info.led = !!(info.fast && info.fast.hand && info.fast.hand.kind === 'petal' && /discard your hand/i.test(frontOracle(c)));
+      info.putBack = !land &&/put (?:\w+ )?cards? from your hand (?:on top of|on the bottom of|into) your library/i.test(frontOracle(c));
       // マナ・コストを持たないカード（Living End、Ancestral Vision など）は手札から普通には唱えられない
       info.noCost = !land && !String(c.manaCost || '').trim() && !(c.cmc > 0);
       info.acts = actsOf(c, !!info.search);
@@ -902,6 +919,8 @@
     const tron = deck.tronTypes;
     const g = { selfTime: [], sacable: [], oppGy: [], storm: [], spells: [], oppCast: [], mana: [], idle: [], unused: [], held: [], inHand: [], cast: {}, seen: {}, board: [], combo: [], names: [], lands: [], groups: [], acts: [], colorMana: [], curve: {}, alt: {}, cycled: {}, via: {}, haste: {}, lost: 0, mull };
     if (doTrace) { g.trace = []; g.castNames = []; }
+    // 墓地から唱え直すカード（Gaea's Will）を最初の手札に持っていたか
+    g.gwNat = !!(deck.gwNames && deck.gwNames.length && hand.some(c => deck.gwNames.includes(c.name)));
     const dev = { W: 0, U: 0, B: 0, R: 0, G: 0 }; // 信心（戦場のパーマネントの色マナ・シンボルの数）
     // そのターンの行動の回数（相手の行動干渉が効くもの）。fetch はフェッチランドの生け贄起動、search は呪文・能力でのサーチ
     let ev = { fetch: 0, search: 0, draw: 0, life: 0, extra: 0, ld: 0, fire: 0 };
@@ -941,6 +960,8 @@
     const COLOR_WORD = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
     // 墓地（探査・「墓地のカードの数だけ軽くなる」用）。gyIS はそのうちのインスタント・ソーサリー
     const gy = { n: 0, is: 0 };
+    const gyList = [];     // 墓地のインスタント・ソーサリー（ストームの決めに行くターンに唱え直す）
+    let recastNow = null;  // このターンに墓地から唱えられる（待機した Gaea's Will が解決した）: 'all' | 'is'
     const BASIC_TYPES = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest'];
     const countFor = (per, type) => {
       if (per === 'artifact') return board.artifact + board.creatures.filter(x => x.artifact).length + bf.filter(l => /\bArtifact\b/.test(l.p.typeStr)).length;
@@ -1054,7 +1075,7 @@
       if (floated) out.push({ ref: floated, amt: floated.amt - floated.used, colors: ['W', 'U', 'B', 'R', 'G'] });
       // 即席マナは最後に使う（宝物、手札のエルフの指導霊・Lotus Petal・儀式）
       if (pool.n - pool.used > 0) out.push({ ref: pool, amt: pool.n - pool.used, colors: ['W', 'U', 'B', 'R', 'G'], fast: true });
-      hand.forEach(c => { if (c.fast && c.fast.hand) out.push({ ref: { handCard: c, used: 0 }, amt: c.fast.hand.amt, colors: c.fast.hand.colors, fast: true }); });
+      hand.forEach(c => { if (c.fast && c.fast.hand && !c.stormHold) out.push({ ref: { handCard: c, used: 0 }, amt: c.fast.hand.amt, colors: c.fast.hand.colors, fast: true }); });
       return out.filter(s => s.amt > 0);
     };
     const avail = () => sources().reduce((s, x) => s + x.amt, 0);
@@ -1278,7 +1299,7 @@
       if (c.oppGy) pendingOppGy += c.oppGy;
       if (!(c.name in g.cast)) g.via[c.name] = alt ? 'alt' : 'hard';
       record(c);
-      if (/\b(Instant|Sorcery)\b/.test(frontType(c.card))) { gy.n++; gy.is++; } // 解決して墓地へ
+      if (/\b(Instant|Sorcery)\b/.test(frontType(c.card))) { gy.n++; gy.is++; gyList.push(c); } // 解決して墓地へ
       afterCast(c);
       if (alt) g.alt[c.name] = (g.alt[c.name] || 0) + 1;
       flushOppGy();
@@ -1330,7 +1351,8 @@
       if (c.oppGy) pendingOppGy += c.oppGy;
       if (!(c.name in g.cast)) g.via[c.name] = via;
       record(c);
-      if (/\b(Instant|Sorcery)\b/.test(frontType(c.card))) { gy.n++; gy.is++; } else addPerm(c);
+      if (c.recast) recastNow = c.recast; // 待機した Gaea's Will: このターンは墓地から唱えられる
+      if (/\b(Instant|Sorcery)\b/.test(frontType(c.card))) { gy.n++; gy.is++; gyList.push(c); } else addPerm(c);
       afterCast(c);
       flushOppGy();
     };
@@ -1590,7 +1612,7 @@
       // 5. 主力 → それ以外（妨害は構えるので唱えない）。重いものから唱えてマナを使い切る
       // 普通に払えなければ代替コスト（想起・疾駆・威迫・「rather than pay」など）を使う
       // 待機は、普通にも代替コストでも唱えられないときに、待機コストを払えれば待機する（唱えられるターンに唱える）
-      const spells = hand.filter(c => !c.land && !c.stormRole && !c.disrupt && !c.rock && !c.search && !c.dig && !c.pact && !c.gsz && !c.digPerm && !c.scapeshift && !(c.fast && c.fast.hand) && (canHard(c) || altOpt(c) || (suspOk(c) && canPay(c.susp.cost))));
+      const spells = hand.filter(c => !c.land && !c.stormRole && !c.stormHold && !c.disrupt && !c.rock && !c.search && !c.dig && !c.pact && !c.gsz && !c.digPerm && !c.scapeshift && !(c.fast && c.fast.hand) && (canHard(c) || altOpt(c) || (suspOk(c) && canPay(c.susp.cost))));
       if (spells.length && !reserve) {
         spells.sort((a, b) => (b.key - a.key) || (b.cmc - a.cmc));
         const c = spells[0];
@@ -1629,6 +1651,94 @@
     };
     const act = late => { for (let guard = 0; guard < 20 && step(late); guard++); };
 
+    // ---- ストームの決めに行くターンの見積もり ----
+    // 普段は溜めておいた儀式・Lotus Petal・サーチ・唱え直しを、このターンに使い切ったら撃てるか。撃てればストームの数（撃つカードより前に唱えた呪文の数）
+    // 手札・残りのマナ・墓地から計算するだけで、ゲームは進めない（撃つかどうかは決めない）。色はおおまかに（出せる色の集合で）見る
+    const costN = c => { const k = effCost(c); return k.generic + Object.values(k.pips).reduce((a, b) => a + b, 0); };
+    const colPips = c => Object.keys(effCost(c).pips).filter(k => k !== 'C');
+    const isFuel = c => !!((c.fast && c.fast.hand) || c.manaNeutral);
+    const isIS = c => /\b(Instant|Sorcery)\b/.test(frontType(c.card));
+    const byCost = list => list.slice().sort((a, b) => costN(a) - costN(b));
+    const goOff = () => {
+      const srcs = sources();
+      const st = { R: srcs.reduce((s, x) => s + x.amt, 0), led: 0, n: spellsNow, cols: new Set(srcs.flatMap(x => x.colors)) };
+      const addCols = cs => cs.forEach(k => st.cols.add(k));
+      const okCol = c => colPips(c).every(k => st.cols.has(k));
+      const h = hand.filter(c => !c.land);
+      const used = []; // このターンに唱えた儀式・Petal（墓地から唱え直せる）
+      // 燃料を1枚使う: Lotus Petal 型・エルフの指導霊はタダ、儀式・Manamorphose は払えれば。Lion's Eye Diamond のマナは最後の支払いだけ
+      const fuel = (c, R) => {
+        const fh = c.fast && c.fast.hand;
+        if (c.led) return { R, led: fh.amt, n: 1 };
+        if (fh && fh.kind === 'exile') return { R: R + fh.amt, n: 0 };
+        if (fh && fh.kind === 'petal') return { R: R + fh.amt, n: 1 };
+        if (R < costN(c) || !okCol(c)) return null;
+        return { R: R + (fh ? fh.amt : 0), n: 1 };
+      };
+      const burn = (list, onUse) => {
+        let pend = list.slice();
+        for (let progress = true; progress;) {
+          progress = false;
+          for (const c of byCost(pend)) {
+            const r = fuel(c, st.R);
+            if (!r) continue;
+            st.R = r.R; st.n += r.n; st.led += r.led || 0;
+            addCols(c.fast && c.fast.hand ? c.fast.hand.colors : ['W', 'U', 'B', 'R', 'G']);
+            pend.splice(pend.indexOf(c), 1); onUse(c); progress = true;
+          }
+        }
+      };
+      burn(h.filter(isFuel), c => used.push(c));
+      // 撃ち方: 手札のストームのカード ／ サーチで手札に持ってくる（Infernal Tutor）／ Beseech the Mirror（交換すればMV4以下をタダで唱える）
+      const shots = h.filter(c => STORM_SHOT.includes(c.stormRole) && !c.noCost);
+      const libShots = lib.filter(c => (c.stormRole === 'finish' || c.stormRole === 'engine') && !c.noCost);
+      const petalUsed = () => used.some(c => c.fast && c.fast.hand && c.fast.hand.kind === 'petal');
+      const bargainCost = t => !t.tutorCast.bargain || board.artifact + board.enchantment + (pool.n - pool.used) > 0 ? 0 : petalUsed() ? 1 : null; // Petal を交換に使うとそのマナは出せない
+      const routes = [];
+      const sc = byCost(shots)[0];
+      if (sc) routes.push({ need: costN(sc), pips: colPips(sc), add: 0, by: null });
+      const lf = byCost(libShots)[0];
+      if (lf) {
+        h.filter(c => c.tutorHand).forEach(t => routes.push({ need: costN(t) + costN(lf), pips: [...colPips(t), ...colPips(lf)], add: 1, by: t }));
+        h.filter(c => c.tutorCast).forEach(t => {
+          const free = libShots.some(x => Math.round(x.cmc) <= t.tutorCast.mvMax) ? bargainCost(t) : null;
+          routes.push(free != null ? { need: costN(t) + free, pips: colPips(t), add: 1, by: t } : { need: costN(t) + costN(lf), pips: [...colPips(t), ...colPips(lf)], add: 1, by: t });
+        });
+      }
+      if (!routes.length) return null;
+      const route = routes.sort((a, b) => a.need - b.need)[0];
+      // 墓地から唱え直す: このターンの儀式・Petal と、それまでに墓地に置いたインスタント・ソーサリー
+      const recast = (scope, cost, add) => {
+        let R = st.R - cost, n = add;
+        if (R < 0) return null;
+        const pool0 = [...used.filter(c => !(c.fast && c.fast.hand && c.fast.hand.kind === 'exile') && !c.led), ...gyList].filter(c => scope === 'all' || isIS(c));
+        let pend = pool0.filter(isFuel);
+        for (let progress = true; progress;) {
+          progress = false;
+          for (const c of byCost(pend)) { const r = fuel(c, R); if (!r) continue; R = r.R; n += r.n; pend.splice(pend.indexOf(c), 1); progress = true; }
+        }
+        for (const c of byCost(pool0.filter(c => !isFuel(c) && !c.noCost))) { if (R - costN(c) + st.led < route.need) break; R -= costN(c); n++; }
+        return { R, n };
+      };
+      const opts = [];
+      if (recastNow) opts.push(recast(recastNow, 0, 0));
+      h.filter(c => c.recast && !c.noCost && okCol(c)).forEach(c => opts.push(recast(c.recast, costN(c), 1)));
+      // Beseech the Mirror で Gaea's Will を探してタダで唱える（撃ち方に使っていない Beseech があるとき）
+      h.filter(c => c.tutorCast && c !== route.by && okCol(c)).forEach(t => {
+        const bc = bargainCost(t);
+        if (bc != null && lib.some(x => x.recast === 'all' && Math.round(x.cmc) <= t.tutorCast.mvMax)) opts.push(recast('all', costN(t) + bc, 2));
+      });
+      const best = opts.filter(o => o && o.R + st.led >= route.need).sort((a, b) => b.n - a.n)[0];
+      if (best) { st.R = best.R; st.n += best.n; }
+      // 手札の残りの呪文（キャントリップ・妨害など）も、撃つ分のマナを残して軽い順に唱える
+      for (const c of byCost(h.filter(c => !isFuel(c) && !c.noCost && !STORM_SHOT.includes(c.stormRole) && c !== route.by && !(c.recast && best)))) {
+        if (st.R - costN(c) + st.led < route.need || !okCol(c)) continue;
+        st.R -= costN(c); st.n++;
+      }
+      if (st.R + st.led < route.need || !route.pips.every(k => st.cols.has(k))) return null;
+      return st.n + route.add;
+    };
+
     // 力線: 最初の手札にあれば戦場に置いて始める
     hand.filter(c => c.leyline).forEach(c => { hand.splice(hand.indexOf(c), 1); g.cast[c.name] = 1; addPerm(c); });
     // 初手公開（Devourer of Destiny）: 最初のアップキープに上 n 枚から1枚だけ上に残す
@@ -1643,7 +1753,7 @@
       bf.forEach(l => { l.sick = !!l.p.noUntap; l.used = 0; l.condOn = !!(l.p.cond && rng() < deck.ratio(l.p.cond.kw)); });
       rocks.forEach(r => { r.sick = false; r.used = 0; });
       perms.forEach(x => { x.ready = true; });
-      floated = null; landsLeft = 1 + extraDrops; landDrop = true; castThisTurn = 0; otherSpent = 0; spellsNow = 0;
+      floated = null; landsLeft = 1 + extraDrops; landDrop = true; castThisTurn = 0; otherSpent = 0; spellsNow = 0; recastNow = null;
       ev = { fetch: 0, search: 0, draw: 0, life: 0, extra: 0, ld: 0, fire: 0 };
       hand.push(...dashBack.splice(0));
       // Urza's Saga の3章: マナ・コストが{0}か{1}のアーティファクトを戦場に出す（精力の護符を優先）。Saga は生け贄
@@ -1681,17 +1791,8 @@
       act(false);
       for (let k = 0; k < 10 && playLand(); k++) act(false); // 追加の土地プレイ・バウンスで戻した土地
       act(true);
-      // ストーム: ほかに唱えられるものを全部唱えたあとに、ストームのカードを撃てばストームはいくつか（撃つかどうかは決めない）
-      // 手札に残っている儀式・Lotus Petal も唱えれば1つずつ増える（マナは増えるので支払いの邪魔にはならない）
-      {
-        const sc = hand.find(c => c.stormRole === 'finish' || c.stormRole === 'combo' || c.stormRole === 'engine');
-        let sv = null;
-        if (sc) {
-          const extra = hand.filter(c => c.fast && c.fast.hand && ['ritual', 'petal'].includes(c.fast.hand.kind) && (c.fast.hand.kind === 'petal' || canPay(effCost(c)))).length;
-          if (canPay(effCost(sc))) sv = spellsNow + extra;
-        }
-        g.storm.push(sv);
-      }
+      // ストーム: このターンに決めに行ったら、ストームのカードを撃てるか・ストームはいくつか（見積もりだけで、実際には使わない）
+      g.storm.push(deck.stormDeck ? goOff() : null);
       g.spells.push(spellsNow);
       g.oppCast.push(oppCastTotal);
       // 集計: 出せるマナ（使った分も含む）、何もできなかったか、使い残し、妨害を構えられたか
@@ -1827,6 +1928,9 @@
     const SK = [2, 4, 6, 8, 10];
     const spellsAgg = Array(turns).fill(0), spellsGe = Array.from({ length: turns }, () => Object.fromEntries(SK.map(k => [k, 0])));
     const stormAgg = Array.from({ length: turns }, () => Object.assign({ can: 0, sum: 0 }, Object.fromEntries(SK.map(k => [k, 0]))));
+    // Gaea's Will を素引きした手札（nat）とそうでない手札（other）に分けたストーム
+    const stormGW = { nat: { games: 0, agg: Array.from({ length: turns }, () => Object.assign({ can: 0, sum: 0 }, Object.fromEntries(SK.map(k => [k, 0])))) },
+      other: { games: 0, agg: Array.from({ length: turns }, () => Object.assign({ can: 0, sum: 0 }, Object.fromEntries(SK.map(k => [k, 0])))) } };
     const curveAgg = {}; // カード名 → { ok, mana, color, miss: {色: 回数}, cyc, either }
     const cycledAgg = {}; // カード名 → サイクリングした回数
     const viaAgg = {};
@@ -1855,6 +1959,11 @@
       r.oppCast.forEach((n, t) => { oppCastAgg[t] += n; });
       r.spells.forEach((n, t) => { spellsAgg[t] += n; SK.forEach(k => { if (n >= k) spellsGe[t][k]++; }); });
       r.storm.forEach((v, t) => { if (v == null) return; const o = stormAgg[t]; o.can++; o.sum += v; SK.forEach(k => { if (v >= k) o[k]++; }); });
+      if (deck.gwNames && deck.gwNames.length) {
+        const side = r.gwNat ? stormGW.nat : stormGW.other;
+        side.games++;
+        r.storm.forEach((v, t) => { if (v == null) return; const o = side.agg[t]; o.can++; o.sum += v; SK.forEach(k => { if (v >= k) o[k]++; }); });
+      }
       r.selfTime.forEach((m, t) => Object.entries(m).forEach(([name, n]) => {
         const o = selfTimeAgg[name] = selfTimeAgg[name] || { sus: Array(turns).fill(0), left: Array(turns).fill(0) };
         o.sus[t]++; o.left[t] += n;
@@ -1921,6 +2030,11 @@
       spells: { avg: f(spellsAgg), ge: spellsGe.map(o => Object.fromEntries(SK.map(k => [k, o[k] / iters]))) },
       // ストームのカードをそのターンの最後に撃てた率（can）、撃ったときのストームの平均（avg）、ストームが N 以上になった率（ゲーム全体に対して）
       storm: stormAgg.map(o => Object.assign({ can: o.can / iters, avg: o.can ? o.sum / o.can : null }, Object.fromEntries(SK.map(k => [k, o[k] / iters])))),
+      // Gaea's Will を素引きした手札かどうかで分けたストーム（率はそれぞれの手札の数に対して）。share: 素引きした手札の割合
+      stormGW: deck.gwNames && deck.gwNames.length ? {
+        names: deck.gwNames, share: stormGW.nat.games / iters,
+        nat: stormGW.nat.agg.map(o => Object.assign({ can: stormGW.nat.games ? o.can / stormGW.nat.games : null, avg: o.can ? o.sum / o.can : null }, Object.fromEntries(SK.map(k => [k, stormGW.nat.games ? o[k] / stormGW.nat.games : null])))),
+        other: stormGW.other.agg.map(o => Object.assign({ can: stormGW.other.games ? o.can / stormGW.other.games : null, avg: o.can ? o.sum / o.can : null }, Object.fromEntries(SK.map(k => [k, stormGW.other.games ? o[k] / stormGW.other.games : null])))) } : null,
       sacable: f(sacAgg), // 生け贄にできるパーマネント（土地・クリーチャー・アーティファクト）の平均
       // 色ごとに出せるマナの平均（その色だけを出すとしたとき）
       colorMana: cmAgg.map(a => Object.fromEntries(CK.map(k => [k, a[k] / iters]))),
@@ -1978,6 +2092,11 @@
     // 登録したコンボのパーツになっているストームのカード（Cycle Storm の Reaping the Graves）は、勝ち手段と同じく撃てばいくつかを出す
     const comboNames = new Set(deck.combos.flatMap(cb => cb.pieces.flat()).map(n => String(n).toLowerCase()));
     deck.cards.forEach(c => { if (c.storm && !c.stormRole && comboNames.has(String(c.name).toLowerCase())) c.stormRole = 'combo'; });
+    // ストームで勝つデッキ（勝ち手段・始動役・エンジンのストームのカードがある）は、儀式・サーチ・唱え直しを決めに行くターンまで溜める
+    deck.stormDeck = deck.cards.some(c => STORM_SHOT.includes(c.stormRole));
+    deck.cards.forEach(c => { c.stormHold = deck.stormDeck && !c.land && !!((c.fast && c.fast.hand) || c.tutorCast || c.tutorHand || (c.recast && !c.noCost) || c.manaNeutral); });
+    // 墓地から唱え直すカード（Gaea's Will）を素引きした手札かどうかで、ストームの結果を分けて出す
+    deck.gwNames = deck.stormDeck ? [...new Set(deck.cards.filter(c => c.recast && c.noCost).map(c => c.name))] : [];
     // 相手が唱える呪文の数（環境の平均。{ play: [1〜6T], draw: [...] }）と対戦相手の人数。Deep-Sea Kraken 型の待機に使う
     deck.oppSpells = opts.oppSpells || null;
     deck.opponents = opts.opponents || 1;
@@ -2020,7 +2139,7 @@
       return { name, qty, without: r.keyBy[T - 1] };
     });
     const keyCmc = Object.fromEntries(keyNames.map(n => { const c = deck.cards.find(x => x.name === n); return [n, c ? c.cmc : 0]; }));
-    const hasStorm = deck.cards.some(c => c.stormRole === 'finish' || c.stormRole === 'combo' || c.stormRole === 'engine');
+    const hasStorm = deck.stormDeck;
     return { turns, iters, play, draw, tron, accel, hasDisrupt, hasStorm, oppSpells: deck.oppSpells, keyNames, keyCmc, autoKey, keyTurn: T, enablers, access, mulligan: deck.mulligan, mullSkipped: deck.mullSkipped };
   }
 
