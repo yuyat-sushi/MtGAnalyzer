@@ -686,6 +686,14 @@
       // 手札のカードをライブラリーに戻せる（Brainstorm）。続唱で唱えたいカードを素引きしたときに戻せる
       // ストーム（Grapeshot・Tendrils of Agony・Empty the Warrens）
       info.storm = !land && ((c.keywords || []).some(k => /^storm$/i.test(k)) || /(?:^|\n)\s*Storm\b/.test(frontOracle(c)));
+      // ストームのカードの使われ方: 'finish'（勝ち手段: 相手にダメージ・トークン・相手を切削）／'react'（相手に合わせて撃つインスタント: 打ち消し・ライフ回復）／
+      // null（それ以外は普通に唱える。登録したコンボのパーツなら simulate で 'combo' にする）
+      info.stormRole = null;
+      if (info.storm) {
+        const eff = new Set(Tags.analyze(c).abilities.flatMap(a => a.effects || []));
+        if (eff.has('drain') || eff.has('token') || eff.has('removal') || /target player mills/i.test(frontOracle(c))) info.stormRole = 'finish';
+        else if (/\bInstant\b/.test(frontType(c)) && (eff.has('counter') || eff.has('lifegain'))) info.stormRole = 'react';
+      }
       info.putBack = !land && /put (?:\w+ )?cards? from your hand (?:on top of|on the bottom of|into) your library/i.test(frontOracle(c));
       // マナ・コストを持たないカード（Living End、Ancestral Vision など）は手札から普通には唱えられない
       info.noCost = !land && !String(c.manaCost || '').trim() && !(c.cmc > 0);
@@ -1580,7 +1588,7 @@
       // 5. 主力 → それ以外（妨害は構えるので唱えない）。重いものから唱えてマナを使い切る
       // 普通に払えなければ代替コスト（想起・疾駆・威迫・「rather than pay」など）を使う
       // 待機は、普通にも代替コストでも唱えられないときに、待機コストを払えれば待機する（唱えられるターンに唱える）
-      const spells = hand.filter(c => !c.land && !c.storm && !c.disrupt && !c.rock && !c.search && !c.dig && !c.pact && !c.gsz && !c.digPerm && !c.scapeshift && !(c.fast && c.fast.hand) && (canHard(c) || altOpt(c) || (suspOk(c) && canPay(c.susp.cost))));
+      const spells = hand.filter(c => !c.land && !c.stormRole && !c.disrupt && !c.rock && !c.search && !c.dig && !c.pact && !c.gsz && !c.digPerm && !c.scapeshift && !(c.fast && c.fast.hand) && (canHard(c) || altOpt(c) || (suspOk(c) && canPay(c.susp.cost))));
       if (spells.length && !reserve) {
         spells.sort((a, b) => (b.key - a.key) || (b.cmc - a.cmc));
         const c = spells[0];
@@ -1674,7 +1682,7 @@
       // ストーム: ほかに唱えられるものを全部唱えたあとに、ストームのカードを撃てばストームはいくつか（撃つかどうかは決めない）
       // 手札に残っている儀式・Lotus Petal も唱えれば1つずつ増える（マナは増えるので支払いの邪魔にはならない）
       {
-        const sc = hand.find(c => c.storm);
+        const sc = hand.find(c => c.stormRole === 'finish' || c.stormRole === 'combo');
         let sv = null;
         if (sc) {
           const extra = hand.filter(c => c.fast && c.fast.hand && ['ritual', 'petal'].includes(c.fast.hand.kind) && (c.fast.hand.kind === 'petal' || canPay(effCost(c)))).length;
@@ -1965,6 +1973,9 @@
     const autoKey = false;
     const deck = prepare(entries, keyNames);
     deck.combos = opts.combos || []; // [{ name, pieces: [[カード名…], …] }]
+    // 登録したコンボのパーツになっているストームのカード（Cycle Storm の Reaping the Graves）は、勝ち手段と同じく撃てばいくつかを出す
+    const comboNames = new Set(deck.combos.flatMap(cb => cb.pieces.flat()).map(n => String(n).toLowerCase()));
+    deck.cards.forEach(c => { if (c.storm && !c.stormRole && comboNames.has(String(c.name).toLowerCase())) c.stormRole = 'combo'; });
     // 相手が唱える呪文の数（環境の平均。{ play: [1〜6T], draw: [...] }）と対戦相手の人数。Deep-Sea Kraken 型の待機に使う
     deck.oppSpells = opts.oppSpells || null;
     deck.opponents = opts.opponents || 1;
@@ -2007,7 +2018,7 @@
       return { name, qty, without: r.keyBy[T - 1] };
     });
     const keyCmc = Object.fromEntries(keyNames.map(n => { const c = deck.cards.find(x => x.name === n); return [n, c ? c.cmc : 0]; }));
-    const hasStorm = deck.cards.some(c => c.storm);
+    const hasStorm = deck.cards.some(c => c.stormRole === 'finish' || c.stormRole === 'combo');
     return { turns, iters, play, draw, tron, accel, hasDisrupt, hasStorm, oppSpells: deck.oppSpells, keyNames, keyCmc, autoKey, keyTurn: T, enablers, access, mulligan: deck.mulligan, mullSkipped: deck.mullSkipped };
   }
 

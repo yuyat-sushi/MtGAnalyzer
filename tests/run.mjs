@@ -254,6 +254,31 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   check('Deep-Sea Kraken', '対戦相手が3人なら早く出る（統率者）', (s3.via.suspend || [])[5] > ((s1.via.suspend || [])[5] || 0), `${(s1.via.suspend || [])[5]} → ${(s3.via.suspend || [])[5]}`);
 }
 
+// ---------- ストームのカードの使われ方・Cycle Storm ----------
+{
+  const Combos = require(path.join(ROOT, 'js/combos.js'));
+  Combos.setCombos(JSON.parse(fs.readFileSync(path.join(ROOT, 'data/combos.json'), 'utf8')));
+  const deck = list => list.map(([qty, n, cat]) => ({ qty, card: card(n), cat }));
+  const role = n => ManaSim._test.prepare(deck([[4, n, 'combo'], [4, 'Mountain', 'land']]), []).cards.find(c => c.name === n).stormRole;
+  const want = { 'Tendrils of Agony': 'finish', Grapeshot: 'finish', 'Empty the Warrens': 'finish', 'Brain Freeze': 'finish', 'Weather the Storm': 'react', Flusterstorm: 'react', 'Reaping the Graves': null };
+  for (const [n, w] of Object.entries(want)) eq('ストームの使われ方', n, role(n), w);
+  const swamp = Object.assign({}, card('Plains'), { name: 'Swamp', typeLine: 'Basic Land — Swamp', oracle: '({T}: Add {B}.)', producedMana: ['B'] });
+  const cyc = [[4, 'Reaping the Graves', 'combo'], [4, 'Drannith Stinger', 'win'], [4, 'Drannith Healer', 'resource'], [8, 'Dark Ritual', 'mana'], [4, 'Songs of the Damned', 'mana'], [12, 'Mountain', 'land'], [12, 'Swamp', 'land'], [12, 'Llanowar Elves', 'mana']];
+  const ents = cyc.map(([q, n, cat]) => ({ qty: q, card: n === 'Swamp' ? swamp : card(n), cat }));
+  // コンボの登録なし: Reaping the Graves は墓地回収として普通に唱える
+  const plain = ManaSim.simulate(ents, { iters: 500 });
+  check('ストームの使われ方', 'コンボでなければ Reaping the Graves を普通に唱える', (plain.play.castBy['Reaping the Graves'] || [0])[5] > 0, JSON.stringify((plain.play.castBy['Reaping the Graves'] || []).slice(3)));
+  check('ストームの使われ方', 'コンボでなければストームの表は出さない', !plain.hasStorm);
+  // Cycle Storm として登録したコンボがそろう: 唱えずに撃てばいくつかを出す
+  const found = Combos.detect({ main: cyc.map(([qty, name]) => ({ name, qty })) }, 24).filter(x => x.complete).map(x => ({ name: x.combo.name, pieces: x.combo.pieces }));
+  check('Cycle Storm', 'Reaping the Graves + Drannith Stinger でコンボがそろう', found.some(x => /Cycle Storm/.test(x.name)), JSON.stringify(found.map(x => x.name)));
+  const combo = ManaSim.simulate(ents, { iters: 500, combos: found });
+  check('Cycle Storm', 'コンボのパーツなら Reaping the Graves は唱えず、撃てばいくつかを出す', !(combo.play.castBy['Reaping the Graves'] || [0])[5] && combo.hasStorm && combo.play.storm[3].can > 0, JSON.stringify(combo.play.storm[3]));
+  // Weather the Storm: 相手に合わせて撃つので唱えず、ストームの表にも出さない
+  const fog = ManaSim.simulate(deck([[4, 'Weather the Storm', 'resource'], [24, 'Forest', 'land'], [32, 'Llanowar Elves', 'mana']]), { iters: 300 });
+  check('ストームの使われ方', 'Weather the Storm は構えたまま（唱えず、ストームの表にも出さない）', !(fog.play.castBy['Weather the Storm'] || [0])[5] && !fog.hasStorm);
+}
+
 // ---------- 結果 ----------
 for (const r of results) console.log(r);
 console.log(`\n${pass} passed, ${fail} failed` + (todoFail + todoPass ? `, todo ${todoFail}（通るようになった todo: ${todoPass}）` : ''));
