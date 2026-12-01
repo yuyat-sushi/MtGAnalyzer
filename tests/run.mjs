@@ -157,6 +157,44 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   check('一人回し', 'Wasteland は余ったら起動する', ldTotal(wl) > 0, `合計 ${ldTotal(wl).toFixed(2)}`);
 }
 
+// ---------- 待機（Rift Bolt・Greater Gargadon）とマリガン ----------
+{
+  const deck = list => list.map(([qty, n, cat]) => ({ qty, card: card(n), cat }));
+  const prep = list => ManaSim._test.prepare(deck(list), []);
+  const info = (d, n) => d.cards.find(c => c.name === n);
+  // Rift Bolt: 待機のほうが安い妨害は、構えずに待機する
+  const burn = [[4, 'Rift Bolt', 'disrupt'], [4, 'Lightning Bolt', 'disrupt'], [4, 'Ragavan, Nimble Pilferer', 'win'], [4, 'Ocelot Pride', 'win'], [24, 'Mountain', 'land'], [20, 'Goblin Bombardment', 'win']];
+  const pb = prep(burn);
+  check('待機', 'Rift Bolt は待機する妨害', !!info(pb, 'Rift Bolt').suspDisrupt && !info(pb, 'Rift Bolt').disrupt);
+  check('待機', 'Lightning Bolt は構える妨害のまま', !!info(pb, 'Lightning Bolt').disrupt && !info(pb, 'Lightning Bolt').suspDisrupt);
+  const rb = ManaSim.simulate(deck(burn), { iters: 800 });
+  check('待機', 'Rift Bolt を待機して2ターン目に撃つ', rb.play.acts[1].fire > 0.2, `2T ${rb.play.acts[1].fire.toFixed(2)}`);
+  check('待機', 'Rift Bolt を待機で唱えた', ((rb.play.suspend.find(x => x.name === 'Rift Bolt') || {}).via || {}).suspend != null);
+  // Greater Gargadon: 時間カウンター10でも自分で減らせるので待機する。出すかどうかは決めず、必要な生け贄の数を出す
+  const garg = [[4, 'Greater Gargadon', 'win'], [4, 'Ragavan, Nimble Pilferer', 'win'], [4, 'Ocelot Pride', 'win'], [24, 'Mountain', 'land'], [24, 'Seasoned Pyromancer', 'resource']];
+  check('待機', 'Greater Gargadon は自分で時間カウンターを減らせる', !!info(prep(garg), 'Greater Gargadon').selfTime);
+  const gg = ManaSim.simulate(deck(garg), { iters: 800 });
+  const st = gg.play.selfTime['Greater Gargadon'];
+  check('待機', 'Greater Gargadon を待機する', !!st && st.suspended[2] > 0.3, st && `3T ${st.suspended[2].toFixed(2)}`);
+  check('待機', '必要な生け贄の数は時間カウンターの残り（10から減る）', !!st && st.need[2] > 5 && st.need[2] < 10, st && `3T ${st.need[2] && st.need[2].toFixed(1)}`);
+  check('待機', '生け贄にできるパーマネントの数を出す', gg.play.sacable[2] > 2, gg.play.sacable[2].toFixed(1));
+  // 減らす手段のない長い待機は、一人回しのうちに解決しないので待機しない
+  const slow = Object.assign({}, card('Greater Gargadon'), { name: 'Slow Gargadon', oracle: 'Suspend 10—{R}' });
+  const sd = ManaSim.simulate([{ qty: 4, card: slow, cat: 'win' }, ...deck(garg.slice(1))], { iters: 400 });
+  check('待機', '減らす手段のない時間カウンター10は待機しない', !(sd.play.suspend.find(x => x.name === 'Slow Gargadon') || { via: {} }).via.suspend);
+  // マリガン: 続唱で直接唱える構築では、マナ・コストのない待機カードの素引きは、ライブラリーに戻す手段がなければマリガン
+  const rhinos = [[4, 'Crashing Footfalls', 'win'], [4, 'Violent Outburst', 'combo'], [4, 'Shardless Agent', 'combo'], [4, 'Brainstorm', 'resource'], [20, 'Forest', 'land'], [24, 'Llanowar Elves', 'mana']];
+  const pr = prep(rhinos);
+  check('マリガン', '続唱と待機カードがあるので直接唱える構築', !!pr.directCast);
+  const hand = names => names.map(n => info(pr, n));
+  const base = ['Forest', 'Forest', 'Forest', 'Violent Outburst', 'Shardless Agent', 'Llanowar Elves'];
+  eq('マリガン', 'Crashing Footfalls を素引き・Brainstorm なしはマリガン', ManaSim._test.keepable(hand([...base, 'Crashing Footfalls']), pr), false);
+  eq('マリガン', 'Crashing Footfalls を素引き・Brainstorm ありはキープ', ManaSim._test.keepable(hand([...base.slice(0, 5), 'Brainstorm', 'Crashing Footfalls']), pr), true);
+  eq('マリガン', 'Crashing Footfalls がなければキープ', ManaSim._test.keepable(hand([...base, 'Llanowar Elves']), pr), true);
+  const noCascade = prep([[4, 'Ancestral Vision', 'resource'], [4, 'Brainstorm', 'resource'], [20, 'Forest', 'land'], [32, 'Ocelot Pride', 'win']]);
+  check('マリガン', '続唱のない構築（Ancestral Vision を待機する）は対象外', !noCascade.directCast);
+}
+
 // ---------- 結果 ----------
 for (const r of results) console.log(r);
 console.log(`\n${pass} passed, ${fail} failed` + (todoFail + todoPass ? `, todo ${todoFail}（通るようになった todo: ${todoPass}）` : ''));

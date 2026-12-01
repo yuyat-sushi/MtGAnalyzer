@@ -571,7 +571,13 @@
         ${r.play.suspend.map(x => `<tr><td>${esc(x.name)}×${x.qty}${x.n != null ? `<span class="muted">（待機${x.n}）</span>` : ''}</td>
           ${TT.map(t => `<td>${pctTxt(tot(x, t))}<span class="muted">/${pctTxt(tot(dOf(x), t))}</span></td>`).join('')}
           <td>${Object.entries(x.via).filter(([, v]) => (v[3] || 0) >= 0.005).map(([k, v]) => `${VIA[k] || k} ${pctTxt(v[3])}`).join('・') || '-'}</td></tr>`).join('')}
-        </table></div>`;
+        </table></div>
+        ${Object.entries(r.play.selfTime || {}).map(([name, o]) => `<p class="hint">${esc(name)}（自分で時間カウンターを減らせる）: 出すのに必要な生け贄の数と、生け贄にできるパーマネント（土地・クリーチャー・アーティファクト）の数（先手の平均）。いつ出すかは一人回しでは決めずに、数字だけ出しています。</p>
+        <div class="sim-scroll"><table class="meta-table sim-table"><tr><th></th>${TT.map(t => `<th>${t}T</th>`).join('')}</tr>
+          <tr><td>待機している率</td>${TT.map(t => `<td>${pctTxt(o.suspended[t - 1])}</td>`).join('')}</tr>
+          <tr><td>出すのに必要な生け贄</td>${TT.map(t => `<td>${o.need[t - 1] == null ? '-' : o.need[t - 1].toFixed(1)}</td>`).join('')}</tr>
+          <tr><td>生け贄にできるパーマネント</td>${TT.map(t => `<td>${r.play.sacable[t - 1].toFixed(1)}</td>`).join('')}</tr>
+        </table></div>`).join('')}`;
       r.play.suspend.forEach(x => { if (TT.includes(4)) tips.push({ level: 'info', text: `${x.name}を4ターン目までに唱えた率は先手${pctTxt(tot(x, 4))}・後手${pctTxt(tot(dOf(x), 4))}（${Object.entries(x.via).filter(([, v]) => (v[3] || 0) >= 0.005).map(([k, v]) => `${VIA[k] || k}${pctTxt(v[3])}`).join('・') || '唱えられなかった'}）。` }); });
     }
     const n1 = x => x.toFixed(1);
@@ -619,6 +625,7 @@
       ${row('何もできない', t => pctTxt(r.play.idle[t]))}
       ${row('使い残し', t => r.play.unused[t].toFixed(1))}
       ${r.play.acts && r.play.acts.some(a => a.ld >= 0.01) ? row('土地妨害（回）', t => r.play.acts[t].ld.toFixed(2)) : ''}
+      ${r.play.acts && r.play.acts.some(a => a.fire >= 0.01) ? row('待機した妨害を撃った（回）', t => r.play.acts[t].fire.toFixed(2)) : ''}
       ${r.hasDisrupt ? row('妨害を手札に持つ', t => pctTxt(r.play.inHand[t])) : ''}
       ${r.hasDisrupt ? row('妨害を構えられた', t => pctTxt(r.play.held[t])) : ''}
       </table></div>`;
@@ -859,7 +866,7 @@
   // 相手の表: 3〜5ターン目それぞれに行う行動（どれかのターンで平均0.05回以上のものだけ）
   function actRows(sim, brow) {
     if (!sim.play.acts || !sim.draw.acts) return '';
-    const R = [['fetch', 'フェッチ（回）'], ['search', 'サーチ（呪文・能力）'], ['draw', '追加のドロー（枚）'], ['life', 'ライフ回復（回）'], ['extra', '追加ターン（回）'], ['ld', '土地妨害（回）']];
+    const R = [['fetch', 'フェッチ（回）'], ['search', 'サーチ（呪文・能力）'], ['draw', '追加のドロー（枚）'], ['life', 'ライフ回復（回）'], ['extra', '追加ターン（回）'], ['ld', '土地妨害（回）'], ['fire', '待機した妨害を撃った（回）']];
     return R.filter(([k]) => [2, 3, 4].some(t => (sim.play.acts[t] || {})[k] >= 0.05 || (sim.draw.acts[t] || {})[k] >= 0.05))
       .map(([k, label]) => brow(label, (s, i) => (sim[s].acts[i + 2] || {})[k] || 0)).join('');
   }
