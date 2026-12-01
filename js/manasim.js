@@ -514,6 +514,7 @@
     if (!suspendOf(card)) return null;
     if (/(?:^|\n)[^:\n]*:\s*Remove (?:a|one|\w+) time counters? from ~/i.test(t)) return 'activated';
     if (/Whenever a card is put into an opponent's graveyard[^.]*remove (?:a|one) time counters? from ~/i.test(t)) return 'oppGy';
+    if (/Whenever an opponent casts a spell[^.]*remove (?:a|one) time counters? from (?:~|it)\b/i.test(t)) return 'oppCast';
     return null;
   }
   /** 唱えたときに相手の墓地に送るカードの枚数（相手が捨てる・切削する・生け贄にする土地）。相手の盤面次第のもの（除去）は数えない */
@@ -681,6 +682,8 @@
       // 相手の墓地に送るカードの枚数（手札破壊・切削・小悪疫）。Nihilith の時間カウンターを減らす
       info.oppGy = land ? 0 : oppGraveyardOf(c);
       // 手札のカードをライブラリーに戻せる（Brainstorm）。続唱で唱えたいカードを素引きしたときに戻せる
+      // ストーム（Grapeshot・Tendrils of Agony・Empty the Warrens）
+      info.storm = !land && ((c.keywords || []).some(k => /^storm$/i.test(k)) || /(?:^|\n)\s*Storm\b/.test(frontOracle(c)));
       info.putBack = !land && /put (?:\w+ )?cards? from your hand (?:on top of|on the bottom of|into) your library/i.test(frontOracle(c));
       // マナ・コストを持たないカード（Living End、Ancestral Vision など）は手札から普通には唱えられない
       info.noCost = !land && !String(c.manaCost || '').trim() && !(c.cmc > 0);
@@ -885,7 +888,7 @@
     const rocks = []; // マナを出すパーマネント {amt, colors, sick, used}
     const perms = []; // 起動型のサーチを持つパーマネント（Expedition Map など）
     const tron = deck.tronTypes;
-    const g = { selfTime: [], sacable: [], oppGy: [], mana: [], idle: [], unused: [], held: [], inHand: [], cast: {}, seen: {}, board: [], combo: [], names: [], lands: [], groups: [], acts: [], colorMana: [], curve: {}, alt: {}, cycled: {}, via: {}, haste: {}, lost: 0, mull };
+    const g = { selfTime: [], sacable: [], oppGy: [], storm: [], spells: [], oppCast: [], mana: [], idle: [], unused: [], held: [], inHand: [], cast: {}, seen: {}, board: [], combo: [], names: [], lands: [], groups: [], acts: [], colorMana: [], curve: {}, alt: {}, cycled: {}, via: {}, haste: {}, lost: 0, mull };
     if (doTrace) { g.trace = []; g.castNames = []; }
     const dev = { W: 0, U: 0, B: 0, R: 0, G: 0 }; // 信心（戦場のパーマネントの色マナ・シンボルの数）
     // そのターンの行動の回数（相手の行動干渉が効くもの）。fetch はフェッチランドの生け贄起動、search は呪文・能力でのサーチ
@@ -1015,7 +1018,7 @@
     let floated = null; // バウンスランドで戻す前に出したマナ
     const pool = { n: 0, used: 0 };  // 貯めている宝物・落とし子
     let combatTreasure = 0;          // 攻撃・戦闘ダメージで毎ターン出る宝物（戦場にいるクリーチャーの分） {amt, colors, used}
-    let landDrop = true, castThisTurn = 0, turn = 0, otherSpent = 0;
+    let landDrop = true, castThisTurn = 0, turn = 0, otherSpent = 0, spellsNow = 0;
 
     const landsInHand = () => hand.filter(c => c.land).length;
     const missingTron = () => tron.filter(t => !bf.some(l => l.p.every || l.p.typeStr.includes(t)) && !hand.some(c => c.land && (c.p.every || c.p.typeStr.includes(t))));
@@ -1069,7 +1072,12 @@
       use.forEach((n, ref) => {
         ref.used += n;
         // 使った即席マナを消す（手札のカードは使い切り、宝物は数を減らす）
-        if (ref.handCard) { const i = hand.indexOf(ref.handCard); if (i >= 0) hand.splice(i, 1); }
+        if (ref.handCard) {
+          const i = hand.indexOf(ref.handCard);
+          if (i >= 0) hand.splice(i, 1);
+          // 儀式・Lotus Petal・Lion's Eye Diamond は呪文として唱えている（エルフの指導霊のように追放するものは数えない）
+          if (ref.handCard.fast && ['ritual', 'petal'].includes(ref.handCard.fast.hand.kind)) spellsNow++;
+        }
         if (ref === pool) { pool.n -= pool.used; pool.used = 0; }
       });
       return true;
@@ -1208,6 +1216,7 @@
     };
     const record = c => {
       castThisTurn++;
+      spellsNow++; // 唱えた呪文の数（ストームの数）
       if (g.trace) g.castNames.push(c.name);
       if (c.extraNow) { landsLeft += c.extraNow; landDrop = true; }
       if (c.selfRm && (!c.selfRm.needColor || twoOf(c.selfRm.needColor))) rmOn.add(c.name);
@@ -1281,8 +1290,9 @@
     let pendingOppGy = 0;
     const flushOppGy = () => { const n = pendingOppGy; pendingOppGy = 0; sendOppGy(n); };
     // 待機してよいか: 一人回しのターン数のうちに解決するか、時間カウンターを減らす手段がある（自分の能力・ほかのカード）
-    const suspOk = c => !!c.susp && (c.susp.n < turns || c.selfTime === 'activated' || (c.selfTime === 'oppGy' && deck.oppGyCards) || deck.timeEnabler);
-    let oppGyTotal = 0; // このゲームで相手の墓地に送ったカードの枚数（累計）
+    const suspOk = c => !!c.susp && (c.susp.n < turns || c.selfTime === 'activated' || (c.selfTime === 'oppGy' && deck.oppGyCards) ||
+      (c.selfTime === 'oppCast' && !!deck.oppSpells) || deck.timeEnabler);
+    let oppGyTotal = 0, oppCastTotal = 0; // このゲームで相手の墓地に送ったカードの枚数（累計）
     // 相手の墓地にカードを送ったら、Nihilith 型の待機カードの時間カウンターを減らす（0になったら唱える）
     const sendOppGy = n => {
       if (!n) return;
@@ -1568,7 +1578,7 @@
       // 5. 主力 → それ以外（妨害は構えるので唱えない）。重いものから唱えてマナを使い切る
       // 普通に払えなければ代替コスト（想起・疾駆・威迫・「rather than pay」など）を使う
       // 待機は、普通にも代替コストでも唱えられないときに、待機コストを払えれば待機する（唱えられるターンに唱える）
-      const spells = hand.filter(c => !c.land && !c.disrupt && !c.rock && !c.search && !c.dig && !c.pact && !c.gsz && !c.digPerm && !c.scapeshift && !(c.fast && c.fast.hand) && (canHard(c) || altOpt(c) || (suspOk(c) && canPay(c.susp.cost))));
+      const spells = hand.filter(c => !c.land && !c.storm && !c.disrupt && !c.rock && !c.search && !c.dig && !c.pact && !c.gsz && !c.digPerm && !c.scapeshift && !(c.fast && c.fast.hand) && (canHard(c) || altOpt(c) || (suspOk(c) && canPay(c.susp.cost))));
       if (spells.length && !reserve) {
         spells.sort((a, b) => (b.key - a.key) || (b.cmc - a.cmc));
         const c = spells[0];
@@ -1621,7 +1631,7 @@
       bf.forEach(l => { l.sick = !!l.p.noUntap; l.used = 0; l.condOn = !!(l.p.cond && rng() < deck.ratio(l.p.cond.kw)); });
       rocks.forEach(r => { r.sick = false; r.used = 0; });
       perms.forEach(x => { x.ready = true; });
-      floated = null; landsLeft = 1 + extraDrops; landDrop = true; castThisTurn = 0; otherSpent = 0;
+      floated = null; landsLeft = 1 + extraDrops; landDrop = true; castThisTurn = 0; otherSpent = 0; spellsNow = 0;
       ev = { fetch: 0, search: 0, draw: 0, life: 0, extra: 0, ld: 0, fire: 0 };
       hand.push(...dashBack.splice(0));
       // Urza's Saga の3章: マナ・コストが{0}か{1}のアーティファクトを戦場に出す（精力の護符を優先）。Saga は生け贄
@@ -1637,6 +1647,14 @@
       }
       // Summoner's Pact の支払い（払えなければ負け）
       while (pactDebt.length) { const d = pactDebt.shift(); if (!pay(d)) g.lost = g.lost || turn; }
+      // 相手のターンに相手が唱えた呪文の数（環境の平均）だけ、Deep-Sea Kraken 型の時間カウンターを減らす
+      // 自分が先手なら相手は後手で、自分の t ターン目の前に相手の t-1 ターン目がある。後手なら相手の t ターン目がある
+      if (deck.oppSpells) {
+        const ot = onPlay ? turn - 1 : turn;
+        const arr = onPlay ? deck.oppSpells.draw : deck.oppSpells.play;
+        const n = ot >= 1 ? (arr[ot - 1] || 0) * (deck.opponents || 1) : 0;
+        if (n) { oppCastTotal += n; suspended.forEach(x => { if (x.c.selfTime === 'oppCast') x.n -= n; }); }
+      }
       // アップキープ: 待機中のカードの時間カウンターを1つ取り除き、0になったら唱える
       for (let i = suspended.length - 1; i >= 0; i--) {
         if (--suspended[i].n <= 0) { const x = suspended.splice(i, 1)[0]; castFree(x.c, 'suspend'); }
@@ -1651,6 +1669,19 @@
       act(false);
       for (let k = 0; k < 10 && playLand(); k++) act(false); // 追加の土地プレイ・バウンスで戻した土地
       act(true);
+      // ストーム: ほかに唱えられるものを全部唱えたあとに、ストームのカードを撃てばストームはいくつか（撃つかどうかは決めない）
+      // 手札に残っている儀式・Lotus Petal も唱えれば1つずつ増える（マナは増えるので支払いの邪魔にはならない）
+      {
+        const sc = hand.find(c => c.storm);
+        let sv = null;
+        if (sc) {
+          const extra = hand.filter(c => c.fast && c.fast.hand && ['ritual', 'petal'].includes(c.fast.hand.kind) && (c.fast.hand.kind === 'petal' || canPay(effCost(c)))).length;
+          if (canPay(effCost(sc))) sv = spellsNow + extra;
+        }
+        g.storm.push(sv);
+      }
+      g.spells.push(spellsNow);
+      g.oppCast.push(oppCastTotal);
       // 集計: 出せるマナ（使った分も含む）、何もできなかったか、使い残し、妨害を構えられたか
       const total = manaOf(bf) + rocks.reduce((s, r) => s + (r.sick ? 0 : r.amt), 0) + (floated ? floated.amt : 0);
       const left = sources().filter(x => !x.fast).reduce((s, x) => s + x.amt, 0);
@@ -1780,7 +1811,10 @@
     const actsAgg = Array.from({ length: turns }, () => Object.fromEntries(EK.map(k => [k, 0])));
     const rmAgg = {};
     const selfTimeAgg = {}; // カード名 → { sus: 待機中だったゲーム数, left: 残りの時間カウンターの合計 }（ターンごと）
-    const sacAgg = Array(turns).fill(0), oppGyAgg = Array(turns).fill(0);
+    const sacAgg = Array(turns).fill(0), oppGyAgg = Array(turns).fill(0), oppCastAgg = Array(turns).fill(0);
+    const SK = [2, 4, 6, 8, 10];
+    const spellsAgg = Array(turns).fill(0), spellsGe = Array.from({ length: turns }, () => Object.fromEntries(SK.map(k => [k, 0])));
+    const stormAgg = Array.from({ length: turns }, () => Object.assign({ can: 0, sum: 0 }, Object.fromEntries(SK.map(k => [k, 0]))));
     const curveAgg = {}; // カード名 → { ok, mana, color, miss: {色: 回数}, cyc, either }
     const cycledAgg = {}; // カード名 → サイクリングした回数
     const viaAgg = {};
@@ -1806,6 +1840,9 @@
       r.acts.forEach((a, t) => EK.forEach(k => { actsAgg[t][k] += a[k]; }));
       r.sacable.forEach((n, t) => { sacAgg[t] += n; });
       r.oppGy.forEach((n, t) => { oppGyAgg[t] += n; });
+      r.oppCast.forEach((n, t) => { oppCastAgg[t] += n; });
+      r.spells.forEach((n, t) => { spellsAgg[t] += n; SK.forEach(k => { if (n >= k) spellsGe[t][k]++; }); });
+      r.storm.forEach((v, t) => { if (v == null) return; const o = stormAgg[t]; o.can++; o.sum += v; SK.forEach(k => { if (v >= k) o[k]++; }); });
       r.selfTime.forEach((m, t) => Object.entries(m).forEach(([name, n]) => {
         const o = selfTimeAgg[name] = selfTimeAgg[name] || { sus: Array(turns).fill(0), left: Array(turns).fill(0) };
         o.sus[t]++; o.left[t] += n;
@@ -1867,6 +1904,11 @@
       // 自分で時間カウンターを減らせる待機カード: 待機中だった率と、待機中のときの残りの時間カウンター（＝出すのに必要な生け贄の数）の平均
       selfTime: Object.fromEntries(Object.entries(selfTimeAgg).map(([n, o]) => [n, { kind: (deck.cards.find(c => c.name === n) || {}).selfTime, suspended: f(o.suspended || o.sus), need: o.left.map((v, t) => o.sus[t] ? v / o.sus[t] : null) }])),
       oppGy: f(oppGyAgg), // 相手の墓地に送ったカードの枚数（そのターンまでの累計の平均）
+      oppCast: f(oppCastAgg), // 相手が唱えた呪文の数（環境の平均。そのターンまでの累計）
+      // そのターンに唱えた呪文の数（儀式・Lotus Petal・タダで唱えたものを含む）の平均と、N回以上唱えた率
+      spells: { avg: f(spellsAgg), ge: spellsGe.map(o => Object.fromEntries(SK.map(k => [k, o[k] / iters]))) },
+      // ストームのカードをそのターンの最後に撃てた率（can）、撃ったときのストームの平均（avg）、ストームが N 以上になった率（ゲーム全体に対して）
+      storm: stormAgg.map(o => Object.assign({ can: o.can / iters, avg: o.can ? o.sum / o.can : null }, Object.fromEntries(SK.map(k => [k, o[k] / iters])))),
       sacable: f(sacAgg), // 生け贄にできるパーマネント（土地・クリーチャー・アーティファクト）の平均
       // 色ごとに出せるマナの平均（その色だけを出すとしたとき）
       colorMana: cmAgg.map(a => Object.fromEntries(CK.map(k => [k, a[k] / iters]))),
@@ -1921,6 +1963,9 @@
     const autoKey = false;
     const deck = prepare(entries, keyNames);
     deck.combos = opts.combos || []; // [{ name, pieces: [[カード名…], …] }]
+    // 相手が唱える呪文の数（環境の平均。{ play: [1〜6T], draw: [...] }）と対戦相手の人数。Deep-Sea Kraken 型の待機に使う
+    deck.oppSpells = opts.oppSpells || null;
+    deck.opponents = opts.opponents || 1;
     deck.groups = opts.groups || {};
     deck.traceN = opts.trace || 0;
     // 既定でマリガンする。ただし2ターン目までに使えるカードがデッキに1枚もない（重いカードだけの）デッキには、基準を当てはめない
@@ -1960,7 +2005,8 @@
       return { name, qty, without: r.keyBy[T - 1] };
     });
     const keyCmc = Object.fromEntries(keyNames.map(n => { const c = deck.cards.find(x => x.name === n); return [n, c ? c.cmc : 0]; }));
-    return { turns, iters, play, draw, tron, accel, hasDisrupt, keyNames, keyCmc, autoKey, keyTurn: T, enablers, access, mulligan: deck.mulligan, mullSkipped: deck.mullSkipped };
+    const hasStorm = deck.cards.some(c => c.storm);
+    return { turns, iters, play, draw, tron, accel, hasDisrupt, hasStorm, oppSpells: deck.oppSpells, keyNames, keyCmc, autoKey, keyTurn: T, enablers, access, mulligan: deck.mulligan, mullSkipped: deck.mullSkipped };
   }
 
   // カードが行う行動（行動干渉が効くもの）: fetch / search / draw / life / extra の配列

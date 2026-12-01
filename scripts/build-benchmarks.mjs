@@ -341,6 +341,10 @@ function simOf(ds) {
     combo: r2([3, 4, 5].map(t => s.combo[t - 1])),
     // 1〜6ターン目それぞれに行った行動の平均回数（行動干渉が間に合うかを見るため、全ターン分）
     acts: s.acts.map(r2o),
+    // 1〜6ターン目それぞれに唱えた呪文の数の平均（儀式・タダで唱えたものを含む。Deep-Sea Kraken 型の待機に使う）
+    spells: r2(s.spells.avg),
+    // ストームのカードを持つデッキ: 3・4・5ターン目にストームのカードを撃てた率とストームの平均
+    ...(s.storm.some(o => o.can > 0) ? { storm: [3, 4, 5].map(t => ({ can: +s.storm[t - 1].can.toFixed(2), avg: s.storm[t - 1].avg == null ? null : +s.storm[t - 1].avg.toFixed(1) })) } : {}),
     // 3・4・5ターン目に色ごとに出せるマナ（その色だけを出すとしたとき。Nykthos は信心の多い色）
     colorMana: [3, 4, 5].map(t => r2o(s.colorMana[t - 1])),
     // カーブどおりに唱えられる率（枚数で重み付け）と、払えなかった内訳

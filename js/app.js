@@ -473,6 +473,23 @@
   // 計算に少し時間がかかるので、デッキが変わったら後から計算して描き直す
   let simCache = { sig: null, result: null, pending: false };
   const pctTxt = x => `${Math.round(x * 100)}%`;
+  /** フォーマットの上位デッキが1〜6ターン目に唱える呪文の数（シェアで重み付けした平均）。ベンチマークがなければ null */
+  function metaOppSpells() {
+    const cmp = metaComparison();
+    const meta = cmp && cmp.bench && cmp.bench.meta;
+    if (!meta) return null;
+    const out = { play: Array(6).fill(0), draw: Array(6).fill(0) };
+    let w = 0;
+    for (const m of meta) {
+      const sp = m.sim && m.sim.play && m.sim.play.spells, sd = m.sim && m.sim.draw && m.sim.draw.spells;
+      if (!sp || !sd) continue;
+      w += m.share;
+      for (let t = 0; t < 6; t++) { out.play[t] += m.share * (sp[t] || 0); out.draw[t] += m.share * (sd[t] || 0); }
+    }
+    if (!w) return null;
+    for (let t = 0; t < 6; t++) { out.play[t] = +(out.play[t] / w).toFixed(2); out.draw[t] = +(out.draw[t] / w).toFixed(2); }
+    return out;
+  }
   function renderManaSim(a) {
     const box = $('#manaSim');
     if (!window.ManaSim) { box.innerHTML = ''; return []; }
@@ -480,7 +497,8 @@
     // デッキに登録済みのコンボ（パーツとデッキ要件がそろっているもの）を一人回しでもそろったか見る
     const lands = state.main.filter(e => rolesOf(e).includes('land')).reduce((s, e) => s + e.qty, 0);
     const combos = window.Combos ? Combos.detect({ main: state.main }, lands).filter(x => x.complete).map(x => ({ name: x.combo.name, pieces: x.combo.pieces })) : [];
-    const sig = list.map(e => `${e.qty}:${e.card.name}:${catOf(e)}`).sort().join('|') + '#' + combos.map(c => c.name).join('|') + '#v12';
+    const opSig = (() => { const o = metaOppSpells(); return o ? o.play.join(',') : '-'; })();
+    const sig = list.map(e => `${e.qty}:${e.card.name}:${catOf(e)}`).sort().join('|') + '#' + combos.map(c => c.name).join('|') + '#' + opSig + '#v13';
     if (simCache.sig !== sig) {
       simCache = { sig, result: null, pending: true };
       box.innerHTML = list.length ? '<p class="hint">一人回し中…</p>' : '';
@@ -494,7 +512,9 @@
         try {
           const ents = list.map(e => ({ qty: e.qty, card: e.card, cat: catOf(e) }));
           // 本体はノーマリガン（7枚を必ずキープ）。比較用に必ず1回マリガンした6枚（回数は少なめ）と、キープ基準でのキープ率
-          r = ManaSim.simulate(ents, { combos, groups });
+          // 相手が唱える呪文の数（フォーマットの上位デッキをシェアで重み付けした平均。比較なしでも使う）。Deep-Sea Kraken 型の待機に使う
+          const oppSpells = metaOppSpells();
+          r = ManaSim.simulate(ents, { combos, groups, oppSpells });
           if (r) { r.oneMull = ManaSim.simulate(ents, { combos, iters: 600, forceMull: 1 }); r.keep = ManaSim.keepRates(ents); }
         } catch (err) { console.error(err); }
         if (r) r.comboNames = combos.map(c => c.name);
@@ -565,7 +585,8 @@
         ac.time && ac.time.length ? `時間カウンターを取り除く（${ac.time.join('、')}・一人回しでは未対応）` : '',
         ac.free && ac.free.length ? `手札からマナ・コストを支払わずに唱える（${ac.free.join('、')}・一人回しでは未対応）` : ''
       ].filter(Boolean).join('／') || 'なし（待機か、普通に唱えるだけ）';
-      suspendHTML = `<h3>待機・マナ・コストを持たないカード</h3>
+      const krakenNote = !r.oppSpells && list.some(e => /Whenever an opponent casts a spell[^.]*time counter/i.test(e.card.oracle || '')) ? '<p class="hint">相手が呪文を唱えると時間カウンターが減るカードは、フォーマットを選ぶと環境の平均で計算するよ（いまは待機しない扱い）。</p>' : '';
+      suspendHTML = `<h3>待機・マナ・コストを持たないカード</h3>${krakenNote}
         <p class="hint">デッキにあるアクセス手段: ${esc(accessTxt)}</p>
         <div class="sim-scroll"><table class="meta-table sim-table"><tr><th>カード</th>${TT.map(t => `<th>${t}Tまでに唱えた</th>`).join('')}<th>4Tまでの手段（先手）</th></tr>
         ${r.play.suspend.map(x => `<tr><td>${esc(x.name)}×${x.qty}${x.n != null ? `<span class="muted">（待機${x.n}）</span>` : ''}</td>
@@ -573,6 +594,12 @@
           <td>${Object.entries(x.via).filter(([, v]) => (v[3] || 0) >= 0.005).map(([k, v]) => `${VIA[k] || k} ${pctTxt(v[3])}`).join('・') || '-'}</td></tr>`).join('')}
         </table></div>
         ${Object.entries(r.play.selfTime || {}).map(([name, o]) => {
+          if (o.kind === 'oppCast') return `<p class="hint">${esc(name)}（相手が呪文を唱えると時間カウンターが減る）: 相手が唱える呪文の数は、フォーマットの上位デッキの平均（シェアで重み付け）を使っています（先手の平均）。</p>
+        <div class="sim-scroll"><table class="meta-table sim-table"><tr><th></th>${TT.map(t => `<th>${t}T</th>`).join('')}</tr>
+          <tr><td>待機している率</td>${TT.map(t => `<td>${pctTxt(o.suspended[t - 1])}</td>`).join('')}</tr>
+          <tr><td>残りの時間カウンター</td>${TT.map(t => `<td>${o.need[t - 1] == null ? '-' : o.need[t - 1].toFixed(1)}</td>`).join('')}</tr>
+          <tr><td>相手が唱えた呪文（累計）</td>${TT.map(t => `<td>${(r.play.oppCast || [])[t - 1] != null ? r.play.oppCast[t - 1].toFixed(1) : '-'}</td>`).join('')}</tr>
+        </table></div>`;
           const opp = o.kind === 'oppGy';
           return `<p class="hint">${esc(name)}（${opp ? '相手の墓地にカードが置かれると時間カウンターが減る' : '自分で時間カウンターを減らせる'}）: ${opp
             ? '自分のカード（手札破壊・切削・小悪疫など）で相手の墓地に送った枚数だけ減らしています。除去など相手の盤面次第で送るカードは数えていないので、実際はもう少し早く出せます（先手の平均）。'
@@ -632,6 +659,9 @@
       ${row('使い残し', t => r.play.unused[t].toFixed(1))}
       ${r.play.acts && r.play.acts.some(a => a.ld >= 0.01) ? row('土地妨害（回）', t => r.play.acts[t].ld.toFixed(2)) : ''}
       ${r.play.acts && r.play.acts.some(a => a.fire >= 0.01) ? row('待機した妨害を撃った（回）', t => r.play.acts[t].fire.toFixed(2)) : ''}
+      ${r.play.spells ? row('唱えた呪文（回）', t => r.play.spells.avg[t].toFixed(1)) : ''}
+      ${r.hasStorm ? row('ストームを撃てた率', t => pctTxt(r.play.storm[t].can)) + row('撃てたときのストーム', t => r.play.storm[t].avg == null ? '-' : r.play.storm[t].avg.toFixed(1)) +
+        [4, 6, 8, 10].map(k => row(`ストーム${k}以上`, t => pctTxt(r.play.storm[t][k]))).join('') : ''}
       ${r.hasDisrupt ? row('妨害を手札に持つ', t => pctTxt(r.play.inHand[t])) : ''}
       ${r.hasDisrupt ? row('妨害を構えられた', t => pctTxt(r.play.held[t])) : ''}
       </table></div>`;
@@ -1066,6 +1096,8 @@
           brow('Blood Moon下のマナ', (s, i) => m.sim[s].lands[i].alt.moon) + brow('Damping Sphere下', (s, i) => m.sim[s].lands[i].alt.sphere) +
           brow('Back to Basics下', (s, i) => m.sim[s].lands[i].alt.b2b) + brow('土地1枚破壊後', (s, i) => m.sim[s].lands[i].alt.ld) : ''}
         ${actRows(m.sim, brow)}
+        ${m.sim.play.spells ? brow('唱えた呪文（回）', (s, i) => m.sim[s].spells[i + 2] || 0) : ''}
+        ${m.sim.play.storm ? brow('ストームを撃てた率', (s, i) => m.sim[s].storm[i].can, pct) : ''}
         ${m.sim.hasDisrupt ? brow('妨害を構える', (s, i) => m.sim[s].held[i], pct) : ''}
         ${m.sim.combos && m.sim.combos.length ? brow('コンボがそろう', (s, i) => m.sim[s].combo[i], pct) : ''}
         </table></div>`;
