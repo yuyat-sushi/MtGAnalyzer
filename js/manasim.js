@@ -686,13 +686,15 @@
       // 手札のカードをライブラリーに戻せる（Brainstorm）。続唱で唱えたいカードを素引きしたときに戻せる
       // ストーム（Grapeshot・Tendrils of Agony・Empty the Warrens）
       info.storm = !land && ((c.keywords || []).some(k => /^storm$/i.test(k)) || /(?:^|\n)\s*Storm\b/.test(frontOracle(c)));
-      // ストームのカードの使われ方: 'finish'（勝ち手段: 相手にダメージ・トークン・相手を切削）／'react'（相手に合わせて撃つインスタント: 打ち消し・ライフ回復）／
+      // ストームのカードの使われ方: 'finish'（勝ち手段: 相手にダメージ・トークン・相手を切削）／'react'（相手に合わせて撃つインスタント: 打ち消し・ライフ回復）／'engine'（めくって唱える・墓地から唱える）／
       // null（それ以外は普通に唱える。登録したコンボのパーツなら simulate で 'combo' にする）
       info.stormRole = null;
       if (info.storm) {
         const eff = new Set(Tags.analyze(c).abilities.flatMap(a => a.effects || []));
         if (eff.has('drain') || eff.has('token') || eff.has('removal') || /target player mills/i.test(frontOracle(c))) info.stormRole = 'finish';
         else if (/\bInstant\b/.test(frontType(c)) && (eff.has('counter') || eff.has('lifegain'))) info.stormRole = 'react';
+        // エンジン: 他のカードをめくって／墓地から唱える（Mind's Desire・Storm of Memories・Galvanic Relay）
+        else if (/\byou may (?:play|cast) (?:that card|it|them|those cards)\b/i.test(frontOracle(c)) || /\bcast [^.]* without paying (?:its|their) mana costs?/i.test(frontOracle(c))) info.stormRole = 'engine';
       }
       info.putBack = !land && /put (?:\w+ )?cards? from your hand (?:on top of|on the bottom of|into) your library/i.test(frontOracle(c));
       // マナ・コストを持たないカード（Living End、Ancestral Vision など）は手札から普通には唱えられない
@@ -1682,7 +1684,7 @@
       // ストーム: ほかに唱えられるものを全部唱えたあとに、ストームのカードを撃てばストームはいくつか（撃つかどうかは決めない）
       // 手札に残っている儀式・Lotus Petal も唱えれば1つずつ増える（マナは増えるので支払いの邪魔にはならない）
       {
-        const sc = hand.find(c => c.stormRole === 'finish' || c.stormRole === 'combo');
+        const sc = hand.find(c => c.stormRole === 'finish' || c.stormRole === 'combo' || c.stormRole === 'engine');
         let sv = null;
         if (sc) {
           const extra = hand.filter(c => c.fast && c.fast.hand && ['ritual', 'petal'].includes(c.fast.hand.kind) && (c.fast.hand.kind === 'petal' || canPay(effCost(c)))).length;
@@ -2018,7 +2020,7 @@
       return { name, qty, without: r.keyBy[T - 1] };
     });
     const keyCmc = Object.fromEntries(keyNames.map(n => { const c = deck.cards.find(x => x.name === n); return [n, c ? c.cmc : 0]; }));
-    const hasStorm = deck.cards.some(c => c.stormRole === 'finish' || c.stormRole === 'combo');
+    const hasStorm = deck.cards.some(c => c.stormRole === 'finish' || c.stormRole === 'combo' || c.stormRole === 'engine');
     return { turns, iters, play, draw, tron, accel, hasDisrupt, hasStorm, oppSpells: deck.oppSpells, keyNames, keyCmc, autoKey, keyTurn: T, enablers, access, mulligan: deck.mulligan, mullSkipped: deck.mullSkipped };
   }
 

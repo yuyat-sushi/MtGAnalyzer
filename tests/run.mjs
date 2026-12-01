@@ -260,7 +260,7 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   Combos.setCombos(JSON.parse(fs.readFileSync(path.join(ROOT, 'data/combos.json'), 'utf8')));
   const deck = list => list.map(([qty, n, cat]) => ({ qty, card: card(n), cat }));
   const role = n => ManaSim._test.prepare(deck([[4, n, 'combo'], [4, 'Mountain', 'land']]), []).cards.find(c => c.name === n).stormRole;
-  const want = { 'Tendrils of Agony': 'finish', Grapeshot: 'finish', 'Empty the Warrens': 'finish', 'Brain Freeze': 'finish', 'Weather the Storm': 'react', Flusterstorm: 'react', 'Reaping the Graves': null };
+  const want = { 'Tendrils of Agony': 'finish', Grapeshot: 'finish', 'Empty the Warrens': 'finish', 'Brain Freeze': 'finish', 'Weather the Storm': 'react', Flusterstorm: 'react', 'Reaping the Graves': null, "Mind's Desire": 'engine', 'Storm of Memories': 'engine', 'Galvanic Relay': 'engine' };
   for (const [n, w] of Object.entries(want)) eq('ストームの使われ方', n, role(n), w);
   const swamp = Object.assign({}, card('Plains'), { name: 'Swamp', typeLine: 'Basic Land — Swamp', oracle: '({T}: Add {B}.)', producedMana: ['B'] });
   const cyc = [[4, 'Reaping the Graves', 'combo'], [4, 'Drannith Stinger', 'win'], [4, 'Drannith Healer', 'resource'], [8, 'Dark Ritual', 'mana'], [4, 'Songs of the Damned', 'mana'], [12, 'Mountain', 'land'], [12, 'Swamp', 'land'], [12, 'Llanowar Elves', 'mana']];
@@ -277,6 +277,9 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   // Weather the Storm: 相手に合わせて撃つので唱えず、ストームの表にも出さない
   const fog = ManaSim.simulate(deck([[4, 'Weather the Storm', 'resource'], [24, 'Forest', 'land'], [32, 'Llanowar Elves', 'mana']]), { iters: 300 });
   check('ストームの使われ方', 'Weather the Storm は構えたまま（唱えず、ストームの表にも出さない）', !(fog.play.castBy['Weather the Storm'] || [0])[5] && !fog.hasStorm);
+  // Galvanic Relay: エンジンなので唱えず、撃てばいくつかを出す
+  const relay = ManaSim.simulate(deck([[4, 'Galvanic Relay', 'combo'], [36, 'Mountain', 'land'], [20, 'Lightning Bolt', 'removal']]), { iters: 300 });
+  check('ストームの使われ方', 'Galvanic Relay はエンジンとして唱えず、ストームの表を出す', !(relay.play.castBy['Galvanic Relay'] || [0])[5] && relay.hasStorm && relay.play.storm[3].can > 0, JSON.stringify(relay.play.storm[3]));
 }
 
 // ---------- 結果 ----------
