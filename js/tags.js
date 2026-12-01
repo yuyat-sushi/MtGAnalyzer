@@ -272,10 +272,50 @@
   // 能力ではない構造の行（モード選択の見出し）
   const STRUCTURAL = /(^|, )choose (one|two|three|four|any number|one or both|one or more|up to [a-z]+)\b[^.]*—$|^choose one\. if you control/;
 
+  // ---------- 自分を指す言葉 ----------
+  // 効果文の自分の書き方は「カード名」「伝説の短い名前（Ajani）」「this creature / this land …」が混ざっている。
+  // relations.js・manasim.js は「~」に、このファイルの判定は「this <種類>」に揃えて読む
+  const SELF_WORDS = 'land|creature|artifact|enchantment|card|spell|permanent|planeswalker|saga|aura|equipment|vehicle|battle|siege|class|case|room';
+  const SELF_THIS_RE = new RegExp(`\\b[Tt]his (?:${SELF_WORDS})\\b`, 'g');
+  const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  /** カードの自分の名前（全体・各面・伝説の短い名前）。長い順 */
+  function selfNames(card) {
+    const full = String((card && card.name) || '').replace(/[’‘]/g, "'");
+    const set = new Set([full, ...full.split(' // ')]);
+    for (const n of [...set]) { const sh = n.split(',')[0]; if (sh.length >= 4 && sh !== n) set.add(sh); }
+    return [...set].filter(Boolean).sort((a, b) => b.length - a.length);
+  }
+  const replaceNames = (text, card, to) => {
+    let t = String(text || '').replace(/[’‘]/g, "'");
+    for (const n of selfNames(card)) t = t.replace(new RegExp(`(?<![A-Za-z'])${escRe(n)}(?![A-Za-z])`, 'g'), to);
+    return t;
+  };
+  /** 自分を指す言葉を「~」に揃える（カード名・短い名前・this creature など） */
+  function selfToTilde(text, card) {
+    return replaceNames(text, card, '~').replace(SELF_THIS_RE, '~');
+  }
+  /** 面のタイプから「this <種類>」の言葉を決める */
+  function selfWordOf(type) {
+    const t = String(type || '');
+    if (/\bCreature\b/.test(t)) return 'this creature';
+    if (/\b(Instant|Sorcery)\b/.test(t)) return 'this spell';
+    if (/\bPlaneswalker\b/.test(t)) return 'this planeswalker';
+    if (/\bLand\b/.test(t)) return 'this land';
+    if (/\bArtifact\b/.test(t)) return 'this artifact';
+    if (/\bEnchantment\b/.test(t)) return 'this enchantment';
+    if (/\bBattle\b/.test(t)) return 'this battle';
+    return 'this permanent';
+  }
+  /** カード名・短い名前で書かれた自分を「this <種類>」に揃える（このファイルの正規表現は this の書き方で書いてある） */
+  function selfToThis(text, card, type) {
+    return replaceNames(text, card, selfWordOf(type));
+  }
+
   function analyze(card) {
     if (!card) return { abilities: [], tags: [], tokens: [], evasion: false, power: null, speed: 'sorcery' };
     const abilities = [], untagged = [];
-    faces(card).filter(f => f.playable).forEach(({ type, text: faceText }) => {
+    faces(card).filter(f => f.playable).forEach(({ type, text: faceText0 }) => {
+      const faceText = selfToThis(faceText0, card, type);
       const isSpell = /\b(Instant|Sorcery)\b/.test(type);
       let prev = null;
       for (const raw of faceText.split('\n')) {
@@ -532,5 +572,5 @@
 
   const tagLabel = t => `${EFFECT_MAP[t.effect].label} × ${TRIGGERS[t.trigger].label}`;
 
-  return { TRIGGERS, KINDS, kindOf, EFFECTS, EFFECT_MAP, analyze, tagLabel, detailOf, tokensOf, playableOracle, backFace, ultimateFace };
+  return { TRIGGERS, KINDS, kindOf, EFFECTS, EFFECT_MAP, analyze, selfNames, selfToTilde, selfToThis, tagLabel, detailOf, tokensOf, playableOracle, backFace, ultimateFace };
 });

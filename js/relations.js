@@ -7,7 +7,7 @@
   const api = factory(root);
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Relations = api;
-})(typeof window !== 'undefined' ? window : globalThis, function () {
+})(typeof window !== 'undefined' ? window : globalThis, function (root) {
   'use strict';
 
   // 線の種類（並び順は凡例の順）。directed=false は向きのない線
@@ -46,7 +46,11 @@
     return [...new Set((String(c.manaCost || '').match(/\{([WUBRG])(?:\/[WUBRGP])?\}/g) || []).map(s => s[1]))];
   };
   // 自分の名前を「this」に置きかえた効果文（名前の参照と区別するため）
+  // 自分の名前・伝説の短い名前・「this creature」などを「~」に揃えた効果文（名前の参照と区別するため）
+  const TagsApi = () => root.Tags || (typeof require === 'function' ? require('./tags.js') : null);
   const selfText = c => {
+    const T = TagsApi();
+    if (T && T.selfToTilde) return T.selfToTilde(textOf(c), c);
     let t = textOf(c);
     for (const n of [nameOf(c), frontName(c), ...(c.faceNames || [])]) {
       if (n) t = t.split(norm(n)).join('~');

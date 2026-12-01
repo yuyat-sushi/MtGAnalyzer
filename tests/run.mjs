@@ -93,21 +93,41 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   yes('Plains', 'Glacial Fortress', 'mana'); no('Mountain', 'Glacial Fortress', 'mana');
   yes("Urza's Mine", "Urza's Tower", 'mana');
   yes('Amulet of Vigor', 'Simic Growth Chamber', 'mana');
-  yes('Amulet of Vigor', 'Raucous Theater', 'mana', true); // 「This land enters tapped.」の書き方（PR②で直す）
+  yes('Amulet of Vigor', 'Raucous Theater', 'mana'); // 「This land enters tapped.」の書き方
   // エネルギー
   yes('Galvanic Discharge', 'Guide of Souls', 'energy'); yes('Guide of Souls', 'Galvanic Discharge', 'energy'); yes('Static Prison', 'Guide of Souls', 'energy');
   // 死亡誘発
   yes('Goblin Bombardment', 'Ajani, Nacatl Pariah', 'trigger'); yes('Viscera Seer', 'Grim Haruspex', 'trigger');
-  // 「When this creature dies」「Whenever this creature or another creature dies」の書き方（PR②で直す）
-  yes('Goblin Bombardment', 'Solemn Simulacrum', 'trigger', true); yes('Viscera Seer', 'Blood Artist', 'trigger', true);
+  // 「When this creature dies」「Whenever this creature or another creature dies」の書き方
+  yes('Goblin Bombardment', 'Solemn Simulacrum', 'trigger'); yes('Viscera Seer', 'Blood Artist', 'trigger');
   check('ウェブマップ', "Liliana's Triumph からは線を引かない", !edges.some(e => e.from === "Liliana's Triumph"));
   // サーチ
   yes('Ranger-Captain of Eos', 'Ragavan, Nimble Pilferer', 'search'); yes('Ranger-Captain of Eos', 'Ocelot Pride', 'search');
   no('Ranger-Captain of Eos', 'Ajani, Nacatl Pariah', 'search');
   yes('Arid Mesa', 'Sacred Foundry', 'search'); yes('Flooded Strand', 'Plains', 'search'); no('Flooded Strand', 'Mountain', 'search');
-  // 墓地（フェッチは「Sacrifice this land」の書き方。PR②で直す）
-  yes('Arid Mesa', 'Phlage, Titan of Fire\'s Fury', 'graveyard', true);
+  // 墓地（フェッチは「Sacrifice this land」の書き方）
+  yes('Arid Mesa', 'Phlage, Titan of Fire\'s Fury', 'graveyard');
   yes('Seasoned Pyromancer', 'Phlage, Titan of Fire\'s Fury', 'graveyard');
+}
+
+// ---------- 自分を指す言葉（Tags.selfToTilde / selfToThis） ----------
+{
+  const T = Tags;
+  eq('自分を指す言葉', '名前', T.selfToTilde('When Blood Artist enters, draw.', card('Blood Artist')), 'When ~ enters, draw.');
+  eq('自分を指す言葉', 'this creature', T.selfToTilde('Whenever this creature or another creature dies', card('Blood Artist')), 'Whenever ~ or another creature dies');
+  eq('自分を指す言葉', 'this land / this card', T.selfToTilde('If this card is in your opening hand, put this land onto the battlefield.', card('Gemstone Caverns')), 'If ~ is in your opening hand, put ~ onto the battlefield.');
+  eq('自分を指す言葉', '伝説の短い名前', T.selfToTilde('When Ajani enters, exile Ajani.', card('Ajani, Nacatl Pariah')), 'When ~ enters, exile ~.');
+  eq('自分を指す言葉', 'this token は自分ではない', T.selfToTilde('This token gets +1/+1.', card("Urza's Saga")), 'This token gets +1/+1.');
+  eq('自分を指す言葉', 'ほかのカード名は置き換えない', T.selfToTilde("If you control an Urza's Mine, add {C}{C}.", card("Urza's Tower")), "If you control an Urza's Mine, add {C}{C}.");
+  eq('自分を指す言葉', '名前 → this creature', T.selfToThis('When Phlage enters, sacrifice it.', card("Phlage, Titan of Fire's Fury"), 'Legendary Creature — Elder Giant'), 'When this creature enters, sacrifice it.');
+  // 名前の書き方と this の書き方で、ウェブマップの線が同じになる
+  const old = (n, text) => Object.assign({}, card(n), { oracle: text });
+  const mk = list => Relations.build(list.map(c => ({ name: c.name, qty: 4, card: c }))).edges.map(e => `${e.from}>${e.to}>${e.type}`).sort();
+  const thisForm = mk([card('Viscera Seer'), card('Blood Artist'), card('Solemn Simulacrum'), card('Amulet of Vigor'), card('Raucous Theater')]);
+  const nameForm = mk([card('Viscera Seer'), old('Blood Artist', 'Whenever Blood Artist or another creature dies, target player loses 1 life and you gain 1 life.'),
+    old('Solemn Simulacrum', 'When Solemn Simulacrum enters, you may search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.\nWhen Solemn Simulacrum dies, you may draw a card.'),
+    card('Amulet of Vigor'), old('Raucous Theater', '({T}: Add {B} or {R}.)\nRaucous Theater enters tapped.\nWhen Raucous Theater enters, surveil 1.')]);
+  eq('自分を指す言葉', '名前の書き方と this の書き方で線が同じ', nameForm, thisForm);
 }
 
 // ---------- 一人回し（ManaSim.simulate） ----------
