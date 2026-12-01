@@ -319,6 +319,35 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   check('決めに行くターン', 'Demonic Tutor で勝ち手段を持ってきて撃てる', at(tut, 3).can > at(noTut, 3).can + 0.2, `${at(noTut, 3).can.toFixed(2)} → ${at(tut, 3).can.toFixed(2)}`);
 }
 
+// ---------- ストームの段階2の後半（High Tide・Wish でサイドボードから） ----------
+{
+  const deck = list => list.map(([qty, n]) => ({ qty, card: card(n), cat: /^(Swamp|Island|Mountain|Forest|Plains)$/.test(n) ? 'land' : 'x' }));
+  const prep = n => ManaSim._test.prepare(deck([[4, n], [4, 'Island']]), []).cards.find(c => c.name === n);
+  eq('High Tide', 'High Tide は島で増える', prep('High Tide').tide, 'Island');
+  eq('Wish', 'Burning Wish はソーサリーを持ってくる', prep('Burning Wish').wish, 'sorcery');
+  eq('Wish', 'Cunning Wish はインスタントを持ってくる', prep('Cunning Wish').wish, 'instant');
+  eq('Wish', 'Wish はなんでも', prep('Wish').wish, 'any');
+  const at = (r, t) => r.play.storm[t];
+  // High Tide: 島が4枚あれば Mind's Desire（6マナ）に届く
+  const md = [[4, "Mind's Desire"], [8, 'Brainstorm'], [8, 'Ponder'], [24, 'Island']];
+  const tide = ManaSim.simulate(deck([...md, [8, 'High Tide'], [8, 'Island']]), { iters: 600 });
+  const noTide = ManaSim.simulate(deck([...md, [16, 'Island']]), { iters: 600 });
+  check('High Tide', "High Tide があると Mind's Desire を早く撃てる", at(tide, 3).can > at(noTide, 3).can + 0.2, `${at(noTide, 3).can.toFixed(2)} → ${at(tide, 3).can.toFixed(2)}`);
+  // Wish: メインに勝ち手段がなくても、サイドボードから持ってきて撃てる
+  const main = [[12, 'Desperate Ritual'], [4, 'Rite of Flame'], [4, 'Burning Wish'], [16, 'Ponder'], [24, 'Mountain']];
+  const side = [{ qty: 1, card: card('Grapeshot') }, { qty: 1, card: card('Empty the Warrens') }];
+  const w = ManaSim.simulate(deck(main), { iters: 600, side });
+  check('Wish', 'サイドボードの勝ち手段を Burning Wish で持ってきて撃てる', w.hasStorm && at(w, 3).can > 0.3, w.hasStorm && JSON.stringify(at(w, 3)));
+  const noSide = ManaSim.simulate(deck(main), { iters: 300 });
+  check('Wish', 'サイドボードに勝ち手段がなければストームの表は出さない', !noSide.hasStorm);
+  const cw = ManaSim.simulate(deck([...main.slice(0, 2), [4, 'Cunning Wish'], ...main.slice(3)]), { iters: 300, side });
+  check('Wish', 'Cunning Wish ではソーサリーの勝ち手段を持ってこられない', !cw.hasStorm);
+  // Lion's Eye Diamond: ストームでないデッキでは、手札がたくさんあるうちは使わない
+  const led = ManaSim.simulate(deck([[4, "Lion's Eye Diamond"], [20, 'Ponder'], [12, 'Lightning Bolt'], [24, 'Mountain']]), { iters: 300 });
+  const led0 = ManaSim.simulate(deck([[4, 'Ponder'], [20, 'Ponder'], [12, 'Lightning Bolt'], [24, 'Mountain']]), { iters: 300 });
+  check("Lion's Eye Diamond", 'ストームでないデッキでは1ターン目のマナを大きく増やさない', led.play.avg[0] < led0.play.avg[0] + 0.3, `${led0.play.avg[0].toFixed(2)} → ${led.play.avg[0].toFixed(2)}`);
+}
+
 // ---------- 結果 ----------
 for (const r of results) console.log(r);
 console.log(`\n${pass} passed, ${fail} failed` + (todoFail + todoPass ? `, todo ${todoFail}（通るようになった todo: ${todoPass}）` : ''));
