@@ -9,7 +9,7 @@
    ]
   },
   {
-   "pattern": "{N}: remove an ice counter from this land.",
+   "pattern": "{N}: remove an ice counter from ~.",
    "kind": "activated",
    "decks": 188,
    "cards": [
@@ -17,7 +17,7 @@
    ]
   },
   {
-   "pattern": "when this creature is put into a graveyard from anywhere, its owner shuffles their graveyard into their library.",
+   "pattern": "when ~ is put into a graveyard from anywhere, its owner shuffles their graveyard into their library.",
    "kind": "triggered",
    "decks": 181,
    "cards": [
@@ -73,7 +73,7 @@
    ]
   },
   {
-   "pattern": "whenever an artifact you control enters, put a loyalty counter on this planeswalker.",
+   "pattern": "whenever an artifact you control enters, put a loyalty counter on ~.",
    "kind": "triggered",
    "decks": 113,
    "cards": [
@@ -145,7 +145,7 @@
    ]
   },
   {
-   "pattern": "when this creature enter, choose target opponent and up to one target creature they control. they reveal their hand. you may exile a nonland card from their hand or the chosen creature until this creature leave the battlefield.",
+   "pattern": "when ~ enter, choose target opponent and up to one target creature they control. they reveal their hand. you may exile a nonland card from their hand or the chosen creature until ~ leave the battlefield.",
    "kind": "triggered",
    "decks": 71,
    "cards": [
@@ -153,7 +153,7 @@
    ]
   },
   {
-   "pattern": "when this creature enters, sacrifice it unless it escaped.",
+   "pattern": "when ~ enters, sacrifice it unless it escaped.",
    "kind": "triggered",
    "decks": 70,
    "cards": [
@@ -161,7 +161,7 @@
    ]
   },
   {
-   "pattern": "as long as this planeswalker isn't on the battlefield, it's a N/N insect creature in addition to its other types.",
+   "pattern": "as long as ~ isn't on the battlefield, it's a N/N insect creature in addition to its other types.",
    "kind": "static",
    "decks": 68,
    "cards": [
@@ -226,7 +226,7 @@
    ]
   },
   {
-   "pattern": "this spell deals x damage divided as you choose among up to two target creatures and/or planeswalkers. if x is N or more, this spell deals twice x damage divided as you choose among them instead.",
+   "pattern": "~ deals x damage divided as you choose among up to two target creatures and/or planeswalkers. if x is N or more, ~ deals twice x damage divided as you choose among them instead.",
    "kind": "spell",
    "decks": 30,
    "cards": [
@@ -466,7 +466,7 @@
    ]
   },
   {
-   "pattern": "whenever this creature deals combat damage to a player, draw cards equal to its base power.",
+   "pattern": "whenever ~ deals combat damage to a player, draw cards equal to its base power.",
    "kind": "triggered",
    "decks": 6,
    "cards": [
@@ -498,7 +498,7 @@
    ]
   },
   {
-   "pattern": "N or N — this planeswalker deals damage equal to the number of loyalty counters on him to a creature or player, then [−N].",
+   "pattern": "N or N — ~ deals damage equal to the number of loyalty counters on him to a creature or player, then [−N].",
    "kind": "static",
    "decks": 6,
    "cards": [
@@ -506,7 +506,7 @@
    ]
   },
   {
-   "pattern": "N — [+N], and you may activate this planeswalker's loyalty ability two more times this turn.",
+   "pattern": "N — [+N], and you may activate ~'s loyalty ability two more times this turn.",
    "kind": "static",
    "decks": 6,
    "cards": [
@@ -562,7 +562,7 @@
    ]
   },
   {
-   "pattern": "as long as this planeswalker entered this turn, you may activate her loyalty abilities any time you could cast an instant.",
+   "pattern": "as long as ~ entered this turn, you may activate her loyalty abilities any time you could cast an instant.",
    "kind": "static",
    "decks": 5,
    "cards": [
@@ -682,7 +682,7 @@
    ]
   },
   {
-   "pattern": "if this creature would be put into a graveyard from anywhere, reveal this creature and shuffle it into its owner's library instead.",
+   "pattern": "if ~ would be put into a graveyard from anywhere, reveal ~ and shuffle it into its owner's library instead.",
    "kind": "static",
    "decks": 3,
    "cards": [
@@ -1063,7 +1063,6 @@
    "decks": 2,
    "roles": [
     "removal",
-    "spell",
     "reach",
     "protection"
    ],
@@ -1219,7 +1218,7 @@
     "decks": 163,
     "oracle": "Lightning Bolt deals 3 damage to any target.",
     "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
+     "removal:damage:creature/planeswalker/battle/player"
     ]
    },
    {
@@ -1301,7 +1300,7 @@
     "decks": 109,
     "oracle": "Choose one —\n• Surveil 2, then draw a card.\n• Prismari Charm deals 1 damage to each of one or two targets.\n• Return target nonland permanent to its owner's hand.",
     "detail": [
-     "removal:damage:spell",
+     "removal:damage:creature",
      "removal:bounce:creature/artifact/enchantment/planeswalker/battle"
     ]
    },
@@ -1642,14 +1641,6 @@
     ]
    },
    {
-    "name": "Lightning Bolt",
-    "decks": 163,
-    "oracle": "Lightning Bolt deals 3 damage to any target.",
-    "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
-    ]
-   },
-   {
     "name": "Sink into Stupor // Soporific Springs",
     "decks": 153,
     "oracle": "Return target spell or nonland permanent an opponent controls to its owner's hand.\n//\nAs this land enters, you may pay 3 life. If you don't, it enters tapped.\n{T}: Add {U}.",
@@ -1679,15 +1670,6 @@
     "oracle": "As long as this artifact is untapped, each spell that would cost less than three mana to cast costs three mana to cast. (Additional mana in the cost may be paid with any color of mana or colorless mana. For example, a spell that would cost {1}{B} to cast costs {2}{B} to cast instead.)",
     "detail": [
      "hate:lock:tax"
-    ]
-   },
-   {
-    "name": "Prismari Charm",
-    "decks": 109,
-    "oracle": "Choose one —\n• Surveil 2, then draw a card.\n• Prismari Charm deals 1 damage to each of one or two targets.\n• Return target nonland permanent to its owner's hand.",
-    "detail": [
-     "removal:damage:spell",
-     "removal:bounce:creature/artifact/enchantment/planeswalker/battle"
     ]
    },
    {
@@ -1833,27 +1815,11 @@
     ]
    },
    {
-    "name": "Grapeshot",
-    "decks": 10,
-    "oracle": "Grapeshot deals 1 damage to any target.\nStorm (When you cast this spell, copy it for each spell cast before it this turn. You may choose new targets for the copies.)",
-    "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
-    ]
-   },
-   {
     "name": "Tibalt's Trickery",
     "decks": 8,
     "oracle": "Counter target spell. Choose 1, 2, or 3 at random. Its controller mills that many cards, then exiles cards from the top of their library until they exile a nonland card with a different name than that spell. They may cast that card without paying its mana cost. Then they put the exiled cards on the bottom of their library in a random order.",
     "detail": [
      "counter:counter:spell"
-    ]
-   },
-   {
-    "name": "Fireblast",
-    "decks": 6,
-    "oracle": "You may sacrifice two Mountains rather than pay this spell's mana cost.\nFireblast deals 4 damage to any target.",
-    "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
     ]
    },
    {
@@ -1874,55 +1840,85 @@
     ]
    },
    {
-    "name": "Kolaghan's Command",
-    "decks": 4,
-    "oracle": "Choose two —\n• Return target creature card from your graveyard to your hand.\n• Target player discards a card.\n• Destroy target artifact.\n• Kolaghan's Command deals 2 damage to any target.",
-    "detail": [
-     "discard:discard:hand",
-     "removal:destroy:artifact",
-     "removal:damage:creature/planeswalker/battle/player/spell"
-    ]
-   },
-   {
-    "name": "Punishing Fire",
-    "decks": 4,
-    "oracle": "Punishing Fire deals 2 damage to any target.\nWhenever an opponent gains life, you may pay {R}. If you do, return this card from your graveyard to your hand.",
-    "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
-    ]
-   },
-   {
-    "name": "Unite the Coalition",
-    "decks": 3,
-    "oracle": "Choose five. You may choose the same mode more than once.\n• Target permanent phases out.\n• Target player draws a card.\n• Exile target player's graveyard.\n• Unite the Coalition deals 2 damage to any target.\n• Destroy target artifact or enchantment.",
-    "detail": [
-     "gyhate:exile:graveyard",
-     "removal:damage:creature/planeswalker/battle/player/spell",
-     "removal:destroy:artifact/enchantment"
-    ]
-   },
-   {
-    "name": "Skewer the Critics",
-    "decks": 3,
-    "oracle": "Spectacle {R} (You may cast this spell for its spectacle cost rather than its mana cost if an opponent lost life this turn.)\nSkewer the Critics deals 3 damage to any target.",
-    "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
-    ]
-   },
-   {
-    "name": "Exquisite Firecraft",
-    "decks": 2,
-    "oracle": "Exquisite Firecraft deals 4 damage to any target.\nSpell mastery — If there are two or more instant and/or sorcery cards in your graveyard, this spell can't be countered.",
-    "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
-    ]
-   },
-   {
     "name": "Minor Misstep",
     "decks": 2,
     "oracle": "Counter target spell with mana value 1 or less.",
     "detail": [
      "counter:counter:spell"
+    ]
+   },
+   {
+    "name": "Stern Scolding",
+    "decks": 2,
+    "oracle": "Counter target creature spell with power or toughness 2 or less.",
+    "detail": [
+     "counter:counter:creature spell"
+    ]
+   },
+   {
+    "name": "Hydroblast",
+    "decks": 1,
+    "oracle": "Choose one —\n• Counter target spell if it's red.\n• Destroy target permanent if it's red.",
+    "detail": [
+     "counter:counter:spell",
+     "removal:destroy:creature/artifact/enchantment/planeswalker/battle"
+    ]
+   },
+   {
+    "name": "Mystical Dispute",
+    "decks": 1,
+    "oracle": "This spell costs {2} less to cast if it targets a blue spell.\nCounter target spell unless its controller pays {3}.",
+    "detail": [
+     "counter:counter:spell"
+    ]
+   },
+   {
+    "name": "Metallic Rebuke",
+    "decks": 1,
+    "oracle": "Improvise (Your artifacts can help cast this spell. Each artifact you tap after you're done activating mana abilities pays for {1}.)\nCounter target spell unless its controller pays {3}.",
+    "detail": [
+     "counter:counter:spell"
+    ]
+   },
+   {
+    "name": "Theorix Charm",
+    "decks": 1,
+    "oracle": "Choose one —\n• Counter target noncreature spell unless its controller pays {2}.\n• Target creature gets -2/-2 until end of turn.\n• Mill three cards, then draw a card. (To mill three cards, put the top three cards of your library into your graveyard.)",
+    "detail": [
+     "counter:counter:noncreature spell",
+     "removal:minus:creature"
+    ]
+   },
+   {
+    "name": "Boromir, Warden of the Tower",
+    "decks": 1,
+    "oracle": "Vigilance\nWhenever an opponent casts a spell, if no mana was spent to cast it, counter that spell.\nSacrifice Boromir: Creatures you control gain indestructible until end of turn. The Ring tempts you.",
+    "detail": [
+     "counter:counter:spell"
+    ]
+   },
+   {
+    "name": "Myrel, Shield of Argive",
+    "decks": 1,
+    "oracle": "During your turn, your opponents can't cast spells or activate abilities of artifacts, creatures, or enchantments.\nWhenever Myrel attacks, create X 1/1 colorless Soldier artifact creature tokens, where X is the number of Soldiers you control.",
+    "detail": [
+     "hate:lock:spell"
+    ]
+   },
+   {
+    "name": "Suppression Field",
+    "decks": 1,
+    "oracle": "Activated abilities cost {2} more to activate unless they're mana abilities.",
+    "detail": [
+     "hate:lock:tax"
+    ]
+   },
+   {
+    "name": "An Offer You Can't Refuse",
+    "decks": 1,
+    "oracle": "Counter target noncreature spell. Its controller creates two Treasure tokens. (They're artifacts with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+    "detail": [
+     "counter:counter:noncreature spell"
     ]
    }
   ],
@@ -2215,7 +2211,7 @@
     "detail": [
      "discard:discard:hand",
      "removal:destroy:artifact",
-     "removal:damage:creature/planeswalker/battle/player/spell"
+     "removal:damage:creature/planeswalker/battle/player"
     ]
    },
    {
@@ -2420,7 +2416,7 @@
     "oracle": "Choose five. You may choose the same mode more than once.\n• Target permanent phases out.\n• Target player draws a card.\n• Exile target player's graveyard.\n• Unite the Coalition deals 2 damage to any target.\n• Destroy target artifact or enchantment.",
     "detail": [
      "gyhate:exile:graveyard",
-     "removal:damage:creature/planeswalker/battle/player/spell",
+     "removal:damage:creature/planeswalker/battle/player",
      "removal:destroy:artifact/enchantment"
     ]
    },
@@ -2709,7 +2705,7 @@
   ]
  },
  "format": "Legacy",
- "generatedAt": "2026-12-01T18:42:42.496Z",
+ "generatedAt": "2026-12-01T18:48:44.117Z",
  "decks": 2792,
  "otherOnly": [
   {
@@ -3023,19 +3019,6 @@
    ]
   },
   {
-   "name": "Lightning Bolt",
-   "decks": 163,
-   "roles": [
-    "removal",
-    "spell",
-    "reach"
-   ],
-   "tags": [
-    "drain@spell",
-    "removal@spell"
-   ]
-  },
-  {
    "name": "Giant's Boulder",
    "decks": 158,
    "roles": [
@@ -3172,7 +3155,6 @@
    "decks": 109,
    "roles": [
     "removal",
-    "spell",
     "draw",
     "selfmill",
     "topmanip"
@@ -3353,6 +3335,20 @@
     "draw@loyalty",
     "selfmill@loyalty"
    ]
+  },
+  {
+   "name": "Narset, Parter of Veils",
+   "decks": 51,
+   "roles": [
+    "action",
+    "draw",
+    "topselect"
+   ],
+   "tags": [
+    "hate@static",
+    "topselect@loyalty",
+    "draw@loyalty"
+   ]
   }
  ],
  "byCategory": {
@@ -3509,7 +3505,6 @@
     "decks": 163,
     "roles": [
      "removal",
-     "spell",
      "reach"
     ]
    },

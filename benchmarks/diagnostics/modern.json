@@ -41,7 +41,7 @@
    ]
   },
   {
-   "pattern": "whenever this creature attacks, defending player exiles the top twenty cards of their library.",
+   "pattern": "whenever ~ attacks, defending player exiles the top twenty cards of their library.",
    "kind": "triggered",
    "decks": 133,
    "cards": [
@@ -97,7 +97,7 @@
    ]
   },
   {
-   "pattern": "as long as your devotion to red and green is less than seven, this creature isn't a creature.",
+   "pattern": "as long as your devotion to red and green is less than seven, ~ isn't a creature.",
    "kind": "static",
    "decks": 80,
    "cards": [
@@ -105,7 +105,7 @@
    ]
   },
   {
-   "pattern": "when this creature enters, it deals x damage divided as you choose among any number of target creatures and/or planeswalkers your opponents control, where x is the number of lands you control.",
+   "pattern": "when ~ enters, it deals x damage divided as you choose among any number of target creatures and/or planeswalkers your opponents control, where x is the number of lands you control.",
    "kind": "triggered",
    "decks": 79,
    "cards": [
@@ -113,7 +113,7 @@
    ]
   },
   {
-   "pattern": "{N}{w}, {t}: harness this artifact.",
+   "pattern": "{N}{w}, {t}: harness ~.",
    "kind": "activated",
    "decks": 69,
    "cards": [
@@ -235,7 +235,7 @@
    ]
   },
   {
-   "pattern": "when this creature is put into a graveyard from anywhere, its owner shuffles their graveyard into their library.",
+   "pattern": "when ~ is put into a graveyard from anywhere, its owner shuffles their graveyard into their library.",
    "kind": "triggered",
    "decks": 30,
    "cards": [
@@ -291,7 +291,7 @@
    ]
   },
   {
-   "pattern": "when this artifact enters and at the beginning of your upkeep, exile the top four cards of your library. put all permanent cards exiled this way onto the battlefield.",
+   "pattern": "when ~ enters and at the beginning of your upkeep, exile the top four cards of your library. put all permanent cards exiled this way onto the battlefield.",
    "kind": "triggered",
    "decks": 24,
    "cards": [
@@ -307,7 +307,7 @@
    ]
   },
   {
-   "pattern": "as long as this planeswalker entered this turn, you may activate her loyalty abilities any time you could cast an instant.",
+   "pattern": "as long as ~ entered this turn, you may activate her loyalty abilities any time you could cast an instant.",
    "kind": "static",
    "decks": 19,
    "cards": [
@@ -355,7 +355,7 @@
    ]
   },
   {
-   "pattern": "this spell deals N damage divided as you choose among one or two targets.",
+   "pattern": "~ deals N damage divided as you choose among one or two targets.",
    "kind": "spell",
    "decks": 16,
    "cards": [
@@ -379,7 +379,7 @@
    ]
   },
   {
-   "pattern": "when this creature enters, if you have fewer than four cards in hand, draw cards equal to the difference.",
+   "pattern": "when ~ enters, if you have fewer than four cards in hand, draw cards equal to the difference.",
    "kind": "triggered",
    "decks": 14,
    "cards": [
@@ -403,7 +403,7 @@
    ]
   },
   {
-   "pattern": "when this creature becomes the target of a spell, shuffle this creature into its owner's library.",
+   "pattern": "when ~ becomes the target of a spell, shuffle ~ into its owner's library.",
    "kind": "triggered",
    "decks": 13,
    "cards": [
@@ -459,7 +459,7 @@
    ]
   },
   {
-   "pattern": "as long as this planeswalker isn't on the battlefield, it's a N/N insect creature in addition to its other types.",
+   "pattern": "as long as ~ isn't on the battlefield, it's a N/N insect creature in addition to its other types.",
    "kind": "static",
    "decks": 10,
    "cards": [
@@ -491,7 +491,7 @@
    ]
   },
   {
-   "pattern": "when this artifact enters, reveal cards from the top of your library until you reveal two land cards. put those land cards onto the battlefield tapped and the rest on the bottom of your library in a random order.",
+   "pattern": "when ~ enters, reveal cards from the top of your library until you reveal two land cards. put those land cards onto the battlefield tapped and the rest on the bottom of your library in a random order.",
    "kind": "triggered",
    "decks": 9,
    "cards": [
@@ -969,7 +969,7 @@
     "decks": 1385,
     "oracle": "Lightning Bolt deals 3 damage to any target.",
     "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
+     "removal:damage:creature/planeswalker/battle/player"
     ]
    },
    {
@@ -1086,7 +1086,7 @@
     "decks": 310,
     "oracle": "Lava Dart deals 1 damage to any target.\nFlashback—Sacrifice a Mountain. (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
     "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
+     "removal:damage:creature/planeswalker/battle/player"
     ]
    },
    {
@@ -1266,7 +1266,7 @@
     "decks": 85,
     "oracle": "Domain — Tribal Flames deals X damage to any target, where X is the number of basic land types among lands you control.",
     "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
+     "removal:damage:creature/planeswalker/battle/player"
     ]
    },
    {
@@ -1274,7 +1274,7 @@
     "decks": 81,
     "oracle": "Grapeshot deals 1 damage to any target.\nStorm (When you cast this spell, copy it for each spell cast before it this turn. You may choose new targets for the copies.)",
     "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
+     "removal:damage:creature/planeswalker/battle/player"
     ]
    },
    {
@@ -1504,14 +1504,6 @@
   ],
   "spell": [
    {
-    "name": "Lightning Bolt",
-    "decks": 1385,
-    "oracle": "Lightning Bolt deals 3 damage to any target.",
-    "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
-    ]
-   },
-   {
     "name": "Sink into Stupor // Soporific Springs",
     "decks": 783,
     "oracle": "Return target spell or nonland permanent an opponent controls to its owner's hand.\n//\nAs this land enters, you may pay 3 life. If you don't, it enters tapped.\n{T}: Add {U}.",
@@ -1558,14 +1550,6 @@
     "oracle": "Mobilize 2 (Whenever this creature attacks, create two tapped and attacking 1/1 red Warrior creature tokens. Sacrifice them at the beginning of the next end step.)\nYour opponents can't cast spells during your turn.",
     "detail": [
      "hate:lock:spell"
-    ]
-   },
-   {
-    "name": "Lava Dart",
-    "decks": 310,
-    "oracle": "Lava Dart deals 1 damage to any target.\nFlashback—Sacrifice a Mountain. (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
-    "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
     ]
    },
    {
@@ -1675,30 +1659,6 @@
     ]
    },
    {
-    "name": "Tribal Flames",
-    "decks": 85,
-    "oracle": "Domain — Tribal Flames deals X damage to any target, where X is the number of basic land types among lands you control.",
-    "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
-    ]
-   },
-   {
-    "name": "Grapeshot",
-    "decks": 81,
-    "oracle": "Grapeshot deals 1 damage to any target.\nStorm (When you cast this spell, copy it for each spell cast before it this turn. You may choose new targets for the copies.)",
-    "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
-    ]
-   },
-   {
-    "name": "Galvanic Blast",
-    "decks": 64,
-    "oracle": "Galvanic Blast deals 2 damage to any target.\nMetalcraft — Galvanic Blast deals 4 damage instead if you control three or more artifacts.",
-    "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
-    ]
-   },
-   {
     "name": "Emrakul, the Promised End",
     "decks": 60,
     "oracle": "This spell costs {1} less to cast for each card type among cards in your graveyard.\nWhen you cast this spell, you gain control of target opponent during that player's next turn. After that turn, that player takes an extra turn.\nFlying, trample, protection from instants",
@@ -1723,14 +1683,6 @@
     ]
    },
    {
-    "name": "Skewer the Critics",
-    "decks": 50,
-    "oracle": "Spectacle {R} (You may cast this spell for its spectacle cost rather than its mana cost if an opponent lost life this turn.)\nSkewer the Critics deals 3 damage to any target.",
-    "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
-    ]
-   },
-   {
     "name": "Jwari Disruption // Jwari Ruins",
     "decks": 49,
     "oracle": "Counter target spell unless its controller pays {1}.\n//\nThis land enters tapped.\n{T}: Add {U}.",
@@ -1744,14 +1696,6 @@
     "oracle": "Counter target creature spell with power or toughness 2 or less.",
     "detail": [
      "counter:counter:creature spell"
-    ]
-   },
-   {
-    "name": "Soul Spike",
-    "decks": 40,
-    "oracle": "You may exile two black cards from your hand rather than pay this spell's mana cost.\nSoul Spike deals 4 damage to any target and you gain 4 life.",
-    "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
     ]
    },
    {
@@ -1781,45 +1725,11 @@
     ]
    },
    {
-    "name": "Rift Bolt",
-    "decks": 28,
-    "oracle": "Rift Bolt deals 3 damage to any target.\nSuspend 1—{R} (Rather than cast this card from your hand, you may pay {R} and exile it with a time counter on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)",
-    "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
-    ]
-   },
-   {
-    "name": "Kolaghan's Command",
-    "decks": 24,
-    "oracle": "Choose two —\n• Return target creature card from your graveyard to your hand.\n• Target player discards a card.\n• Destroy target artifact.\n• Kolaghan's Command deals 2 damage to any target.",
-    "detail": [
-     "discard:discard:hand",
-     "removal:destroy:artifact",
-     "removal:damage:creature/planeswalker/battle/player/spell"
-    ]
-   },
-   {
-    "name": "Thud",
-    "decks": 24,
-    "oracle": "As an additional cost to cast this spell, sacrifice a creature.\nThud deals damage equal to the sacrificed creature's power to any target.",
-    "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
-    ]
-   },
-   {
     "name": "Mana Tithe",
     "decks": 22,
     "oracle": "Counter target spell unless its controller pays {1}.",
     "detail": [
      "counter:counter:spell"
-    ]
-   },
-   {
-    "name": "Lightning Helix",
-    "decks": 21,
-    "oracle": "Lightning Helix deals 3 damage to any target and you gain 3 life.",
-    "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
     ]
    },
    {
@@ -1829,6 +1739,98 @@
     "detail": [
      "counter:counter:spell",
      "removal:steal:creature/artifact/enchantment/planeswalker/battle"
+    ]
+   },
+   {
+    "name": "Theorix Charm",
+    "decks": 16,
+    "oracle": "Choose one —\n• Counter target noncreature spell unless its controller pays {2}.\n• Target creature gets -2/-2 until end of turn.\n• Mill three cards, then draw a card. (To mill three cards, put the top three cards of your library into your graveyard.)",
+    "detail": [
+     "counter:counter:noncreature spell",
+     "removal:minus:creature"
+    ]
+   },
+   {
+    "name": "Chancellor of the Annex",
+    "decks": 14,
+    "oracle": "You may reveal this card from your opening hand. If you do, when each opponent casts their first spell of the game, counter that spell unless that player pays {1}.\nFlying\nWhenever an opponent casts a spell, counter it unless that player pays {1}.",
+    "detail": [
+     "counter:counter:spell",
+     "counter:counter:spell"
+    ]
+   },
+   {
+    "name": "Boromir, Warden of the Tower",
+    "decks": 13,
+    "oracle": "Vigilance\nWhenever an opponent casts a spell, if no mana was spent to cast it, counter that spell.\nSacrifice Boromir: Creatures you control gain indestructible until end of turn. The Ring tempts you.",
+    "detail": [
+     "counter:counter:spell"
+    ]
+   },
+   {
+    "name": "Logic Knot",
+    "decks": 10,
+    "oracle": "Delve (Each card you exile from your graveyard while casting this spell pays for {1}.)\nCounter target spell unless its controller pays {X}.",
+    "detail": [
+     "counter:counter:spell"
+    ]
+   },
+   {
+    "name": "Strix Serenade",
+    "decks": 9,
+    "oracle": "Counter target artifact, creature, or planeswalker spell. Its controller creates a 2/2 blue Bird creature token with flying.",
+    "detail": [
+     "counter:counter:spell"
+    ]
+   },
+   {
+    "name": "Whirlwind Denial",
+    "decks": 7,
+    "oracle": "For each spell and ability your opponents control, counter it unless its controller pays {4}.",
+    "detail": [
+     "counter:counter:spell"
+    ]
+   },
+   {
+    "name": "Grafdigger's Cage",
+    "decks": 7,
+    "oracle": "Creature cards in graveyards and libraries can't enter the battlefield.\nPlayers can't cast spells from graveyards or libraries.",
+    "detail": [
+     "hate:lock:spell/graveyard"
+    ]
+   },
+   {
+    "name": "Aven Interrupter",
+    "decks": 6,
+    "oracle": "Flash\nFlying\nWhen this creature enters, exile target spell. It becomes plotted. (Its owner may cast it as a sorcery on a later turn without paying its mana cost.)\nSpells your opponents cast from graveyards or from exile cost {2} more to cast.",
+    "detail": [
+     "counter:counter_exile:spell",
+     "hate:lock:graveyard/tax"
+    ]
+   },
+   {
+    "name": "Commandeer",
+    "decks": 6,
+    "oracle": "You may exile two blue cards from your hand rather than pay this spell's mana cost.\nGain control of target noncreature spell. You may choose new targets for it. (If that spell is an artifact, enchantment, or planeswalker, the permanent enters under your control.)",
+    "detail": [
+     "removal:steal:spell"
+    ]
+   },
+   {
+    "name": "Vodalian Hexcatcher",
+    "decks": 5,
+    "oracle": "Flash\nOther Merfolk you control get +1/+1.\nSacrifice a Merfolk: Counter target noncreature spell unless its controller pays {1}.",
+    "detail": [
+     "counter:counter:noncreature spell"
+    ]
+   },
+   {
+    "name": "Cryptic Command",
+    "decks": 4,
+    "oracle": "Choose two —\n• Counter target spell.\n• Return target permanent to its owner's hand.\n• Tap all creatures your opponents control.\n• Draw a card.",
+    "detail": [
+     "counter:counter:spell",
+     "removal:bounce:creature/artifact/enchantment/planeswalker/battle/land"
     ]
    }
   ],
@@ -2016,7 +2018,7 @@
     "detail": [
      "discard:discard:hand",
      "removal:destroy:artifact",
-     "removal:damage:creature/planeswalker/battle/player/spell"
+     "removal:damage:creature/planeswalker/battle/player"
     ]
    },
    {
@@ -2723,7 +2725,7 @@
   ]
  },
  "format": "Modern",
- "generatedAt": "2026-12-01T18:42:42.496Z",
+ "generatedAt": "2026-12-01T18:48:44.117Z",
  "decks": 4173,
  "otherOnly": [
   {
@@ -2935,19 +2937,6 @@
  ],
  "manyRoles": [
   {
-   "name": "Lightning Bolt",
-   "decks": 1385,
-   "roles": [
-    "removal",
-    "spell",
-    "reach"
-   ],
-   "tags": [
-    "drain@spell",
-    "removal@spell"
-   ]
-  },
-  {
    "name": "Solitude",
    "decks": 858,
    "roles": [
@@ -3040,7 +3029,6 @@
    "decks": 310,
    "roles": [
     "removal",
-    "spell",
     "recursion",
     "reach"
    ],
@@ -3367,6 +3355,21 @@
     "evasion@static",
     "removal@etb"
    ]
+  },
+  {
+   "name": "Waker of Waves",
+   "decks": 104,
+   "roles": [
+    "wipe",
+    "draw",
+    "topselect",
+    "beater"
+   ],
+   "tags": [
+    "wipe@static",
+    "topselect@activated",
+    "draw@activated"
+   ]
   }
  ],
  "byCategory": {
@@ -3376,7 +3379,6 @@
     "decks": 1385,
     "roles": [
      "removal",
-     "spell",
      "reach"
     ]
    },
@@ -3550,7 +3552,6 @@
     "decks": 310,
     "roles": [
      "removal",
-     "spell",
      "recursion",
      "reach"
     ]

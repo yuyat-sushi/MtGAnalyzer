@@ -1,7 +1,7 @@
 {
  "untagged": [
   {
-   "pattern": "whenever an artifact you control enters, put a loyalty counter on this planeswalker.",
+   "pattern": "whenever an artifact you control enters, put a loyalty counter on ~.",
    "kind": "triggered",
    "decks": 259,
    "cards": [
@@ -9,7 +9,7 @@
    ]
   },
   {
-   "pattern": "whenever you cast a noncreature spell, you may have this artifact become an artifact creature until end of turn.",
+   "pattern": "whenever you cast a noncreature spell, you may have ~ become an artifact creature until end of turn.",
    "kind": "triggered",
    "decks": 199,
    "cards": [
@@ -202,7 +202,7 @@
    ]
   },
   {
-   "pattern": "{N}: return this land to its owner's hand.",
+   "pattern": "{N}: return ~ to its owner's hand.",
    "kind": "activated",
    "decks": 8,
    "cards": [
@@ -275,7 +275,7 @@
    ]
   },
   {
-   "pattern": "this planeswalker can be your commander.",
+   "pattern": "~ can be your commander.",
    "kind": "static",
    "decks": 4,
    "cards": [
@@ -291,7 +291,7 @@
    ]
   },
   {
-   "pattern": "when this artifact enters and at the beginning of your upkeep, exile the top four cards of your library. put all permanent cards exiled this way onto the battlefield.",
+   "pattern": "when ~ enters and at the beginning of your upkeep, exile the top four cards of your library. put all permanent cards exiled this way onto the battlefield.",
    "kind": "triggered",
    "decks": 4,
    "cards": [
@@ -397,7 +397,7 @@
    ]
   },
   {
-   "pattern": "this spell deals x damage divided as you choose among up to two target creatures and/or planeswalkers. if x is N or more, this spell deals twice x damage divided as you choose among them instead.",
+   "pattern": "~ deals x damage divided as you choose among up to two target creatures and/or planeswalkers. if x is N or more, ~ deals twice x damage divided as you choose among them instead.",
    "kind": "spell",
    "decks": 2,
    "cards": [
@@ -429,7 +429,7 @@
    ]
   },
   {
-   "pattern": "{N}: remove an ice counter from this land.",
+   "pattern": "{N}: remove an ice counter from ~.",
    "kind": "activated",
    "decks": 2,
    "cards": [
@@ -614,7 +614,7 @@
    ]
   },
   {
-   "pattern": "when this creature enter, choose target opponent and up to one target creature they control. they reveal their hand. you may exile a nonland card from their hand or the chosen creature until this creature leave the battlefield.",
+   "pattern": "when ~ enter, choose target opponent and up to one target creature they control. they reveal their hand. you may exile a nonland card from their hand or the chosen creature until ~ leave the battlefield.",
    "kind": "triggered",
    "decks": 1,
    "cards": [
@@ -670,7 +670,7 @@
    ]
   },
   {
-   "pattern": "when this creature enters, reveal the top six cards of your library. put all goblin creature cards with mana value N or less from among them onto the battlefield and the rest on the bottom of your library in a random order.",
+   "pattern": "when ~ enters, reveal the top six cards of your library. put all goblin creature cards with mana value N or less from among them onto the battlefield and the rest on the bottom of your library in a random order.",
    "kind": "triggered",
    "decks": 1,
    "cards": [
@@ -710,7 +710,7 @@
    ]
   },
   {
-   "pattern": "when this creature enters, creatures target player controls can't block this turn.",
+   "pattern": "when ~ enters, creatures target player controls can't block this turn.",
    "kind": "triggered",
    "decks": 1,
    "cards": [
@@ -1225,7 +1225,7 @@
     "decks": 5,
     "oracle": "Lightning Bolt deals 3 damage to any target.",
     "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
+     "removal:damage:creature/planeswalker/battle/player"
     ]
    },
    {
@@ -1544,14 +1544,6 @@
     ]
    },
    {
-    "name": "Lightning Bolt",
-    "decks": 5,
-    "oracle": "Lightning Bolt deals 3 damage to any target.",
-    "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
-    ]
-   },
-   {
     "name": "Boromir, Warden of the Tower",
     "decks": 3,
     "oracle": "Vigilance\nWhenever an opponent casts a spell, if no mana was spent to cast it, counter that spell.\nSacrifice Boromir: Creatures you control gain indestructible until end of turn. The Ring tempts you.",
@@ -1638,6 +1630,14 @@
     "oracle": "As an additional cost to cast this spell, pay 5 life or pay {2}.\nChange the target of target spell or ability with a single target.",
     "detail": [
      "redirect:redirect:spell"
+    ]
+   },
+   {
+    "name": "Flare of Denial",
+    "decks": 1,
+    "oracle": "You may sacrifice a nontoken blue creature rather than pay this spell's mana cost.\nCounter target spell.",
+    "detail": [
+     "counter:counter:spell"
     ]
    }
   ],
@@ -2134,7 +2134,7 @@
   ]
  },
  "format": "Vintage",
- "generatedAt": "2026-12-01T18:42:42.496Z",
+ "generatedAt": "2026-12-01T18:48:44.117Z",
  "decks": 1213,
  "otherOnly": [
   {
@@ -2578,19 +2578,6 @@
    ]
   },
   {
-   "name": "Lightning Bolt",
-   "decks": 5,
-   "roles": [
-    "removal",
-    "spell",
-    "reach"
-   ],
-   "tags": [
-    "drain@spell",
-    "removal@spell"
-   ]
-  },
-  {
    "name": "Sowing Mycospawn",
    "decks": 5,
    "roles": [
@@ -2662,6 +2649,20 @@
     "lifegain@static",
     "removal@etb",
     "altcost@static"
+   ]
+  },
+  {
+   "name": "Boromir, Warden of the Tower",
+   "decks": 3,
+   "roles": [
+    "spell",
+    "beater",
+    "protection"
+   ],
+   "tags": [
+    "combatkw@static",
+    "counter@cast_trigger",
+    "protection@activated_once"
    ]
   }
  ],

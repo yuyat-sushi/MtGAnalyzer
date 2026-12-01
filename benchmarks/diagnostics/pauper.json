@@ -67,7 +67,7 @@
    ]
   },
   {
-   "pattern": "this spell deals N damage to each non-dragon creature.",
+   "pattern": "~ deals N damage to each non-dragon creature.",
    "kind": "spell",
    "decks": 74,
    "cards": [
@@ -204,7 +204,7 @@
    ]
   },
   {
-   "pattern": "• this spell deals N damage to each of up to two target creatures.",
+   "pattern": "• ~ deals N damage to each of up to two target creatures.",
    "kind": "spell",
    "decks": 15,
    "cards": [
@@ -252,7 +252,7 @@
    ]
   },
   {
-   "pattern": "this spell deals N damage to each non-pirate creature.",
+   "pattern": "~ deals N damage to each non-pirate creature.",
    "kind": "spell",
    "decks": 12,
    "cards": [
@@ -302,7 +302,7 @@
    ]
   },
   {
-   "pattern": "grandeur — discard another card named this creature: reveal cards from the top of your library until you reveal an instant or sorcery card. put that card into your hand and the rest on the bottom of your library in a random order.",
+   "pattern": "grandeur — discard another card named ~: reveal cards from the top of your library until you reveal an instant or sorcery card. put that card into your hand and the rest on the bottom of your library in a random order.",
    "kind": "activated",
    "decks": 7,
    "cards": [
@@ -366,7 +366,7 @@
    ]
   },
   {
-   "pattern": "this spell deals x damage divided as you choose among any number of targets.",
+   "pattern": "~ deals x damage divided as you choose among any number of targets.",
    "kind": "spell",
    "decks": 4,
    "cards": [
@@ -502,7 +502,7 @@
    ]
   },
   {
-   "pattern": "this spell deals N damage divided as you choose among one or two targets.",
+   "pattern": "~ deals N damage divided as you choose among one or two targets.",
    "kind": "spell",
    "decks": 2,
    "cards": [
@@ -754,7 +754,7 @@
     "decks": 599,
     "oracle": "Lightning Bolt deals 3 damage to any target.",
     "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
+     "removal:damage:creature/planeswalker/battle/player"
     ]
    },
    {
@@ -770,7 +770,7 @@
     "decks": 379,
     "oracle": "Galvanic Blast deals 2 damage to any target.\nMetalcraft — Galvanic Blast deals 4 damage instead if you control three or more artifacts.",
     "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
+     "removal:damage:creature/planeswalker/battle/player"
     ]
    },
    {
@@ -786,7 +786,7 @@
     "decks": 313,
     "oracle": "Fiery Temper deals 3 damage to any target.\nMadness {R} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)",
     "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
+     "removal:damage:creature/planeswalker/battle/player"
     ]
    },
    {
@@ -794,7 +794,7 @@
     "decks": 313,
     "oracle": "You may sacrifice two Mountains rather than pay this spell's mana cost.\nFireblast deals 4 damage to any target.",
     "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
+     "removal:damage:creature/planeswalker/battle/player"
     ]
    },
    {
@@ -810,7 +810,7 @@
     "decks": 281,
     "oracle": "Lava Dart deals 1 damage to any target.\nFlashback—Sacrifice a Mountain. (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
     "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
+     "removal:damage:creature/planeswalker/battle/player"
     ]
    },
    {
@@ -976,7 +976,7 @@
     "oracle": "As long as Kaervek's Torch is on the stack, spells that target it cost {2} more to cast.\nKaervek's Torch deals X damage to any target.",
     "detail": [
      "hate:lock:tax",
-     "removal:damage:creature/planeswalker/battle/player/spell"
+     "removal:damage:creature/planeswalker/battle/player"
     ]
    },
    {
@@ -1064,7 +1064,7 @@
     "decks": 14,
     "oracle": "As an additional cost to cast this spell, sacrifice a creature.\nFling deals damage equal to the sacrificed creature's power to any target.",
     "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
+     "removal:damage:creature/planeswalker/battle/player"
     ]
    }
   ],
@@ -1160,46 +1160,6 @@
     ]
    },
    {
-    "name": "Lightning Bolt",
-    "decks": 599,
-    "oracle": "Lightning Bolt deals 3 damage to any target.",
-    "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
-    ]
-   },
-   {
-    "name": "Galvanic Blast",
-    "decks": 379,
-    "oracle": "Galvanic Blast deals 2 damage to any target.\nMetalcraft — Galvanic Blast deals 4 damage instead if you control three or more artifacts.",
-    "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
-    ]
-   },
-   {
-    "name": "Fiery Temper",
-    "decks": 313,
-    "oracle": "Fiery Temper deals 3 damage to any target.\nMadness {R} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)",
-    "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
-    ]
-   },
-   {
-    "name": "Fireblast",
-    "decks": 313,
-    "oracle": "You may sacrifice two Mountains rather than pay this spell's mana cost.\nFireblast deals 4 damage to any target.",
-    "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
-    ]
-   },
-   {
-    "name": "Lava Dart",
-    "decks": 281,
-    "oracle": "Lava Dart deals 1 damage to any target.\nFlashback—Sacrifice a Mountain. (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
-    "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
-    ]
-   },
-   {
     "name": "Spellstutter Sprite",
     "decks": 269,
     "oracle": "Flash\nFlying\nWhen this creature enters, counter target spell with mana value X or less, where X is the number of Faeries you control.",
@@ -1237,7 +1197,7 @@
     "oracle": "As long as Kaervek's Torch is on the stack, spells that target it cost {2} more to cast.\nKaervek's Torch deals X damage to any target.",
     "detail": [
      "hate:lock:tax",
-     "removal:damage:creature/planeswalker/battle/player/spell"
+     "removal:damage:creature/planeswalker/battle/player"
     ]
    },
    {
@@ -1297,14 +1257,6 @@
     ]
    },
    {
-    "name": "Fling",
-    "decks": 14,
-    "oracle": "As an additional cost to cast this spell, sacrifice a creature.\nFling deals damage equal to the sacrificed creature's power to any target.",
-    "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
-    ]
-   },
-   {
     "name": "Remove Soul",
     "decks": 14,
     "oracle": "Counter target creature spell.",
@@ -1342,22 +1294,6 @@
     "oracle": "Counter target instant or sorcery spell.\nTransmute {1}{U}{U} ({1}{U}{U}, Discard this card: Search your library for a card with the same mana value as this card, reveal it, put it into your hand, then shuffle. Transmute only as a sorcery.)",
     "detail": [
      "counter:counter:instant/sorcery/spell"
-    ]
-   },
-   {
-    "name": "No Admittance",
-    "decks": 5,
-    "oracle": "No Admittance deals 3 damage to any target.\nEmpower Jace 1. (Put a loyalty counter on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with \"[−1]: Surveil 1\" and \"[−3]: Draw a card.\")",
-    "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
-    ]
-   },
-   {
-    "name": "Flame Jab",
-    "decks": 4,
-    "oracle": "Flame Jab deals 1 damage to any target.\nRetrace (You may cast this card from your graveyard by discarding a land card in addition to paying its other costs.)",
-    "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
     ]
    },
    {
@@ -1417,27 +1353,11 @@
     ]
    },
    {
-    "name": "Foundry Helix",
-    "decks": 2,
-    "oracle": "As an additional cost to cast this spell, sacrifice a permanent.\nFoundry Helix deals 4 damage to any target. If the sacrificed permanent was an artifact, you gain 4 life.",
-    "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
-    ]
-   },
-   {
     "name": "Grip of Amnesia",
     "decks": 2,
     "oracle": "Counter target spell unless its controller exiles all cards from their graveyard.\nDraw a card.",
     "detail": [
      "counter:counter:spell"
-    ]
-   },
-   {
-    "name": "Firebolt",
-    "decks": 1,
-    "oracle": "Firebolt deals 2 damage to any target.\nFlashback {4}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
-    "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
     ]
    },
    {
@@ -1457,20 +1377,29 @@
     ]
    },
    {
-    "name": "Goblin Grenade",
-    "decks": 1,
-    "oracle": "As an additional cost to cast this spell, sacrifice a Goblin.\nGoblin Grenade deals 5 damage to any target.",
-    "detail": [
-     "removal:damage:creature/planeswalker/battle/player/spell"
-    ]
-   },
-   {
     "name": "Pyroblast",
     "decks": 1,
     "oracle": "Choose one —\n• Counter target spell if it's blue.\n• Destroy target permanent if it's blue.",
     "detail": [
      "counter:counter:spell",
      "removal:destroy:creature/artifact/enchantment/planeswalker/battle"
+    ]
+   },
+   {
+    "name": "Red Elemental Blast",
+    "decks": 1,
+    "oracle": "Choose one —\n• Counter target blue spell.\n• Destroy target blue permanent.",
+    "detail": [
+     "counter:counter:spell",
+     "removal:destroy:creature/artifact/enchantment/planeswalker/battle"
+    ]
+   },
+   {
+    "name": "Disruption Protocol",
+    "decks": 1,
+    "oracle": "As an additional cost to cast this spell, tap an untapped artifact you control or pay {1}.\nCounter target spell.",
+    "detail": [
+     "counter:counter:spell"
     ]
    }
   ],
@@ -1778,7 +1707,7 @@
   "combat": []
  },
  "format": "Pauper",
- "generatedAt": "2026-12-01T18:42:42.496Z",
+ "generatedAt": "2026-12-01T18:48:44.117Z",
  "decks": 2665,
  "otherOnly": [
   {
@@ -1858,33 +1787,6 @@
  ],
  "manyRoles": [
   {
-   "name": "Lightning Bolt",
-   "decks": 599,
-   "roles": [
-    "removal",
-    "spell",
-    "reach"
-   ],
-   "tags": [
-    "drain@spell",
-    "removal@spell"
-   ]
-  },
-  {
-   "name": "Galvanic Blast",
-   "decks": 379,
-   "roles": [
-    "removal",
-    "spell",
-    "reach"
-   ],
-   "tags": [
-    "drain@spell",
-    "removal@spell",
-    "bonus@spell"
-   ]
-  },
-  {
    "name": "Refurbished Familiar",
    "decks": 347,
    "roles": [
@@ -1915,34 +1817,6 @@
    ]
   },
   {
-   "name": "Fiery Temper",
-   "decks": 313,
-   "roles": [
-    "removal",
-    "spell",
-    "reach"
-   ],
-   "tags": [
-    "drain@spell",
-    "removal@spell",
-    "altcost@static"
-   ]
-  },
-  {
-   "name": "Fireblast",
-   "decks": 313,
-   "roles": [
-    "removal",
-    "spell",
-    "reach"
-   ],
-   "tags": [
-    "altcost@spell",
-    "drain@spell",
-    "removal@spell"
-   ]
-  },
-  {
    "name": "Lembas",
    "decks": 305,
    "roles": [
@@ -1962,7 +1836,6 @@
    "decks": 281,
    "roles": [
     "removal",
-    "spell",
     "recursion",
     "reach"
    ],
@@ -2158,20 +2031,6 @@
    ]
   },
   {
-   "name": "Fling",
-   "decks": 14,
-   "roles": [
-    "removal",
-    "spell",
-    "reach"
-   ],
-   "tags": [
-    "addcost@spell",
-    "drain@spell",
-    "removal@spell"
-   ]
-  },
-  {
    "name": "Dawnbringer Cleric",
    "decks": 11,
    "roles": [
@@ -2249,7 +2108,6 @@
    "decks": 5,
    "roles": [
     "removal",
-    "spell",
     "reach",
     "enhance"
    ],
@@ -2264,7 +2122,6 @@
    "decks": 4,
    "roles": [
     "removal",
-    "spell",
     "recursion",
     "reach"
    ],
@@ -2286,6 +2143,75 @@
     "discard@spell",
     "gyhate@spell",
     "cycling@activated_once"
+   ]
+  },
+  {
+   "name": "Make It So",
+   "decks": 4,
+   "roles": [
+    "untap",
+    "tokens",
+    "draw"
+   ],
+   "tags": [
+    "draw@spell",
+    "untap@spell",
+    "token@spell"
+   ]
+  },
+  {
+   "name": "Dihada's Ploy",
+   "decks": 3,
+   "roles": [
+    "draw",
+    "recursion",
+    "lifegain"
+   ],
+   "tags": [
+    "lifegain@spell",
+    "draw@spell",
+    "recursion@spell"
+   ]
+  },
+  {
+   "name": "Otherworldly Gaze",
+   "decks": 3,
+   "roles": [
+    "recursion",
+    "selfmill",
+    "topmanip"
+   ],
+   "tags": [
+    "topmanip@spell",
+    "selfmill@spell",
+    "recursion@spell"
+   ]
+  },
+  {
+   "name": "Pactdoll Terror",
+   "decks": 2,
+   "roles": [
+    "reach",
+    "beater",
+    "lifegain"
+   ],
+   "tags": [
+    "lifegain@etb",
+    "drain@etb"
+   ]
+  },
+  {
+   "name": "Rotten Reunion",
+   "decks": 2,
+   "roles": [
+    "gyhate",
+    "tokens",
+    "recursion"
+   ],
+   "tags": [
+    "token@spell",
+    "gyhate@spell",
+    "recursion@spell"
    ]
   }
  ],
@@ -2310,7 +2236,6 @@
     "decks": 599,
     "roles": [
      "removal",
-     "spell",
      "reach"
     ]
    },
@@ -2334,7 +2259,6 @@
     "decks": 379,
     "roles": [
      "removal",
-     "spell",
      "reach"
     ]
    },
@@ -2359,7 +2283,6 @@
     "decks": 313,
     "roles": [
      "removal",
-     "spell",
      "reach"
     ]
    },
@@ -2368,7 +2291,6 @@
     "decks": 313,
     "roles": [
      "removal",
-     "spell",
      "reach"
     ]
    },
@@ -2393,7 +2315,6 @@
     "decks": 281,
     "roles": [
      "removal",
-     "spell",
      "recursion",
      "reach"
     ]
