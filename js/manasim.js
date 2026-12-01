@@ -553,7 +553,9 @@
   // 待機中の時間カウンターを取り除く、または手札の呪文をマナ・コストを支払わずに唱えさせるカード（一人回しでは扱わず、表示だけ）
   function suspendEnabler(card) {
     const t = frontOracle(card);
-    if (/remove (?:a|one|two|three|x|all|any number of|\w+) time counters?/i.test(t)) return 'time';
+    // 自分の時間カウンターだけを減らすもの（Greater Gargadon・Nihilith・Deep-Sea Kraken の「from this card / from it」）はほかのカードを助けないので除く
+    const others = Tags.selfToTilde(t, card).split('\n').some(l => /remove (?:a|one|two|three|x|all|any number of|\w+) time counters?(?! from (?:~|it\b))/i.test(l));
+    if (others) return 'time';
     if (/cast [^.]*?from your hand without paying (?:its|their) mana costs?/i.test(t) && !/cascade/i.test(t)) return 'free';
     return null;
   }
