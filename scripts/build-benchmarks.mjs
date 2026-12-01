@@ -331,7 +331,7 @@ function simOf(ds) {
   const combos = Combos.detect({ main: rep.cards.map(c => ({ name: c.name, qty: c.qty })) }, lands)
     .filter(x => x.complete).map(x => ({ name: x.combo.name, pieces: x.combo.pieces }));
   LAND_BY_NAME = new Map(rep.cards.filter(c => c.card).flatMap(c => [[String(c.card.name), c.card], [String(c.card.name).split(' // ')[0], c.card]]));
-  const r = ManaSim.simulate(rep.cards.map(c => ({ qty: c.qty, card: c.card, cat: c.cat })), { iters: 800, combos, trace: 6, mulligan: true }); // 対戦相手として見る数字なので、キープ基準でマリガンした結果
+  const r = ManaSim.simulate(rep.cards.map(c => ({ qty: c.qty, card: c.card, cat: c.cat })), { iters: 800, combos, trace: 6, mulligan: true, side: rep.sideStorm || [] }); // 対戦相手として見る数字なので、キープ基準でマリガンした結果
   if (!r) return null;
   const side = s => ({
     board: [3, 4, 5].map(t => r2o(s.board[t - 1])),
@@ -497,7 +497,9 @@ async function main() {
         archetype: arch.name, archetypeBase: arch.base, kind: arch.kind,
         roles, cats, tagCounts, disrupt, perm,
         combos: Combos.detect({ main }, roles.land).filter(x => x.complete).map(x => x.combo.id),
-        avgMV: nonLand ? +(mvSum / nonLand).toFixed(2) : 0, mainCount, cards
+        avgMV: nonLand ? +(mvSum / nonLand).toFixed(2) : 0, mainCount, cards,
+        // サイドボードのストームのカード（Wish で持ってくる勝ち手段。一人回しに渡す）
+        sideStorm: side.map(e => ({ qty: e.qty, card: lookup(e.name) })).filter(e => e.card && (e.card.keywords || []).some(k => /^storm$/i.test(k)))
       });
       events[fmt].add(eventId);
     }

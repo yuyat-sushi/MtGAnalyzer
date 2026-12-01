@@ -498,7 +498,8 @@
     const lands = state.main.filter(e => rolesOf(e).includes('land')).reduce((s, e) => s + e.qty, 0);
     const combos = window.Combos ? Combos.detect({ main: state.main }, lands).filter(x => x.complete).map(x => ({ name: x.combo.name, pieces: x.combo.pieces })) : [];
     const opSig = (() => { const o = metaOppSpells(); return o ? o.play.join(',') : '-'; })();
-    const sig = list.map(e => `${e.qty}:${e.card.name}:${catOf(e)}`).sort().join('|') + '#' + combos.map(c => c.name).join('|') + '#' + opSig + '#v13';
+    const sideSig = state.side.filter(e => e.card).map(e => `${e.qty}:${e.card.name}`).sort().join('|');
+    const sig = list.map(e => `${e.qty}:${e.card.name}:${catOf(e)}`).sort().join('|') + '#' + sideSig + '#' + combos.map(c => c.name).join('|') + '#' + opSig + '#v14';
     if (simCache.sig !== sig) {
       simCache = { sig, result: null, pending: true };
       box.innerHTML = list.length ? '<p class="hint">一人回し中…</p>' : '';
@@ -514,8 +515,10 @@
           // 本体はノーマリガン（7枚を必ずキープ）。比較用に必ず1回マリガンした6枚（回数は少なめ）と、キープ基準でのキープ率
           // 相手が唱える呪文の数（フォーマットの上位デッキをシェアで重み付けした平均。比較なしでも使う）。Deep-Sea Kraken 型の待機に使う
           const oppSpells = metaOppSpells();
-          r = ManaSim.simulate(ents, { combos, groups, oppSpells });
-          if (r) { r.oneMull = ManaSim.simulate(ents, { combos, iters: 600, forceMull: 1 }); r.keep = ManaSim.keepRates(ents); }
+          // サイドボード: Wish で持ってくるストームの勝ち手段を見る
+          const side = state.side.filter(e => e.card).map(e => ({ qty: e.qty, card: e.card }));
+          r = ManaSim.simulate(ents, { combos, groups, oppSpells, side });
+          if (r) { r.oneMull = ManaSim.simulate(ents, { combos, iters: 600, forceMull: 1, side }); r.keep = ManaSim.keepRates(ents); }
         } catch (err) { console.error(err); }
         if (r) r.comboNames = combos.map(c => c.name);
         simCache = { sig, result: r, pending: false };

@@ -713,7 +713,13 @@
       info.manaNeutral = !land && !(info.fast && info.fast.hand) && /\b(Instant|Sorcery)\b/.test(frontType(c)) && /(?:^|\n)Add (?:\{[^}]+\}|one|two|three)/.test(frontOracle(c));
       // led: 手札を捨ててマナを出す（Lion's Eye Diamond）。最後にストームのカードを払うときだけ使える
       info.led = !!(info.fast && info.fast.hand && info.fast.hand.kind === 'petal' && /discard your hand/i.test(frontOracle(c)));
-      info.putBack = !land &&/put (?:\w+ )?cards? from your hand (?:on top of|on the bottom of|into) your library/i.test(frontOracle(c));
+      // tide: 土地タイプの土地をタップするたびに追加でマナが出る（High Tide → 'Island'）
+      const td = !land && frontOracle(c).match(/whenever a player taps an? (\w+) for mana, that player adds an additional/i);
+      info.tide = td ? td[1][0].toUpperCase() + td[1].slice(1).toLowerCase() : null;
+      // wish: ゲームの外（サイドボード）からカードを持ってくる（Burning Wish: ソーサリー ／ Cunning Wish: インスタント ／ Wish: なんでも）
+      const wm = !land && frontOracle(c).match(/reveal an? (\w+) card you own from outside the game and put it into your hand/i);
+      info.wish = wm ? wm[1].toLowerCase() : (!land && /you may play a card you own from outside the game this turn/i.test(frontOracle(c)) ? 'any' : null);
+      info.putBack = !land && /put (?:\w+ )?cards? from your hand (?:on top of|on the bottom of|into) your library/i.test(frontOracle(c));
       // マナ・コストを持たないカード（Living End、Ancestral Vision など）は手札から普通には唱えられない
       info.noCost = !land && !String(c.manaCost || '').trim() && !(c.cmc > 0);
       info.acts = actsOf(c, !!info.search);
@@ -1075,7 +1081,8 @@
       if (floated) out.push({ ref: floated, amt: floated.amt - floated.used, colors: ['W', 'U', 'B', 'R', 'G'] });
       // 即席マナは最後に使う（宝物、手札のエルフの指導霊・Lotus Petal・儀式）
       if (pool.n - pool.used > 0) out.push({ ref: pool, amt: pool.n - pool.used, colors: ['W', 'U', 'B', 'R', 'G'], fast: true });
-      hand.forEach(c => { if (c.fast && c.fast.hand && !c.stormHold) out.push({ ref: { handCard: c, used: 0 }, amt: c.fast.hand.amt, colors: c.fast.hand.colors, fast: true }); });
+      // Lion's Eye Diamond は手札を捨てるので、ストームでないデッキでは手札がほぼないときだけ使う
+      hand.forEach(c => { if (c.fast && c.fast.hand && !c.stormHold && !(c.led && hand.filter(x => !x.land && x !== c).length > 1)) out.push({ ref: { handCard: c, used: 0 }, amt: c.fast.hand.amt, colors: c.fast.hand.colors, fast: true }); });
       return out.filter(s => s.amt > 0);
     };
     const avail = () => sources().reduce((s, x) => s + x.amt, 0);
@@ -1656,7 +1663,7 @@
     // 手札・残りのマナ・墓地から計算するだけで、ゲームは進めない（撃つかどうかは決めない）。色はおおまかに（出せる色の集合で）見る
     const costN = c => { const k = effCost(c); return k.generic + Object.values(k.pips).reduce((a, b) => a + b, 0); };
     const colPips = c => Object.keys(effCost(c).pips).filter(k => k !== 'C');
-    const isFuel = c => !!((c.fast && c.fast.hand) || c.manaNeutral);
+    const isFuel = c => !!((c.fast && c.fast.hand) || c.manaNeutral || c.tide);
     const isIS = c => /\b(Instant|Sorcery)\b/.test(frontType(c.card));
     const byCost = list => list.slice().sort((a, b) => costN(a) - costN(b));
     const goOff = () => {
@@ -1673,6 +1680,8 @@
         if (fh && fh.kind === 'exile') return { R: R + fh.amt, n: 0 };
         if (fh && fh.kind === 'petal') return { R: R + fh.amt, n: 1 };
         if (R < costN(c) || !okCol(c)) return null;
+        // High Tide: アンタップの島1つにつき1つ増える（自分を払うために先にタップする島の分を引く）
+        if (c.tide) return { R: R - costN(c) + Math.max(0, bf.filter(l => !l.sick && !l.used && (l.p.every || l.p.typeStr.includes(c.tide))).length - 1), n: 1 };
         return { R: R + (fh ? fh.amt : 0), n: 1 };
       };
       const burn = (list, onUse) => {
@@ -1683,7 +1692,7 @@
             const r = fuel(c, st.R);
             if (!r) continue;
             st.R = r.R; st.n += r.n; st.led += r.led || 0;
-            addCols(c.fast && c.fast.hand ? c.fast.hand.colors : ['W', 'U', 'B', 'R', 'G']);
+            addCols(c.fast && c.fast.hand ? c.fast.hand.colors : c.tide ? ['U'] : ['W', 'U', 'B', 'R', 'G']);
             pend.splice(pend.indexOf(c), 1); onUse(c); progress = true;
           }
         }
@@ -1705,6 +1714,11 @@
           routes.push(free != null ? { need: costN(t) + free, pips: colPips(t), add: 1, by: t } : { need: costN(t) + costN(lf), pips: [...colPips(t), ...colPips(lf)], add: 1, by: t });
         });
       }
+      // Wish でサイドボードから持ってくる
+      h.filter(c => c.wish).forEach(w => {
+        const s0 = byCost(deck.sideShots.filter(x => deck.wishOk(w.wish, x)))[0];
+        if (s0) routes.push({ need: costN(w) + costN(s0), pips: [...colPips(w), ...colPips(s0)], add: 1, by: w });
+      });
       if (!routes.length) return null;
       const route = routes.sort((a, b) => a.need - b.need)[0];
       // 墓地から唱え直す: このターンの儀式・Petal と、それまでに墓地に置いたインスタント・ソーサリー
@@ -1788,11 +1802,14 @@
       if (!(onPlay && turn === 1)) draw(1);
       if (!landsInHand()) act(false); // 土地がなければ先に探す
       playLand();
+      // ストーム: 土地を置いた直後（ほかの呪文にマナを使う前）に決めに行った場合も見積もる
+      const stormPre = deck.stormDeck ? goOff() : null;
       act(false);
       for (let k = 0; k < 10 && playLand(); k++) act(false); // 追加の土地プレイ・バウンスで戻した土地
       act(true);
       // ストーム: このターンに決めに行ったら、ストームのカードを撃てるか・ストームはいくつか（見積もりだけで、実際には使わない）
-      g.storm.push(deck.stormDeck ? goOff() : null);
+      // 土地を置いた直後と、ほかの呪文を唱えたあとの、よいほう
+      { const post = deck.stormDeck ? goOff() : null; g.storm.push(post == null ? stormPre : stormPre == null ? post : Math.max(stormPre, post)); }
       g.spells.push(spellsNow);
       g.oppCast.push(oppCastTotal);
       // 集計: 出せるマナ（使った分も含む）、何もできなかったか、使い残し、妨害を構えられたか
@@ -2093,8 +2110,14 @@
     const comboNames = new Set(deck.combos.flatMap(cb => cb.pieces.flat()).map(n => String(n).toLowerCase()));
     deck.cards.forEach(c => { if (c.storm && !c.stormRole && comboNames.has(String(c.name).toLowerCase())) c.stormRole = 'combo'; });
     // ストームで勝つデッキ（勝ち手段・始動役・エンジンのストームのカードがある）は、儀式・サーチ・唱え直しを決めに行くターンまで溜める
-    deck.stormDeck = deck.cards.some(c => STORM_SHOT.includes(c.stormRole));
-    deck.cards.forEach(c => { c.stormHold = deck.stormDeck && !c.land && !!((c.fast && c.fast.hand) || c.tutorCast || c.tutorHand || (c.recast && !c.noCost) || c.manaNeutral); });
+    // サイドボードの勝ち手段・エンジンのストームのカード（Wish で持ってくる）
+    const wishOk = (w, x) => w === 'any' || (w === 'noncreature' ? !x.creature : new RegExp(`\\b${w}\\b`, 'i').test(frontType(x.card)));
+    const side = (opts.side || []).filter(e => e.card && e.qty > 0);
+    const sideCards = side.length ? prepare(side.map(e => ({ qty: 1, card: e.card, cat: 'x' })), []).cards.filter(x => x.stormRole === 'finish' || x.stormRole === 'engine') : [];
+    deck.sideShots = deck.cards.some(c => c.wish) ? sideCards.filter(x => deck.cards.some(c => c.wish && wishOk(c.wish, x))) : [];
+    deck.wishOk = wishOk;
+    deck.stormDeck = deck.cards.some(c => STORM_SHOT.includes(c.stormRole)) || deck.sideShots.length > 0;
+    deck.cards.forEach(c => { c.stormHold = deck.stormDeck && !c.land && !!((c.fast && c.fast.hand) || c.tutorCast || c.tutorHand || (c.recast && !c.noCost) || c.manaNeutral || c.tide || (c.wish && deck.sideShots.length)); });
     // 墓地から唱え直すカード（Gaea's Will）を素引きした手札かどうかで、ストームの結果を分けて出す
     deck.gwNames = deck.stormDeck ? [...new Set(deck.cards.filter(c => c.recast && c.noCost).map(c => c.name))] : [];
     // 相手が唱える呪文の数（環境の平均。{ play: [1〜6T], draw: [...] }）と対戦相手の人数。Deep-Sea Kraken 型の待機に使う
