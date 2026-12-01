@@ -1802,11 +1802,14 @@
       if (!(onPlay && turn === 1)) draw(1);
       if (!landsInHand()) act(false); // 土地がなければ先に探す
       playLand();
+      // ストーム: 土地を置いた直後（ほかの呪文にマナを使う前）に決めに行った場合も見積もる
+      const stormPre = deck.stormDeck ? goOff() : null;
       act(false);
       for (let k = 0; k < 10 && playLand(); k++) act(false); // 追加の土地プレイ・バウンスで戻した土地
       act(true);
       // ストーム: このターンに決めに行ったら、ストームのカードを撃てるか・ストームはいくつか（見積もりだけで、実際には使わない）
-      g.storm.push(deck.stormDeck ? goOff() : null);
+      // 土地を置いた直後と、ほかの呪文を唱えたあとの、よいほう
+      { const post = deck.stormDeck ? goOff() : null; g.storm.push(post == null ? stormPre : stormPre == null ? post : Math.max(stormPre, post)); }
       g.spells.push(spellsNow);
       g.oppCast.push(oppCastTotal);
       // 集計: 出せるマナ（使った分も含む）、何もできなかったか、使い残し、妨害を構えられたか
