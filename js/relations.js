@@ -158,8 +158,9 @@
     for (const line of t.split('\n')) {
       const colon = line.indexOf(':');
       const cost = colon > 0 ? line.slice(0, colon) : '';
-      const sm = cost.match(/Sacrifice (?:an?|another|one or more|X|two|three) (?:other |untapped )?(creature|artifact|permanent|land|nonland permanent|token)/i);
-      if (sm && !/Sacrifice ~/.test(cost)) { f.sacOutlet.push(sm[1].toLowerCase()); f.sacCost.push(sm[1].toLowerCase()); }
+      // 「Sacrifice an artifact, creature, or land」（Greater Gargadon）のように種類が並ぶときは全部拾う
+      const sm = cost.match(/Sacrifice (?:an?|another|one or more|X|two|three) (?:other |untapped )?((?:creature|artifact|permanent|land|nonland permanent|token)(?:,? (?:or )?(?:an? )?(?:creature|artifact|permanent|land|nonland permanent|token))*)/i);
+      if (sm && !/Sacrifice ~/.test(cost)) for (const k of sm[1].toLowerCase().split(/,? (?:or )?(?:an? )?/).filter(Boolean)) { f.sacOutlet.push(k); f.sacCost.push(k); }
       // 「〜を生け贄に捧げたとき」系
       const wm = line.match(/Whenever you sacrifice (?:an?|another|one or more) (creature|artifact|permanent|token|Food|Clue|Treasure)/i);
       if (wm) f.sacOutlet.push(/Food|Clue|Treasure/.test(wm[1]) ? 'artifact' : wm[1].toLowerCase());

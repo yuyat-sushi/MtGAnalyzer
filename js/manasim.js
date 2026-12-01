@@ -650,6 +650,10 @@
       info.discover = land ? 0 : discoverOf(c);
       info.tutorCast = land ? null : tutorCastOf(c);
       info.enabler = land ? null : suspendEnabler(c);
+      // 自分の時間カウンターを自分で取り除ける（Greater Gargadon の「生け贄に捧げる：時間カウンターを1個取り除く」）
+      info.selfTime = !land && !!info.susp && /remove (?:a|one|\w+) time counters? from ~/i.test(Tags.selfToTilde(frontOracle(c), c));
+      // 手札のカードをライブラリーに戻せる（Brainstorm）。続唱で唱えたいカードを素引きしたときに戻せる
+      info.putBack = !land && /put (?:\w+ )?cards? from your hand (?:on top of|on the bottom of|into) your library/i.test(frontOracle(c));
       // マナ・コストを持たないカード（Living End、Ancestral Vision など）は手札から普通には唱えられない
       info.noCost = !land && !String(c.manaCost || '').trim() && !(c.cmc > 0);
       info.acts = actsOf(c, !!info.search);
@@ -675,8 +679,14 @@
       }
       return ratioCache[key];
     };
+    // 待機のほうが安い妨害（Rift Bolt）: 構えずに待機して、解決したターンに撃つ（土地破壊の呪文と同じく唱える側に回す）
+    const pipSum = cost => cost ? cost.generic + Object.values(cost.pips || {}).reduce((a, b) => a + b, 0) : 99;
+    cards.forEach(x => { if (x.susp && x.disrupt && !x.noCost && pipSum(x.susp.cost) < pipSum(x.cost)) { x.suspDisrupt = true; x.disrupt = false; } });
     const tronTypes = [...new Set(lands.filter(l => l.p.tron).flatMap(l => [...l.p.tron.needs, tronOwnType(l.p)]).filter(Boolean))];
-    return { cards, lands, ratio, tronTypes };
+    // 時間カウンターを取り除くほかのカードがある／続唱・発見・ライブラリーから唱える手段がある（マナ・コストのないカードを直接唱える構築）
+    const timeEnabler = cards.some(x => x.enabler === 'time' && !x.selfTime);
+    const directCast = cards.some(x => x.cascade || x.discover || x.tutorCast) && cards.some(x => x.noCost && x.susp);
+    return { cards, lands, ratio, tronTypes, timeEnabler, directCast };
   }
   // 盤面に残るパーマネントの情報（クリーチャーのパワー・タフネス、出たときと毎ターンのトークン）
   const nk = n => String(n || '').split(' // ')[0].toLowerCase();
@@ -750,6 +760,8 @@
     return pool.reduce((a, x) => a + x.amt, 0) >= (cost.generic || 0);
   }
   function keepable(hand, deck) {
+    // 続唱などで直接唱える構築: マナ・コストのない待機カード（Living End など）を素引きしていて、ライブラリーに戻す手段（Brainstorm）がなければマリガン
+    if (deck.directCast && hand.some(c => c.noCost && c.susp) && !hand.some(c => c.putBack)) return false;
     const lands = hand.filter(c => c.land);
     const spells = hand.filter(c => !c.land);
     if (spells.some(c => c.leyline) && lands.length) return true; // 力線は2〜3マナのカードを置いた扱い
@@ -842,11 +854,11 @@
     const rocks = []; // マナを出すパーマネント {amt, colors, sick, used}
     const perms = []; // 起動型のサーチを持つパーマネント（Expedition Map など）
     const tron = deck.tronTypes;
-    const g = { mana: [], idle: [], unused: [], held: [], inHand: [], cast: {}, seen: {}, board: [], combo: [], names: [], lands: [], groups: [], acts: [], colorMana: [], curve: {}, alt: {}, cycled: {}, via: {}, haste: {}, lost: 0, mull };
+    const g = { selfTime: [], sacable: [], mana: [], idle: [], unused: [], held: [], inHand: [], cast: {}, seen: {}, board: [], combo: [], names: [], lands: [], groups: [], acts: [], colorMana: [], curve: {}, alt: {}, cycled: {}, via: {}, haste: {}, lost: 0, mull };
     if (doTrace) { g.trace = []; g.castNames = []; }
     const dev = { W: 0, U: 0, B: 0, R: 0, G: 0 }; // 信心（戦場のパーマネントの色マナ・シンボルの数）
     // そのターンの行動の回数（相手の行動干渉が効くもの）。fetch はフェッチランドの生け贄起動、search は呪文・能力でのサーチ
-    let ev = { fetch: 0, search: 0, draw: 0, life: 0, extra: 0, ld: 0 };
+    let ev = { fetch: 0, search: 0, draw: 0, life: 0, extra: 0, ld: 0, fire: 0 };
     const dashBack = []; // 疾駆で唱えて、ターンの終わりに手札に戻るカード
     // 精力の護符の枚数と、土地がアンタップで出る効果（Spelunking）。タップ状態で出る土地はアンタップで出る扱い
     const untapFx = { amulet: 0, lands: false };
@@ -870,7 +882,7 @@
       ev.search += a.search; ev.draw += a.draw; ev.life += a.life; ev.extra += a.extra;
       if (src && src.selfRm && rmOn.has(src.name)) {
         const x = rm[src.name] = rm[src.name] || { r: turn, by: {} };
-        const b = x.by[turn] = x.by[turn] || { fetch: 0, search: 0, draw: 0, life: 0, extra: 0, ld: 0 };
+        const b = x.by[turn] = x.by[turn] || { fetch: 0, search: 0, draw: 0, life: 0, extra: 0, ld: 0, fire: 0 };
         b.search += a.search; b.draw += a.draw; b.life += a.life; b.extra += a.extra;
       }
     };
@@ -1233,6 +1245,8 @@
     const canHard = c => !c.noCost && canPay(effCost(c)); // 普通に（マナ・コストで）唱えられるか
     // 待機: 待機コストを払って追放し、毎ターンのアップキープに時間カウンターを1つ取り除き、0になったら唱える
     const suspended = [];
+    // 待機してよいか: 一人回しのターン数のうちに解決するか、時間カウンターを減らす手段がある（自分の能力・ほかのカード）
+    const suspOk = c => !!c.susp && (c.susp.n < turns || c.selfTime || deck.timeEnabler);
     const doSuspend = c => {
       if (!pay(c.susp.cost)) return false;
       hand.splice(hand.indexOf(c), 1);
@@ -1243,6 +1257,7 @@
     // マナ・コストを支払わずに唱える（待機が明けた、続唱でめくれた）。via: 最初に唱えたときの手段
     const castFree = (c, via) => {
       if (c.ld && c.ld.always) ev.ld++;
+      if (via === 'suspend' && c.suspDisrupt) ev.fire++; // 待機した妨害（Rift Bolt）を撃った
       if (!(c.name in g.cast)) g.via[c.name] = via;
       record(c);
       if (/\b(Instant|Sorcery)\b/.test(frontType(c.card))) { gy.n++; gy.is++; } else addPerm(c);
@@ -1504,11 +1519,13 @@
       // 5. 主力 → それ以外（妨害は構えるので唱えない）。重いものから唱えてマナを使い切る
       // 普通に払えなければ代替コスト（想起・疾駆・威迫・「rather than pay」など）を使う
       // 待機は、普通にも代替コストでも唱えられないときに、待機コストを払えれば待機する（唱えられるターンに唱える）
-      const spells = hand.filter(c => !c.land && !c.disrupt && !c.rock && !c.search && !c.dig && !c.pact && !c.gsz && !c.digPerm && !c.scapeshift && !(c.fast && c.fast.hand) && (canHard(c) || altOpt(c) || (c.susp && canPay(c.susp.cost))));
+      const spells = hand.filter(c => !c.land && !c.disrupt && !c.rock && !c.search && !c.dig && !c.pact && !c.gsz && !c.digPerm && !c.scapeshift && !(c.fast && c.fast.hand) && (canHard(c) || altOpt(c) || (suspOk(c) && canPay(c.susp.cost))));
       if (spells.length && !reserve) {
         spells.sort((a, b) => (b.key - a.key) || (b.cmc - a.cmc));
         const c = spells[0];
         const before = avail();
+        // 待機のほうが安い妨害（Rift Bolt）は、普通に唱えられても待機する
+        if (c.suspDisrupt && suspOk(c) && canPay(c.susp.cost)) { doSuspend(c); return true; }
         if (!canHard(c) && !altOpt(c)) { doSuspend(c); return true; }
         castFromHand(c, canHard(c) ? null : altOpt(c));
         if (!c.key) otherSpent += before - avail();
@@ -1556,7 +1573,7 @@
       rocks.forEach(r => { r.sick = false; r.used = 0; });
       perms.forEach(x => { x.ready = true; });
       floated = null; landsLeft = 1 + extraDrops; landDrop = true; castThisTurn = 0; otherSpent = 0;
-      ev = { fetch: 0, search: 0, draw: 0, life: 0, extra: 0, ld: 0 };
+      ev = { fetch: 0, search: 0, draw: 0, life: 0, extra: 0, ld: 0, fire: 0 };
       hand.push(...dashBack.splice(0));
       // Urza's Saga の3章: マナ・コストが{0}か{1}のアーティファクトを戦場に出す（精力の護符を優先）。Saga は生け贄
       for (let i = bf.length - 1; i >= 0; i--) {
@@ -1616,6 +1633,9 @@
         ev.ld++;
       }
       const cr = board.creatures;
+      // 自分で時間カウンターを減らせる待機カード（Greater Gargadon）: 残りの時間カウンターと、生け贄にできるパーマネント（土地・クリーチャー・アーティファクト）の数
+      g.selfTime.push(Object.fromEntries(suspended.filter(x => x.c.selfTime).map(x => [x.c.name, x.n])));
+      g.sacable.push(bf.length + cr.length + board.artifact);
       g.board.push({
         creatures: cr.length, power: cr.reduce((s, x) => s + x.power, 0), toughness: cr.reduce((s, x) => s + x.toughness, 0),
         t1: cr.filter(x => x.toughness <= 1).length, t2: cr.filter(x => x.toughness <= 2).length, t3: cr.filter(x => x.toughness <= 3).length,
@@ -1704,11 +1724,13 @@
     const AK = ['normal', 'moon', 'sphere', 'b2b', 'ld'];
     const landsAgg = Array.from({ length: turns }, () => ({ n: 0, basic: 0, alt: Object.fromEntries(AK.map(k => [k, 0])) }));
     const groupsAgg = {};
-    const EK = ['fetch', 'search', 'draw', 'life', 'extra', 'ld'];
+    const EK = ['fetch', 'search', 'draw', 'life', 'extra', 'ld', 'fire'];
     const CK = ['W', 'U', 'B', 'R', 'G', 'C'];
     const cmAgg = Array.from({ length: turns }, () => Object.fromEntries(CK.map(k => [k, 0])));
     const actsAgg = Array.from({ length: turns }, () => Object.fromEntries(EK.map(k => [k, 0])));
     const rmAgg = {};
+    const selfTimeAgg = {}; // カード名 → { sus: 待機中だったゲーム数, left: 残りの時間カウンターの合計 }（ターンごと）
+    const sacAgg = Array(turns).fill(0);
     const curveAgg = {}; // カード名 → { ok, mana, color, miss: {色: 回数}, cyc, either }
     const cycledAgg = {}; // カード名 → サイクリングした回数
     const viaAgg = {};
@@ -1732,6 +1754,11 @@
       r.names.forEach((nm, t) => NT.forEach(k => nm[k].forEach(n => { (names[k][n] = names[k][n] || Array(turns).fill(0))[t]++; })));
       r.lands.forEach((l, t) => { landsAgg[t].n += l.n; landsAgg[t].basic += l.basic; AK.forEach(k => { landsAgg[t].alt[k] += l.alt[k]; }); });
       r.acts.forEach((a, t) => EK.forEach(k => { actsAgg[t][k] += a[k]; }));
+      r.sacable.forEach((n, t) => { sacAgg[t] += n; });
+      r.selfTime.forEach((m, t) => Object.entries(m).forEach(([name, n]) => {
+        const o = selfTimeAgg[name] = selfTimeAgg[name] || { sus: Array(turns).fill(0), left: Array(turns).fill(0) };
+        o.sus[t]++; o.left[t] += n;
+      }));
       r.colorMana.forEach((a, t) => CK.forEach(k => { cmAgg[t][k] += a[k]; }));
       for (const [name, ok] of Object.entries(r.cycOk || {})) {
         const o = curveAgg[name] = curveAgg[name] || { ok: 0, alt: 0, mana: 0, color: 0, miss: {}, cyc: 0, either: 0 };
@@ -1786,6 +1813,9 @@
       groups: Object.fromEntries(Object.entries(groupsAgg).map(([k, v]) => [k, f(v)])),
       // そのターンに行った行動の平均回数（フェッチ・呪文や能力でのサーチ・ドロー枚数・ライフ回復・追加ターン）
       acts: actsAgg.map(a => Object.fromEntries(EK.map(k => [k, a[k] / iters]))),
+      // 自分で時間カウンターを減らせる待機カード: 待機中だった率と、待機中のときの残りの時間カウンター（＝出すのに必要な生け贄の数）の平均
+      selfTime: Object.fromEntries(Object.entries(selfTimeAgg).map(([n, o]) => [n, { suspended: f(o.sus), need: o.left.map((v, t) => o.sus[t] ? v / o.sus[t] : null) }])),
+      sacable: f(sacAgg), // 生け贄にできるパーマネント（土地・クリーチャー・アーティファクト）の平均
       // 色ごとに出せるマナの平均（その色だけを出すとしたとき）
       colorMana: cmAgg.map(a => Object.fromEntries(CK.map(k => [k, a[k] / iters]))),
       // カーブどおり（MVと同じターン）にコストを払えた率と、払えなかった理由（マナ不足・色不足と足りない色）
@@ -1888,7 +1918,7 @@
     [pa, ...a.cond].forEach(x => { if (x) ['search', 'draw', 'life', 'extra'].forEach(k => { a[k] += x[k]; }); });
     return [...(sp || a.search ? ['search'] : []), ...['draw', 'life', 'extra'].filter(k => a[k])];
   }
-  const api = { simulate, landProfile, landTargetOf, ldOf, searchSpec, digSpec, rockSpec, costOf, actionKinds, selfRemovalOf, altCostsOf, selfReduceOf, cyclingOf, keepRates };
+  const api = { _test: { prepare: (...a) => prepare(...a), keepable: (...a) => keepable(...a) }, simulate, landProfile, landTargetOf, ldOf, searchSpec, digSpec, rockSpec, costOf, actionKinds, selfRemovalOf, altCostsOf, selfReduceOf, cyclingOf, keepRates };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else global.ManaSim = api;
 })(typeof window !== 'undefined' ? window : globalThis);
