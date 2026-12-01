@@ -218,6 +218,14 @@
    ]
   },
   {
+   "pattern": "{N}{b}, {t}, exile a creature you control: harness ~.",
+   "kind": "activated",
+   "decks": 15,
+   "cards": [
+    "The Soul Stone"
+   ]
+  },
+  {
    "pattern": "{N}: permanents your opponents control lose hexproof and indestructible until end of turn.",
    "kind": "activated",
    "decks": 14,
@@ -323,19 +331,27 @@
    ]
   },
   {
-   "pattern": "{N}{b}, {t}, exile a creature you control: harness ~.",
-   "kind": "activated",
-   "decks": 11,
-   "cards": [
-    "The Soul Stone"
-   ]
-  },
-  {
    "pattern": "whenever this creature attacks, if you control eight or more lands, this creature becomes prepared.",
    "kind": "triggered",
    "decks": 8,
    "cards": [
     "Emeritus of Abundance // Regrowth"
+   ]
+  },
+  {
+   "pattern": "web-slinging {w}",
+   "kind": "static",
+   "decks": 7,
+   "cards": [
+    "Arachne, Psionic Weaver"
+   ]
+  },
+  {
+   "pattern": "as arachne enters, look at an opponent's hand, then choose a card type other than creature.",
+   "kind": "static",
+   "decks": 7,
+   "cards": [
+    "Arachne, Psionic Weaver"
    ]
   },
   {
@@ -419,19 +435,11 @@
    ]
   },
   {
-   "pattern": "web-slinging {w}",
+   "pattern": "you may have this creature enter as a copy of a creature you control, except it's a shapeshifter rogue in addition to its other types.",
    "kind": "static",
-   "decks": 5,
+   "decks": 6,
    "cards": [
-    "Arachne, Psionic Weaver"
-   ]
-  },
-  {
-   "pattern": "as arachne enters, look at an opponent's hand, then choose a card type other than creature.",
-   "kind": "static",
-   "decks": 5,
-   "cards": [
-    "Arachne, Psionic Weaver"
+    "Glasspool Mimic // Glasspool Shore"
    ]
   },
   {
@@ -467,19 +475,27 @@
    ]
   },
   {
-   "pattern": "you may have this creature enter as a copy of a creature you control, except it's a shapeshifter rogue in addition to its other types.",
-   "kind": "static",
-   "decks": 5,
-   "cards": [
-    "Glasspool Mimic // Glasspool Shore"
-   ]
-  },
-  {
    "pattern": "when krang enters, if you have fewer than four cards in hand, draw cards equal to the difference.",
    "kind": "triggered",
    "decks": 5,
    "cards": [
     "Krang, Master Mind"
+   ]
+  },
+  {
+   "pattern": "whenever you cast a legendary spell, untap rona.",
+   "kind": "triggered",
+   "decks": 4,
+   "cards": [
+    "Rona, Herald of Invasion // Rona, Tolarian Obliterator"
+   ]
+  },
+  {
+   "pattern": "{N}{b/p}: transform rona. activate only as a sorcery.",
+   "kind": "activated",
+   "decks": 4,
+   "cards": [
+    "Rona, Herald of Invasion // Rona, Tolarian Obliterator"
    ]
   },
   {
@@ -537,22 +553,6 @@
    "decks": 3,
    "cards": [
     "Airbender Ascension"
-   ]
-  },
-  {
-   "pattern": "whenever you cast a legendary spell, untap rona.",
-   "kind": "triggered",
-   "decks": 3,
-   "cards": [
-    "Rona, Herald of Invasion // Rona, Tolarian Obliterator"
-   ]
-  },
-  {
-   "pattern": "{N}{b/p}: transform rona. activate only as a sorcery.",
-   "kind": "activated",
-   "decks": 3,
-   "cards": [
-    "Rona, Herald of Invasion // Rona, Tolarian Obliterator"
    ]
   },
   {
@@ -834,6 +834,14 @@
    "cards": [
     "Hopeful Initiate"
    ]
+  },
+  {
+   "pattern": "mayhem {b}{r}",
+   "kind": "static",
+   "decks": 1,
+   "cards": [
+    "Carnage, Crimson Chaos"
+   ]
   }
  ],
  "comboCandidates": [
@@ -855,7 +863,7 @@
   },
   {
    "name": "Mono Green Devotion",
-   "share": 0.063,
+   "share": 0.062,
    "comboCards": [
     "Kiora, Behemoth Beckoner",
     "Storm the Festival",
@@ -865,7 +873,7 @@
   },
   {
    "name": "Orzhov Greasefang",
-   "share": 0.063,
+   "share": 0.062,
    "comboCards": [
     "Parhelion II"
    ]
@@ -1078,6 +1086,15 @@
    "oracle": "Whenever another creature you control enters, you gain 1 life.\nDisturb {1}{W} (You may cast this card from your graveyard transformed for its disturb cost.)\n//\nFlying\nWhenever another creature you control leaves the battlefield, you gain 1 life.\nIf Luminous Phantom would be put into a graveyard from anywhere, exile it instead."
   },
   {
+   "name": "Superior Spider-Man",
+   "decks": 2,
+   "roles": [
+    "recursion",
+    "beater"
+   ],
+   "oracle": "Mind Swap — You may have Superior Spider-Man enter as a copy of any creature card in a graveyard, except his name is Superior Spider-Man and he's a 4/4 Spider Human Hero in addition to his other types. When you do, exile that card."
+  },
+  {
    "name": "Patchwork Beastie",
    "decks": 2,
    "roles": [
@@ -1085,15 +1102,6 @@
     "beater"
    ],
    "oracle": "Delirium — This creature can't attack or block unless there are four or more card types among cards in your graveyard.\nAt the beginning of your upkeep, you may mill a card. (You may put the top card of your library into your graveyard.)"
-  },
-  {
-   "name": "Superior Spider-Man",
-   "decks": 1,
-   "roles": [
-    "recursion",
-    "beater"
-   ],
-   "oracle": "Mind Swap — You may have Superior Spider-Man enter as a copy of any creature card in a graveyard, except his name is Superior Spider-Man and he's a 4/4 Spider Human Hero in addition to his other types. When you do, exile that card."
   },
   {
    "name": "Ketramose, the New Dawn",
@@ -1119,7 +1127,7 @@
   "removal": [
    {
     "name": "Otawara, Soaring City",
-    "decks": 200,
+    "decks": 201,
     "oracle": "{T}: Add {U}.\nChannel — {3}{U}, Discard this card: Return target artifact, creature, enchantment, or planeswalker to its owner's hand. This ability costs {1} less to activate for each legendary creature you control.",
     "detail": [
      "removal:bounce:creature/artifact/enchantment/planeswalker"
@@ -1151,7 +1159,7 @@
    },
    {
     "name": "Boseiju, Who Endures",
-    "decks": 121,
+    "decks": 122,
     "oracle": "{T}: Add {G}.\nChannel — {1}{G}, Discard this card: Destroy target artifact, enchantment, or nonbasic land an opponent controls. That player may search their library for a land card with a basic land type, put it onto the battlefield, then shuffle. This ability costs {1} less to activate for each legendary creature you control.",
     "detail": [
      "removal:destroy:artifact/enchantment/land"
@@ -1361,7 +1369,7 @@
    },
    {
     "name": "Collective Brutality",
-    "decks": 27,
+    "decks": 28,
     "oracle": "Escalate—Discard a card. (Pay this cost for each mode chosen beyond the first.)\nChoose one or more —\n• Target opponent reveals their hand. You choose an instant or sorcery card from it. That player discards that card.\n• Target creature gets -2/-2 until end of turn.\n• Target opponent loses 2 life and you gain 2 life.",
     "detail": [
      "discard:discard:hand",
@@ -1604,6 +1612,14 @@
     ]
    },
    {
+    "name": "Bringer of the Last Gift",
+    "decks": 1,
+    "oracle": "Flying\nWhen this creature enters, if you cast it, each player sacrifices all other creatures they control. Then each player returns all creature cards from their graveyard that weren't put there this way to the battlefield.",
+    "detail": [
+     "wipe:sacrifice:creature"
+    ]
+   },
+   {
     "name": "Withering Curse",
     "decks": 1,
     "oracle": "All creatures get -2/-2 until end of turn.\nInfusion — If you gained life this turn, destroy all creatures instead.",
@@ -1803,19 +1819,19 @@
     ]
    },
    {
+    "name": "Arachne, Psionic Weaver",
+    "decks": 7,
+    "oracle": "Web-slinging {W} (You may cast this spell for {W} if you also return a tapped creature you control to its owner's hand.)\nAs Arachne enters, look at an opponent's hand, then choose a card type other than creature.\nSpells of the chosen type cost {1} more to cast.",
+    "detail": [
+     "hate:lock:tax"
+    ]
+   },
+   {
     "name": "Censor",
     "decks": 6,
     "oracle": "Counter target spell unless its controller pays {1}.\nCycling {U} ({U}, Discard this card: Draw a card.)",
     "detail": [
      "counter:counter:spell"
-    ]
-   },
-   {
-    "name": "Arachne, Psionic Weaver",
-    "decks": 5,
-    "oracle": "Web-slinging {W} (You may cast this spell for {W} if you also return a tapped creature you control to its owner's hand.)\nAs Arachne enters, look at an opponent's hand, then choose a card type other than creature.\nSpells of the chosen type cost {1} more to cast.",
-    "detail": [
-     "hate:lock:tax"
     ]
    },
    {
@@ -2012,7 +2028,7 @@
    },
    {
     "name": "Collective Brutality",
-    "decks": 27,
+    "decks": 28,
     "oracle": "Escalate—Discard a card. (Pay this cost for each mode chosen beyond the first.)\nChoose one or more —\n• Target opponent reveals their hand. You choose an instant or sorcery card from it. That player discards that card.\n• Target creature gets -2/-2 until end of turn.\n• Target opponent loses 2 life and you gain 2 life.",
     "detail": [
      "discard:discard:hand",
@@ -2314,7 +2330,7 @@
   "manalock": [
    {
     "name": "Boseiju, Who Endures",
-    "decks": 121,
+    "decks": 122,
     "oracle": "{T}: Add {G}.\nChannel — {1}{G}, Discard this card: Destroy target artifact, enchantment, or nonbasic land an opponent controls. That player may search their library for a land card with a basic land type, put it onto the battlefield, then shuffle. This ability costs {1} less to activate for each legendary creature you control.",
     "detail": [
      "removal:destroy:artifact/enchantment/land"
@@ -2406,8 +2422,8 @@
   "combat": []
  },
  "format": "Pioneer",
- "generatedAt": "2026-12-01T13:01:48.647Z",
- "decks": 687,
+ "generatedAt": "2026-12-01T14:48:03.303Z",
+ "decks": 689,
  "otherOnly": [
   {
    "name": "Sigarda's Aid",
@@ -2486,7 +2502,7 @@
  "manyRoles": [
   {
    "name": "Boseiju, Who Endures",
-   "decks": 121,
+   "decks": 122,
    "roles": [
     "land",
     "removal",
@@ -2607,7 +2623,7 @@
   },
   {
    "name": "Atraxa, Grand Unifier",
-   "decks": 54,
+   "decks": 55,
    "roles": [
     "draw",
     "beater",
@@ -2915,7 +2931,7 @@
   },
   {
    "name": "Collective Brutality",
-   "decks": 27,
+   "decks": 28,
    "roles": [
     "removal",
     "discard",
@@ -3248,7 +3264,7 @@
    },
    {
     "name": "Atraxa, Grand Unifier",
-    "decks": 54,
+    "decks": 55,
     "roles": [
      "draw",
      "beater",
@@ -3257,7 +3273,7 @@
    },
    {
     "name": "Gran-Gran",
-    "decks": 46,
+    "decks": 47,
     "roles": [
      "draw",
      "ramp"
@@ -3307,7 +3323,7 @@
    },
    {
     "name": "Something Worth Saving",
-    "decks": 43,
+    "decks": 44,
     "roles": [
      "selfmill",
      "lifegain"
@@ -3315,7 +3331,7 @@
    },
    {
     "name": "Seasoned Cryomancer",
-    "decks": 42,
+    "decks": 43,
     "roles": [
      "draw"
     ]
@@ -3699,6 +3715,14 @@
     ]
    },
    {
+    "name": "Liliana the Faultless",
+    "decks": 1,
+    "roles": [
+     "protection",
+     "lifegain"
+    ]
+   },
+   {
     "name": "Crumb and Get It",
     "decks": 1,
     "roles": [
@@ -3708,13 +3732,6 @@
    },
    {
     "name": "Favored Hoplite",
-    "decks": 1,
-    "roles": [
-     "protection"
-    ]
-   },
-   {
-    "name": "Secret Identity",
     "decks": 1,
     "roles": [
      "protection"
@@ -4461,28 +4478,7 @@
   }
  ],
  "noTags": [],
- "unknownCards": [
-  {
-   "name": "The Terminus of Return",
-   "decks": 4
-  },
-  {
-   "name": "Yera and Oski, Weaver and Guide",
-   "decks": 2
-  },
-  {
-   "name": "Desecrex, Gift of Servitude",
-   "decks": 1
-  },
-  {
-   "name": "Kavaero, Mind-Bitten",
-   "decks": 1
-  },
-  {
-   "name": "Luis, Pompous Pillager",
-   "decks": 1
-  }
- ],
+ "unknownCards": [],
  "unclassifiedDecks": 27,
  "illegalDecks": {
   "count": 629,

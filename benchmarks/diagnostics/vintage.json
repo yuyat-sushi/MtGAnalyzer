@@ -19,7 +19,7 @@
   {
    "pattern": "{N}: put this card from your hand onto the battlefield.",
    "kind": "activated",
-   "decks": 184,
+   "decks": 185,
    "cards": [
     "Talon Gates of Madara"
    ]
@@ -686,6 +686,30 @@
    ]
   },
   {
+   "pattern": "{N}: return this equipment to its owner's hand.",
+   "kind": "activated",
+   "decks": 1,
+   "cards": [
+    "Batterskull"
+   ]
+  },
+  {
+   "pattern": "exile x target artifacts and/or creatures. return the exiled cards to the battlefield under their owners' control at the beginning of the next end step.",
+   "kind": "spell",
+   "decks": 1,
+   "cards": [
+    "Hide on the Ceiling"
+   ]
+  },
+  {
+   "pattern": "{N}{w}, {t}: you may put an equipment card from your hand onto the battlefield.",
+   "kind": "activated",
+   "decks": 1,
+   "cards": [
+    "Stoneforge Mystic"
+   ]
+  },
+  {
    "pattern": "when ~ enters, creatures target player controls can't block this turn.",
    "kind": "triggered",
    "decks": 1,
@@ -817,10 +841,11 @@
   },
   {
    "name": "Tinker",
-   "share": 0.018,
+   "share": 0.019,
    "comboCards": [
     "Manifold Key",
-    "Time Vault"
+    "Time Vault",
+    "Time Walk"
    ]
   },
   {
@@ -952,7 +977,7 @@
    },
    {
     "name": "Karakas",
-    "decks": 305,
+    "decks": 306,
     "oracle": "{T}: Add {W}.\n{T}: Return target legendary creature to its owner's hand.",
     "detail": [
      "removal:bounce:creature"
@@ -1951,7 +1976,7 @@
   "manalock": [
    {
     "name": "Strip Mine",
-    "decks": 540,
+    "decks": 541,
     "oracle": "{T}: Add {C}.\n{T}, Sacrifice this land: Destroy target land.",
     "detail": [
      "removal:destroy:land"
@@ -1959,7 +1984,7 @@
    },
    {
     "name": "Wasteland",
-    "decks": 507,
+    "decks": 508,
     "oracle": "{T}: Add {C}.\n{T}, Sacrifice this land: Destroy target nonbasic land.",
     "detail": [
      "removal:destroy:land"
@@ -2018,6 +2043,14 @@
     "name": "Assassin's Trophy",
     "decks": 2,
     "oracle": "Destroy target permanent an opponent controls. Its controller may search their library for a basic land card, put it onto the battlefield, then shuffle.",
+    "detail": [
+     "removal:destroy:creature/artifact/enchantment/planeswalker/battle/land"
+    ]
+   },
+   {
+    "name": "Meteor Sword",
+    "decks": 1,
+    "oracle": "When this Equipment enters, destroy target permanent.\nEquipped creature gets +3/+3.\nEquip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)",
     "detail": [
      "removal:destroy:creature/artifact/enchantment/planeswalker/battle/land"
     ]
@@ -2101,8 +2134,8 @@
   ]
  },
  "format": "Vintage",
- "generatedAt": "2026-12-01T13:01:48.647Z",
- "decks": 1212,
+ "generatedAt": "2026-12-01T14:48:03.303Z",
+ "decks": 1213,
  "otherOnly": [
   {
    "name": "Demonic Consultation",
@@ -2178,6 +2211,14 @@
    "name": "Balance",
    "decks": 1,
    "typeLine": "Sorcery",
+   "tags": [
+    "misc@spell"
+   ]
+  },
+  {
+   "name": "Hide on the Ceiling",
+   "decks": 1,
+   "typeLine": "Instant",
    "tags": [
     "misc@spell"
    ]
@@ -2823,7 +2864,7 @@
   "resource": [
    {
     "name": "Ancestral Recall",
-    "decks": 802,
+    "decks": 803,
     "roles": [
      "draw"
     ]
@@ -2868,7 +2909,7 @@
    },
    {
     "name": "The One Ring",
-    "decks": 287,
+    "decks": 288,
     "roles": [
      "draw",
      "protection"
@@ -2891,7 +2932,7 @@
    },
    {
     "name": "Tinker",
-    "decks": 232,
+    "decks": 233,
     "roles": [
      "tutor"
     ]
@@ -3208,7 +3249,7 @@
    },
    {
     "name": "Nettlecyst",
-    "decks": 39,
+    "decks": 40,
     "roles": [
      "enhance"
     ]
@@ -3291,19 +3332,33 @@
     "roles": [
      "protection"
     ]
+   },
+   {
+    "name": "Batterskull",
+    "decks": 1,
+    "roles": [
+     "enhance"
+    ]
+   },
+   {
+    "name": "Leyline Axe",
+    "decks": 1,
+    "roles": [
+     "enhance"
+    ]
    }
   ],
   "combo": [
    {
     "name": "Time Walk",
-    "decks": 797,
+    "decks": 798,
     "roles": [
      "extraturn"
     ]
    },
    {
     "name": "Mana Vault",
-    "decks": 472,
+    "decks": 473,
     "roles": [
      "untap",
      "ramp"
@@ -3311,7 +3366,7 @@
    },
    {
     "name": "Time Vault",
-    "decks": 322,
+    "decks": 323,
     "roles": [
      "extraturn",
      "untap"
@@ -3319,7 +3374,7 @@
    },
    {
     "name": "Manifold Key",
-    "decks": 297,
+    "decks": 298,
     "roles": [
      "untap"
     ]
@@ -3548,6 +3603,13 @@
    },
    {
     "name": "Balance",
+    "decks": 1,
+    "roles": [
+     "other"
+    ]
+   },
+   {
+    "name": "Hide on the Ceiling",
     "decks": 1,
     "roles": [
      "other"
@@ -4022,14 +4084,6 @@
  "unknownCards": [
   {
    "name": "Rick, Steadfast Leader",
-   "decks": 1
-  },
-  {
-   "name": "Reality Fulcrum",
-   "decks": 1
-  },
-  {
-   "name": "Spectral Restitching",
    "decks": 1
   }
  ],

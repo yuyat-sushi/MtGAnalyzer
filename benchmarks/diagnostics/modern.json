@@ -726,7 +726,7 @@
   },
   {
    "name": "Mardu Energy",
-   "share": 0.001,
+   "share": 0.002,
    "comboCards": [
     "Ajani, Nacatl Pariah // Ajani, Nacatl Avenger",
     "Ocelot Pride",
@@ -829,21 +829,21 @@
    "oracle": "This spell can't be countered.\nWhen you cast this spell, take an extra turn after this one.\nFlying, protection from spells that are one or more colors, annihilator 6\nWhen Emrakul is put into a graveyard from anywhere, its owner shuffles their graveyard into their library."
   },
   {
+   "name": "Superior Spider-Man",
+   "decks": 30,
+   "roles": [
+    "recursion",
+    "beater"
+   ],
+   "oracle": "Mind Swap — You may have Superior Spider-Man enter as a copy of any creature card in a graveyard, except his name is Superior Spider-Man and he's a 4/4 Spider Human Hero in addition to his other types. When you do, exile that card."
+  },
+  {
    "name": "Halo Forager",
    "decks": 24,
    "roles": [
     "beater"
    ],
    "oracle": "Flying\nWhen this creature enters, you may pay {X}. When you do, you may cast target instant or sorcery card with mana value X from a graveyard without paying its mana cost. If that spell would be put into a graveyard, exile it instead."
-  },
-  {
-   "name": "Superior Spider-Man",
-   "decks": 19,
-   "roles": [
-    "recursion",
-    "beater"
-   ],
-   "oracle": "Mind Swap — You may have Superior Spider-Man enter as a copy of any creature card in a graveyard, except his name is Superior Spider-Man and he's a 4/4 Spider Human Hero in addition to his other types. When you do, exile that card."
   },
   {
    "name": "Flow State",
@@ -966,7 +966,7 @@
   "removal": [
    {
     "name": "Lightning Bolt",
-    "decks": 1383,
+    "decks": 1385,
     "oracle": "Lightning Bolt deals 3 damage to any target.",
     "detail": [
      "removal:damage:creature/planeswalker/battle/player"
@@ -1007,7 +1007,7 @@
    },
    {
     "name": "Prismatic Ending",
-    "decks": 635,
+    "decks": 637,
     "oracle": "Converge — Exile target nonland permanent if its mana value is less than or equal to the number of colors of mana spent to cast this spell.",
     "detail": [
      "removal:exile:creature/artifact/enchantment/planeswalker/battle"
@@ -1047,7 +1047,7 @@
    },
    {
     "name": "Goblin Bombardment",
-    "decks": 414,
+    "decks": 415,
     "oracle": "Sacrifice a creature: This enchantment deals 1 damage to any target.",
     "detail": [
      "removal:damage:creature/planeswalker/battle/player"
@@ -1064,7 +1064,7 @@
    },
    {
     "name": "Thraben Charm",
-    "decks": 335,
+    "decks": 336,
     "oracle": "Choose one —\n• Thraben Charm deals damage equal to twice the number of creatures you control to target creature.\n• Destroy target enchantment.\n• Exile any number of target players' graveyards.",
     "detail": [
      "removal:damage:creature",
@@ -1083,7 +1083,7 @@
    },
    {
     "name": "Lava Dart",
-    "decks": 309,
+    "decks": 310,
     "oracle": "Lava Dart deals 1 damage to any target.\nFlashback—Sacrifice a Mountain. (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
     "detail": [
      "removal:damage:creature/planeswalker/battle/player"
@@ -1546,7 +1546,7 @@
    },
    {
     "name": "Voice of Victory",
-    "decks": 378,
+    "decks": 379,
     "oracle": "Mobilize 2 (Whenever this creature attacks, create two tapped and attacking 1/1 red Warrior creature tokens. Sacrifice them at the beginning of the next end step.)\nYour opponents can't cast spells during your turn.",
     "detail": [
      "hate:lock:spell"
@@ -2163,20 +2163,20 @@
     ]
    },
    {
-    "name": "Nihil Spellbomb",
-    "decks": 336,
-    "oracle": "{T}, Sacrifice this artifact: Exile target player's graveyard.\nWhen this artifact is put into a graveyard from the battlefield, you may pay {B}. If you do, draw a card.",
-    "detail": [
-     "gyhate:exile:graveyard"
-    ]
-   },
-   {
     "name": "Thraben Charm",
-    "decks": 335,
+    "decks": 336,
     "oracle": "Choose one —\n• Thraben Charm deals damage equal to twice the number of creatures you control to target creature.\n• Destroy target enchantment.\n• Exile any number of target players' graveyards.",
     "detail": [
      "removal:damage:creature",
      "removal:destroy:enchantment",
+     "gyhate:exile:graveyard"
+    ]
+   },
+   {
+    "name": "Nihil Spellbomb",
+    "decks": 336,
+    "oracle": "{T}, Sacrifice this artifact: Exile target player's graveyard.\nWhen this artifact is put into a graveyard from the battlefield, you may pay {B}. If you do, draw a card.",
+    "detail": [
      "gyhate:exile:graveyard"
     ]
    },
@@ -2725,8 +2725,8 @@
   ]
  },
  "format": "Modern",
- "generatedAt": "2026-12-01T13:01:48.647Z",
- "decks": 4171,
+ "generatedAt": "2026-12-01T14:48:03.303Z",
+ "decks": 4173,
  "otherOnly": [
   {
    "name": "Spoils of the Vault",
@@ -3026,7 +3026,7 @@
   },
   {
    "name": "Lava Dart",
-   "decks": 309,
+   "decks": 310,
    "roles": [
     "removal",
     "recursion",
@@ -3376,7 +3376,7 @@
   "disrupt": [
    {
     "name": "Lightning Bolt",
-    "decks": 1383,
+    "decks": 1385,
     "roles": [
      "removal",
      "reach"
@@ -3432,7 +3432,7 @@
    },
    {
     "name": "Prismatic Ending",
-    "decks": 635,
+    "decks": 637,
     "roles": [
      "removal"
     ]
@@ -3484,7 +3484,7 @@
    },
    {
     "name": "Goblin Bombardment",
-    "decks": 414,
+    "decks": 415,
     "roles": [
      "removal",
      "reach"
@@ -3499,7 +3499,7 @@
    },
    {
     "name": "Voice of Victory",
-    "decks": 378,
+    "decks": 379,
     "roles": [
      "spell",
      "tokens"
@@ -3516,19 +3516,19 @@
     ]
    },
    {
+    "name": "Thraben Charm",
+    "decks": 336,
+    "roles": [
+     "removal",
+     "gyhate"
+    ]
+   },
+   {
     "name": "Nihil Spellbomb",
     "decks": 336,
     "roles": [
      "gyhate",
      "draw"
-    ]
-   },
-   {
-    "name": "Thraben Charm",
-    "decks": 335,
-    "roles": [
-     "removal",
-     "gyhate"
     ]
    },
    {
@@ -3548,20 +3548,20 @@
     ]
    },
    {
+    "name": "Lava Dart",
+    "decks": 310,
+    "roles": [
+     "removal",
+     "recursion",
+     "reach"
+    ]
+   },
+   {
     "name": "Endurance",
     "decks": 310,
     "roles": [
      "gyhate",
      "beater"
-    ]
-   },
-   {
-    "name": "Lava Dart",
-    "decks": 309,
-    "roles": [
-     "removal",
-     "recursion",
-     "reach"
     ]
    },
    {
@@ -3577,7 +3577,7 @@
   "resource": [
    {
     "name": "Mishra's Bauble",
-    "decks": 1255,
+    "decks": 1256,
     "roles": [
      "draw"
     ]
@@ -3771,7 +3771,7 @@
   "damage": [
    {
     "name": "Ragavan, Nimble Pilferer",
-    "decks": 674,
+    "decks": 675,
     "roles": [
      "beater",
      "fastmana"
@@ -3786,7 +3786,7 @@
    },
    {
     "name": "Dragon's Rage Channeler",
-    "decks": 362,
+    "decks": 363,
     "roles": [
      "selfmill",
      "beater"
@@ -3801,7 +3801,7 @@
    },
    {
     "name": "Monastery Swiftspear",
-    "decks": 329,
+    "decks": 330,
     "roles": [
      "beater"
     ]
@@ -3815,7 +3815,7 @@
    },
    {
     "name": "Slickshot Show-Off",
-    "decks": 249,
+    "decks": 250,
     "roles": [
      "beater"
     ]
@@ -3953,7 +3953,7 @@
   "support": [
    {
     "name": "Guide of Souls",
-    "decks": 433,
+    "decks": 434,
     "roles": [
      "lifegain",
      "energy"
@@ -3975,7 +3975,7 @@
    },
    {
     "name": "Mutagenic Growth",
-    "decks": 266,
+    "decks": 267,
     "roles": [
      "enhance"
     ]
@@ -3996,7 +3996,7 @@
    },
    {
     "name": "Violent Urge",
-    "decks": 187,
+    "decks": 188,
     "roles": [
      "enhance"
     ]
@@ -4140,7 +4140,7 @@
    },
    {
     "name": "Ocelot Pride",
-    "decks": 433,
+    "decks": 434,
     "roles": [
      "tokens",
      "lifegain"
@@ -4148,14 +4148,14 @@
    },
    {
     "name": "Ajani, Nacatl Pariah // Ajani, Nacatl Avenger",
-    "decks": 409,
+    "decks": 410,
     "roles": [
      "tokens"
     ]
    },
    {
     "name": "Cori-Steel Cutter",
-    "decks": 351,
+    "decks": 352,
     "roles": [
      "tokens",
      "enhance"
@@ -4505,7 +4505,7 @@
  "damage": [
   {
    "name": "Ragavan, Nimble Pilferer",
-   "decks": 674,
+   "decks": 675,
    "roles": [
     "beater",
     "fastmana"
@@ -4529,7 +4529,7 @@
   },
   {
    "name": "Dragon's Rage Channeler",
-   "decks": 362,
+   "decks": 363,
    "roles": [
     "selfmill",
     "beater"
@@ -4556,7 +4556,7 @@
   },
   {
    "name": "Monastery Swiftspear",
-   "decks": 329,
+   "decks": 330,
    "roles": [
     "beater"
    ],
@@ -4580,7 +4580,7 @@
   },
   {
    "name": "Slickshot Show-Off",
-   "decks": 249,
+   "decks": 250,
    "roles": [
     "beater"
    ],
@@ -4974,28 +4974,7 @@
    "typeLine": "Artifact Creature — Construct"
   }
  ],
- "unknownCards": [
-  {
-   "name": "Kavaero, Mind-Bitten",
-   "decks": 11
-  },
-  {
-   "name": "Fire-Brained Scheme",
-   "decks": 2
-  },
-  {
-   "name": "Surris, Spidersilk Innovator",
-   "decks": 1
-  },
-  {
-   "name": "Skittering Kitten",
-   "decks": 1
-  },
-  {
-   "name": "Brako, Heartless Hunter",
-   "decks": 1
-  }
- ],
+ "unknownCards": [],
  "unclassifiedDecks": 17,
  "illegalDecks": {
   "count": 893,

@@ -578,6 +578,14 @@
    ]
   },
   {
+   "pattern": "exile x target artifacts and/or creatures. return the exiled cards to the battlefield under their owners' control at the beginning of the next end step.",
+   "kind": "spell",
+   "decks": 5,
+   "cards": [
+    "Hide on the Ceiling"
+   ]
+  },
+  {
    "pattern": "+N: each player discards a card.",
    "kind": "activated",
    "decks": 4,
@@ -2687,6 +2695,14 @@
     ]
    },
    {
+    "name": "Spider-Woman, Stunning Savior",
+    "decks": 2,
+    "oracle": "Flying\nVenom Blast — Artifacts and creatures your opponents control enter tapped.",
+    "detail": [
+     "hate:lock:untap"
+    ]
+   },
+   {
     "name": "Thalia, Heretic Cathar",
     "decks": 1,
     "oracle": "First strike\nCreatures and nonbasic lands your opponents control enter tapped.",
@@ -2697,7 +2713,7 @@
   ]
  },
  "format": "Legacy",
- "generatedAt": "2026-12-01T13:01:48.647Z",
+ "generatedAt": "2026-12-01T14:48:03.303Z",
  "decks": 2792,
  "otherOnly": [
   {
@@ -2730,6 +2746,14 @@
    "typeLine": "Artifact",
    "tags": [
     "misc@activated"
+   ]
+  },
+  {
+   "name": "Hide on the Ceiling",
+   "decks": 5,
+   "typeLine": "Instant",
+   "tags": [
+    "misc@spell"
    ]
   },
   {
@@ -2866,14 +2890,6 @@
    "typeLine": "Enchantment",
    "tags": [
     "misc@static"
-   ]
-  },
-  {
-   "name": "Hide on the Ceiling",
-   "decks": 1,
-   "typeLine": "Instant",
-   "tags": [
-    "misc@spell"
    ]
   },
   {
@@ -4332,6 +4348,13 @@
     ]
    },
    {
+    "name": "Hide on the Ceiling",
+    "decks": 5,
+    "roles": [
+     "other"
+    ]
+   },
+   {
     "name": "Bonus Round",
     "decks": 4,
     "roles": [
@@ -4438,13 +4461,6 @@
    },
    {
     "name": "Dream Halls",
-    "decks": 1,
-    "roles": [
-     "other"
-    ]
-   },
-   {
-    "name": "Hide on the Ceiling",
     "decks": 1,
     "roles": [
      "other"
@@ -4919,20 +4935,7 @@
   }
  ],
  "noTags": [],
- "unknownCards": [
-  {
-   "name": "Spectral Restitching",
-   "decks": 4
-  },
-  {
-   "name": "Makdee and Itla, Skysnarers",
-   "decks": 2
-  },
-  {
-   "name": "The Scouring Stormsoul",
-   "decks": 1
-  }
- ],
+ "unknownCards": [],
  "unclassifiedDecks": 2,
  "illegalDecks": {
   "count": 0,
