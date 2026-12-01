@@ -203,7 +203,7 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   const p0 = prep([[4, 'Greater Gargadon', 'win'], [4, 'Nihilith', 'win'], [4, 'Deep-Sea Kraken', 'win'], [4, 'Shivan Sand-Mage', 'win'], [44, 'Mountain', 'land']]);
   eq('時間カウンター', 'Greater Gargadon は自分の起動型能力', info(p0, 'Greater Gargadon').selfTime, 'activated');
   eq('時間カウンター', 'Nihilith は相手の墓地', info(p0, 'Nihilith').selfTime, 'oppGy');
-  eq('時間カウンター', 'Deep-Sea Kraken は一人回しでは減らない', info(p0, 'Deep-Sea Kraken').selfTime, null);
+  eq('時間カウンター', 'Deep-Sea Kraken は相手が唱えた呪文で減る', info(p0, 'Deep-Sea Kraken').selfTime, 'oppCast');
   eq('時間カウンター', 'Shivan Sand-Mage はほかのカードを減らす側', [info(p0, 'Shivan Sand-Mage').selfTime, info(p0, 'Shivan Sand-Mage').enabler], [null, 'time']);
   const og = n => ManaSim._test.prepare(deck([[4, n, 'disrupt'], [4, 'Mountain', 'land'], [4, 'Forest', 'land']]), []).cards.find(c => c.name === n).oppGy;
   const wantGy = { Duress: 1, Thoughtseize: 1, Stupor: 2, 'Funeral Charm': 1, 'Hymn to Tourach': 2, 'Glimpse the Unthinkable': 10, Smallpox: 2, 'Lightning Bolt': 0, 'Liliana\'s Triumph': 0 };
@@ -214,7 +214,7 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   const ns = nd.play.suspend.find(x => x.name === 'Nihilith');
   check('時間カウンター', 'Nihilith を待機して、6ターン目までに出せることがある', !!ns && (ns.via.suspend || [])[5] > 0.05, ns && JSON.stringify(ns.via));
   check('時間カウンター', '相手の墓地に送った枚数を数える', nd.play.oppGy[3] > 1, nd.play.oppGy[3].toFixed(1));
-  check('時間カウンター', 'Deep-Sea Kraken は待機しない', !((nd.play.suspend.find(x => x.name === 'Deep-Sea Kraken') || { via: {} }).via.suspend));
+  check('時間カウンター', '相手の呪文の数がなければ Deep-Sea Kraken は待機しない', !((nd.play.suspend.find(x => x.name === 'Deep-Sea Kraken') || { via: {} }).via.suspend));
   // ストーム: Beseech the Mirror ＋ Gaea's Will も直接唱える構築。Gaea's Will の素引きは戻す手段がなければマリガン（墓地の儀式・サーチを使い直せないとストームが足りない）
   const storm = [[4, "Gaea's Will", 'combo'], [4, 'Beseech the Mirror', 'combo'], [4, 'Dark Ritual', 'mana'], [4, 'Tendrils of Agony', 'win'], [4, 'Brainstorm', 'resource'], [4, 'Duress', 'disrupt'], [20, 'Forest', 'land'], [16, 'Llanowar Elves', 'mana']];
   const ps = prep(storm);
@@ -222,6 +222,34 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   const hs = names => names.map(n => info(ps, n));
   eq('マリガン', "Gaea's Will を素引き・Brainstorm なしはマリガン", ManaSim._test.keepable(hs(['Forest', 'Forest', 'Forest', 'Dark Ritual', 'Duress', 'Llanowar Elves', "Gaea's Will"]), ps), false);
   eq('マリガン', "Gaea's Will を素引き・Brainstorm ありはキープ", ManaSim._test.keepable(hs(['Forest', 'Forest', 'Forest', 'Dark Ritual', 'Brainstorm', 'Llanowar Elves', "Gaea's Will"]), ps), true);
+}
+
+// ---------- 唱えた呪文の数・ストーム・Deep-Sea Kraken ----------
+{
+  const deck = list => list.map(([qty, n, cat]) => ({ qty, card: card(n), cat }));
+  const swamp = Object.assign({}, card('Plains'), { name: 'Swamp', typeLine: 'Basic Land — Swamp', oracle: '({T}: Add {B}.)', producedMana: ['B'] });
+  const withSwamp = list => list.map(([q, n, cat]) => ({ qty: q, card: n === 'Swamp' ? swamp : card(n), cat }));
+  // 儀式は呪文として数える
+  const rit = ManaSim.simulate(withSwamp([[12, 'Dark Ritual', 'mana'], [24, 'Swamp', 'land'], [12, 'Ranger-Captain of Eos', 'win'], [12, 'Blood Artist', 'win']]), { iters: 600 });
+  // 1ターン目に2回唱えられるのは、Dark Ritual で Ranger-Captain of Eos を唱えたときだけ（儀式を数えていれば 2回以上の率が出る）
+  check('呪文の数', 'Dark Ritual を使ったら唱えた呪文に数える', rit.play.spells.ge[0][2] > 0.05, JSON.stringify(rit.play.spells.ge[0]));
+  check('呪文の数', 'ターンごとの平均を出す', rit.play.spells.avg[1] > 0.3, rit.play.spells.avg[1].toFixed(2));
+  // ストーム: ストームのカードは唱えずに、そのターンの最後に撃てばいくつかを出す
+  const storm = withSwamp([[4, 'Tendrils of Agony', 'win'], [12, 'Dark Ritual', 'mana'], [4, 'Duress', 'disrupt'], [4, 'Thoughtseize', 'disrupt'], [20, 'Swamp', 'land'], [16, 'Blood Artist', 'win']]);
+  const st = ManaSim.simulate(storm, { iters: 800 });
+  check('ストーム', 'ストームのカードを持つデッキ', !!st.hasStorm);
+  check('ストーム', 'Tendrils of Agony は一人回しでは唱えない（撃つかどうかは決めない）', !(st.play.castBy['Tendrils of Agony'] || [0])[5]);
+  check('ストーム', '4ターン目に撃てる率とストームの平均を出す', st.play.storm[3].can > 0.2 && st.play.storm[3].avg >= 1, JSON.stringify(st.play.storm[3]));
+  // Deep-Sea Kraken: 相手が唱えた呪文の数（環境の平均）だけ時間カウンターを減らす
+  const kr = withSwamp([[4, 'Deep-Sea Kraken', 'win'], [4, 'Brainstorm', 'resource'], [24, 'Swamp', 'land'], [28, 'Blood Artist', 'win']]).map(e => e.card.name === 'Swamp' ? Object.assign({}, e, { card: Object.assign({}, e.card, { name: 'Island', typeLine: 'Basic Land — Island', oracle: '({T}: Add {U}.)', producedMana: ['U'] }) }) : e);
+  const opp = { play: [1, 2, 2.5, 3, 3, 3], draw: [1, 2, 2.5, 3, 3, 3] };
+  const k1 = ManaSim.simulate(kr, { iters: 600, oppSpells: opp });
+  const ks = k1.play.selfTime['Deep-Sea Kraken'];
+  check('Deep-Sea Kraken', '相手の呪文の数があれば待機する', !!ks && Math.max(...ks.suspended) > 0.2, ks && JSON.stringify(ks.suspended));
+  check('Deep-Sea Kraken', '相手が唱えた呪文の累計を出す', k1.play.oppCast[4] > 5, k1.play.oppCast[4].toFixed(1));
+  const k3 = ManaSim.simulate(kr, { iters: 600, oppSpells: opp, opponents: 3 });
+  const s3 = k3.play.suspend.find(x => x.name === 'Deep-Sea Kraken'), s1 = k1.play.suspend.find(x => x.name === 'Deep-Sea Kraken');
+  check('Deep-Sea Kraken', '対戦相手が3人なら早く出る（統率者）', (s3.via.suspend || [])[5] > ((s1.via.suspend || [])[5] || 0), `${(s1.via.suspend || [])[5]} → ${(s3.via.suspend || [])[5]}`);
 }
 
 // ---------- 結果 ----------
