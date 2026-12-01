@@ -34,6 +34,7 @@
       layout: c.layout,
       mtgoId: c.mtgo_id || null,
       set: c.set,
+      setType: c.set_type || null,
       rarity: c.rarity,
       legalities: c.legalities || {},
       img: img.normal || null,
@@ -49,5 +50,23 @@
     return s.replace(/\s*\/\/\s*/g, ' // ');
   }
 
-  return { slim, nameKey };
+  // デッキに入れられないもの（トークン・紋章・アートカード・次元カードなど）
+  const NON_DECK_LAYOUTS = new Set(['token', 'double_faced_token', 'emblem', 'art_series', 'planar', 'scheme', 'vanguard']);
+  /**
+   * デッキに採用できるカードか（slim した形でも Scryfall の生データでも可）
+   *   Jumpstart のテーマカード（《Pym Particles》のフロントカードなど）はタイプ行が「Card」なので外す
+   */
+  function isDeckCard(c) {
+    if (!c) return false;
+    if (NON_DECK_LAYOUTS.has(c.layout)) return false;
+    const type = String(c.typeLine != null ? c.typeLine : (c.type_line || ''));
+    if (/^\s*Card\b/.test(type)) return false;
+    return true;
+  }
+  /** 使えるフォーマットの数（同じ名前のカードが複数あるとき、プレイテストカードより本物を選ぶため） */
+  function legalCount(c) {
+    return Object.values((c && c.legalities) || {}).filter(v => v === 'legal' || v === 'restricted').length;
+  }
+
+  return { slim, nameKey, isDeckCard, legalCount };
 });

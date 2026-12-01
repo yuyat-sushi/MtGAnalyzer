@@ -167,10 +167,16 @@
       const data = (body && body.data) || [];
       // 返ってきたカードを入力名に対応づける
       //   片面の名前より、カード全体の名前の一致を優先する（同じ名前の片面を持つ別のカードと取り違えないため）
-      const byNorm = new Map();
-      const cards = data.map(slim);
-      cards.forEach(card => [...(card.faceNames || []), card.name.split(' // ')[0]].forEach(k => byNorm.set(norm(k), card)));
-      cards.forEach(card => byNorm.set(norm(card.name), card));
+      //   デッキに採用できないカード（トークン・テーマカードなど）は使わず、同じ名前なら使えるフォーマットが多い方を選ぶ
+      const CM = global.CardModel;
+      const putBetter = (m, k, card) => { const p = m.get(k); if (!p || CM.legalCount(card) > CM.legalCount(p)) m.set(k, card); };
+      const cards = data.filter(CM.isDeckCard).map(slim);
+      const faceMap = new Map(), fullMap = new Map();
+      cards.forEach(card => {
+        [...(card.faceNames || []), card.name.split(' // ')[0]].forEach(k => putBetter(faceMap, norm(k), card));
+        putBetter(fullMap, norm(card.name), card);
+      });
+      const byNorm = new Map([...faceMap, ...fullMap]); // 全体の名前の一致が片面の名前より優先
       chunk.forEach(n => {
         const card = byNorm.get(norm(lookupName(n))) || byNorm.get(norm(lookupName(n).split(' // ')[0]));
         if (card) { cachePut(card, n); found.set(n, card); }
@@ -201,6 +207,7 @@
     const param = fuzzy ? 'fuzzy' : 'exact';
     const { status, body } = await enqueue(API + '/cards/named?' + param + '=' + encodeURIComponent(lookupName(name)));
     if (status === 404 || !body || body.object === 'error') return null;
+    if (!global.CardModel.isDeckCard(body)) return null; // トークン・テーマカードなどはデッキに入れない
     const card = slim(body);
     cachePut(card, name);
     return card;
@@ -214,7 +221,7 @@
       '&q=' + encodeURIComponent(q);
     const { status, body } = await enqueue(url);
     if (status === 404 || !body || !body.data) return [];
-    return body.data.slice(0, limit).map(raw => {
+    return body.data.filter(global.CardModel.isDeckCard).slice(0, limit).map(raw => {
       const card = slim(raw);
       // 日本語版で取れた場合も、英語名をキーにキャッシュ
       cachePut(card, card.printedName);
