@@ -1,0 +1,25 @@
+# 判定のテスト（tests/run.mjs）を PR と main への push ごとに回す
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths: ['js/**', 'data/**', 'tests/**', 'scripts/**', '.github/workflows/test.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 構文チェック
+        run: for f in js/*.js scripts/*.mjs tests/*.mjs; do node --check "$f"; done
+      - name: 判定のテスト
+        run: node tests/run.mjs
