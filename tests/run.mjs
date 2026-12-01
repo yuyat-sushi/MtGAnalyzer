@@ -205,6 +205,8 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   eq('時間カウンター', 'Nihilith は相手の墓地', info(p0, 'Nihilith').selfTime, 'oppGy');
   eq('時間カウンター', 'Deep-Sea Kraken は相手が唱えた呪文で減る', info(p0, 'Deep-Sea Kraken').selfTime, 'oppCast');
   eq('時間カウンター', 'Shivan Sand-Mage はほかのカードを減らす側', [info(p0, 'Shivan Sand-Mage').selfTime, info(p0, 'Shivan Sand-Mage').enabler], [null, 'time']);
+  // 自分だけを減らすカードは「ほかのカードの時間カウンターを取り除く手段」として表示しない
+  for (const n of ['Greater Gargadon', 'Nihilith', 'Deep-Sea Kraken']) eq('時間カウンター', `${n} はほかのカードを減らす手段ではない`, info(p0, n).enabler, null);
   const og = n => ManaSim._test.prepare(deck([[4, n, 'disrupt'], [4, 'Mountain', 'land'], [4, 'Forest', 'land']]), []).cards.find(c => c.name === n).oppGy;
   const wantGy = { Duress: 1, Thoughtseize: 1, Stupor: 2, 'Funeral Charm': 1, 'Hymn to Tourach': 2, 'Glimpse the Unthinkable': 10, Smallpox: 2, 'Lightning Bolt': 0, 'Liliana\'s Triumph': 0 };
   for (const [n, w] of Object.entries(wantGy)) eq('相手の墓地', `${n} は ${w} 枚`, og(n), w);
