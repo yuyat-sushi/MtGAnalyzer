@@ -282,6 +282,43 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   check('ストームの使われ方', 'Galvanic Relay はエンジンとして唱えず、ストームの表を出す', !(relay.play.castBy['Galvanic Relay'] || [0])[5] && relay.hasStorm && relay.play.storm[3].can > 0, JSON.stringify(relay.play.storm[3]));
 }
 
+// ---------- ストームの段階2（決めに行くターン・唱え直し・Gaea's Will の素引き） ----------
+{
+  const deck = list => list.map(([qty, n]) => ({ qty, card: card(n), cat: /^(Swamp|Island|Mountain|Forest|Plains)$/.test(n) ? 'land' : 'x' }));
+  const prep = n => ManaSim._test.prepare(deck([[4, n], [4, 'Swamp']]), []).cards.find(c => c.name === n);
+  eq('ストームの燃料', 'Cabal Ritual は深淵なしで1つ増える', prep('Cabal Ritual').fast.hand.amt, 1);
+  eq('ストームの燃料', "Lion's Eye Diamond は3つ", prep("Lion's Eye Diamond").fast.hand.amt, 3);
+  check('ストームの燃料', "Lion's Eye Diamond は好きな色", prep("Lion's Eye Diamond").fast.hand.colors.length === 5 && prep("Lion's Eye Diamond").led);
+  eq('ストームの燃料', 'Manamorphose はマナが増えない儀式', prep('Manamorphose').manaNeutral, true);
+  eq('ストームの燃料', "Gaea's Will は墓地から唱え直せる", prep("Gaea's Will").recast, 'all');
+  eq('ストームの燃料', "Yawgmoth's Will は墓地から唱え直せる", prep("Yawgmoth's Will").recast, 'all');
+  eq('ストームの燃料', 'Past in Flames はインスタント・ソーサリーだけ', prep('Past in Flames').recast, 'is');
+  eq('ストームの燃料', 'Demonic Tutor は手札に持ってくるサーチ', prep('Demonic Tutor').tutorHand, true);
+  eq('ストームの燃料', 'Infernal Tutor（暗黒）は手札に持ってくるサーチ', prep('Infernal Tutor').tutorHand, true);
+  eq('ストームの燃料', 'Beseech the Mirror は手札に持ってくるサーチではない（タダで唱える）', prep('Beseech the Mirror').tutorHand, false);
+  const at = (r, t) => r.play.storm[t];
+  // 儀式を溜める: 1ターン目に使わず、決めに行くターンにまとめて使う
+  const rit = ManaSim.simulate(deck([[20, 'Dark Ritual'], [4, 'Tendrils of Agony'], [36, 'Swamp']]), { iters: 600 });
+  check('決めに行くターン', 'ストームのデッキでは儀式を普段は唱えない', rit.play.spells.avg[0] < 0.2, rit.play.spells.avg.slice(0, 3).map(v => v.toFixed(2)).join(','));
+  check('決めに行くターン', '溜めた儀式で2ターン目に Tendrils を撃てる', at(rit, 1).can > 0.3 && at(rit, 1).avg >= 1.5, JSON.stringify(at(rit, 1)));
+  // Past in Flames: 儀式を唱え直してストームが増える
+  const pif = ManaSim.simulate(deck([[16, 'Dark Ritual'], [4, 'Tendrils of Agony'], [6, 'Past in Flames'], [14, 'Swamp'], [10, 'Mountain'], [10, 'Swamp']]), { iters: 600 });
+  const noPif = ManaSim.simulate(deck([[16, 'Dark Ritual'], [4, 'Tendrils of Agony'], [6, 'Swamp'], [14, 'Swamp'], [10, 'Mountain'], [10, 'Swamp']]), { iters: 600 });
+  check('唱え直し', 'Past in Flames があるとストームが増える', at(pif, 4).avg > at(noPif, 4).avg + 0.3, `${at(noPif, 4).avg.toFixed(1)} → ${at(pif, 4).avg.toFixed(1)}`);
+  // Beseech the Mirror で Gaea's Will を探してタダで唱える
+  const base = [[12, 'Dark Ritual'], [4, 'Lotus Petal'], [4, 'Beseech the Mirror'], [4, 'Tendrils of Agony'], [24, 'Swamp']];
+  const gw = ManaSim.simulate(deck([...base, [4, "Gaea's Will"], [8, 'Ponder']]), { iters: 600 });
+  const noGw = ManaSim.simulate(deck([...base, [4, 'Ponder'], [8, 'Ponder']]), { iters: 600 });
+  check('唱え直し', "Beseech the Mirror から Gaea's Will で唱え直してストームが増える", at(gw, 3).avg > at(noGw, 3).avg + 0.3, `${at(noGw, 3).avg.toFixed(1)} → ${at(gw, 3).avg.toFixed(1)}`);
+  // Gaea's Will の素引きを分けて出す
+  check("Gaea's Willの素引き", '素引きの有無で分けたストームを出す', !!gw.play.stormGW && gw.play.stormGW.names.includes("Gaea's Will") && gw.play.stormGW.share > 0.1 && gw.play.stormGW.nat[3].can != null, gw.play.stormGW && gw.play.stormGW.share.toFixed(2));
+  check("Gaea's Willの素引き", 'Gaea\'s Will がなければ分けない', !noGw.play.stormGW);
+  // サーチで勝ち手段を持ってくる
+  const tut = ManaSim.simulate(deck([[12, 'Dark Ritual'], [1, 'Tendrils of Agony'], [8, 'Demonic Tutor'], [15, 'Ponder'], [24, 'Swamp']]), { iters: 600 });
+  const noTut = ManaSim.simulate(deck([[12, 'Dark Ritual'], [1, 'Tendrils of Agony'], [23, 'Ponder'], [24, 'Swamp']]), { iters: 600 });
+  check('決めに行くターン', 'Demonic Tutor で勝ち手段を持ってきて撃てる', at(tut, 3).can > at(noTut, 3).can + 0.2, `${at(noTut, 3).can.toFixed(2)} → ${at(tut, 3).can.toFixed(2)}`);
+}
+
 // ---------- 結果 ----------
 for (const r of results) console.log(r);
 console.log(`\n${pass} passed, ${fail} failed` + (todoFail + todoPass ? `, todo ${todoFail}（通るようになった todo: ${todoPass}）` : ''));
