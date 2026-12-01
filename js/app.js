@@ -59,9 +59,16 @@
   }
 
   // ---------- カード解決 ----------
+  // MTGO の別名（Through the Omenpaths の名前など）→ 正式名の対応表。集計スクリプトが benchmarks/aliases.json に書き出す
+  const aliasesReady = fetch('benchmarks/aliases.json')
+    .then(r => r.ok ? r.json() : null)
+    .then(j => { if (j && j.aliases) Scryfall.setAliases(j.aliases); })
+    .catch(() => { /* file:// で開いた場合などは別名なしで動く */ });
+
   async function resolveCards() {
     const all = [...state.main, ...state.side].filter(e => !e.card);
     if (!all.length) return;
+    await aliasesReady;
     const names = [...new Set(all.map(e => e.name))];
     setStatus(`カード情報を取得中…（${names.length} 種類）`);
     try {
