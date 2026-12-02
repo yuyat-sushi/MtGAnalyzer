@@ -699,7 +699,19 @@
       info.stormRole = null;
       if (info.storm) {
         const eff = new Set(Tags.analyze(c).abilities.flatMap(a => a.effects || []));
-        if (eff.has('drain') || eff.has('token') || eff.has('removal') || /target player mills/i.test(frontOracle(c))) info.stormRole = 'finish';
+        const so = frontOracle(c);
+        const fetchPerm = so.match(/\bsearch your library for an? ([^,.]*?) card, put it onto the battlefield/i);
+        if (eff.has('drain') || eff.has('token') || eff.has('removal') || /target player mills/i.test(so)) info.stormRole = 'finish';
+        // パーマネント呪文のストーム（Stormscale Scion・Aeve）: コピーはトークンとして戦場に出る
+        else if (!/\b(Instant|Sorcery)\b/.test(frontType(c))) info.stormRole = 'finish';
+        // 戦場に出すサーチ（Dragonstorm）
+        else if (fetchPerm && !/\bland\b/i.test(fetchPerm[1])) info.stormRole = 'finish';
+        // 土地を探す（Sprouting Vines）: 手札の土地を使うコンボのパーツ
+        else if (/\bsearch your library for an? (?:basic )?land card\b/i.test(so)) info.stormRole = 'combo';
+        // パンプ・ブロックできなくする（Haze of Rage・Astral Steel・Ground Rift）: クリーチャーが別にいるデッキだけ勝ち手段（simulate で決める）
+        else if (/\bcreatures? (?:you control )?gets? \+\d+\/\+\d+|\bcan't block\b/i.test(so)) info.stormCond = 'creatures';
+        // 増殖（Radstorm）: 毒カウンターを与えるカードがあるデッキだけコンボのパーツ（simulate で決める）
+        else if (/\bproliferate\b/i.test(so)) info.stormCond = 'poison';
         else if (/\bInstant\b/.test(frontType(c)) && (eff.has('counter') || eff.has('lifegain'))) info.stormRole = 'react';
         // エンジン: 他のカードをめくって／墓地から唱える（Mind's Desire・Storm of Memories・Galvanic Relay）
         else if (/\byou may (?:play|cast) (?:that card|it|them|those cards)\b/i.test(frontOracle(c)) || /\bcast [^.]* without paying (?:its|their) mana costs?/i.test(frontOracle(c))) info.stormRole = 'engine';
@@ -2109,6 +2121,16 @@
     // 登録したコンボのパーツになっているストームのカード（Cycle Storm の Reaping the Graves）は、勝ち手段と同じく撃てばいくつかを出す
     const comboNames = new Set(deck.combos.flatMap(cb => cb.pieces.flat()).map(n => String(n).toLowerCase()));
     deck.cards.forEach(c => { if (c.storm && !c.stormRole && comboNames.has(String(c.name).toLowerCase())) c.stormRole = 'combo'; });
+    // 条件つきのストームのカード: パンプ・ブロックできなくする（ストーム以外のクリーチャーが8枚以上なら勝ち手段）、増殖（毒カウンターを与えるカードがあればコンボのパーツ）
+    const creatureN = deck.cards.filter(c => c.creature && !c.storm).length;
+    const poison = deck.cards.some(c => !c.storm && /\bpoison counters?\b|\binfect\b|\btoxic \d/i.test(frontOracle(c.card)));
+    deck.cards.forEach(c => {
+      if (c.stormRole || !c.stormCond) return;
+      if (c.stormCond === 'creatures' && creatureN >= 8) c.stormRole = 'finish';
+      if (c.stormCond === 'poison' && poison) c.stormRole = 'combo';
+    });
+    // ブロックできなくするストームのカード（Ground Rift）: 効くのは相手のブロッカーの数まで（注記用）
+    deck.stormNoBlock = [...new Set(deck.cards.filter(c => c.stormRole && /\bcan't block\b/i.test(frontOracle(c.card))).map(c => c.name))];
     // ストームで勝つデッキ（勝ち手段・始動役・エンジンのストームのカードがある）は、儀式・サーチ・唱え直しを決めに行くターンまで溜める
     // サイドボードの勝ち手段・エンジンのストームのカード（Wish で持ってくる）
     const wishOk = (w, x) => w === 'any' || (w === 'noncreature' ? !x.creature : new RegExp(`\\b${w}\\b`, 'i').test(frontType(x.card)));
@@ -2163,7 +2185,7 @@
     });
     const keyCmc = Object.fromEntries(keyNames.map(n => { const c = deck.cards.find(x => x.name === n); return [n, c ? c.cmc : 0]; }));
     const hasStorm = deck.stormDeck;
-    return { turns, iters, play, draw, tron, accel, hasDisrupt, hasStorm, oppSpells: deck.oppSpells, keyNames, keyCmc, autoKey, keyTurn: T, enablers, access, mulligan: deck.mulligan, mullSkipped: deck.mullSkipped };
+    return { turns, iters, play, draw, tron, accel, hasDisrupt, hasStorm, stormNoBlock: deck.stormNoBlock, oppSpells: deck.oppSpells, keyNames, keyCmc, autoKey, keyTurn: T, enablers, access, mulligan: deck.mulligan, mullSkipped: deck.mullSkipped };
   }
 
   // カードが行う行動（行動干渉が効くもの）: fetch / search / draw / life / extra の配列

@@ -348,6 +348,27 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   check("Lion's Eye Diamond", 'ストームでないデッキでは1ターン目のマナを大きく増やさない', led.play.avg[0] < led0.play.avg[0] + 0.3, `${led0.play.avg[0].toFixed(2)} → ${led.play.avg[0].toFixed(2)}`);
 }
 
+// ---------- ストームのカードの使われ方（2026-12-03 合意） ----------
+{
+  const deck = list => list.map(([qty, n]) => ({ qty, card: card(n), cat: /^(Swamp|Island|Mountain|Forest|Plains)$/.test(n) ? 'land' : 'x' }));
+  const role = n => ManaSim._test.prepare(deck([[4, n], [4, 'Island']]), []).cards.find(c => c.name === n).stormRole;
+  eq('ストームの使われ方2', 'Stormscale Scion はコピーがトークンになる勝ち手段', role('Stormscale Scion'), 'finish');
+  eq('ストームの使われ方2', 'Aeve, Progenitor Ooze も勝ち手段', role('Aeve, Progenitor Ooze'), 'finish');
+  eq('ストームの使われ方2', 'Dragonstorm はドラゴンを戦場に出す勝ち手段', role('Dragonstorm'), 'finish');
+  eq('ストームの使われ方2', 'Sprouting Vines はコンボのパーツ', role('Sprouting Vines'), 'combo');
+  // 条件つき: パンプ・ブロックできなくする（クリーチャー8枚以上）、増殖（毒カウンター）
+  const sim = (list, n) => ManaSim.simulate(deck(list), { iters: 50 });
+  const withCr = n => sim([[4, n], [12, 'Llanowar Elves'], [20, 'Ponder'], [12, 'Mountain'], [12, 'Forest']]);
+  const noCr = n => sim([[4, n], [32, 'Ponder'], [12, 'Mountain'], [12, 'Forest']]);
+  for (const n of ['Haze of Rage', 'Astral Steel', 'Ground Rift']) {
+    check('ストームの使われ方2', `${n} はクリーチャーが8枚以上あれば勝ち手段`, withCr(n).hasStorm);
+    check('ストームの使われ方2', `${n} はクリーチャーがなければ普通に唱える`, !noCr(n).hasStorm);
+  }
+  check('ストームの使われ方2', 'Ground Rift はブロッカーの数までの注記を出す', (withCr('Ground Rift').stormNoBlock || []).includes('Ground Rift'));
+  check('ストームの使われ方2', 'Radstorm は毒カウンターを与えるカードがあればコンボのパーツ', sim([[4, 'Radstorm'], [8, 'Prologue to Phyresis'], [24, 'Ponder'], [24, 'Island']]).hasStorm);
+  check('ストームの使われ方2', 'Radstorm は毒カウンターがなければ普通に唱える', !sim([[4, 'Radstorm'], [32, 'Ponder'], [24, 'Island']]).hasStorm);
+}
+
 // ---------- メカニズムの洗い出し（2026-12-03）で見つかった読み落とし（todo） ----------
 {
   const prep = n => ManaSim._test.prepare([{ qty: 4, card: card(n), cat: 'x' }, { qty: 4, card: card('Island'), cat: 'land' }], []).cards.find(c => c.name === n);
