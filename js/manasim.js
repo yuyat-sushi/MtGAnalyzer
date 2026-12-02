@@ -1815,12 +1815,17 @@
       // 大量ドロー（ライブラリーは見るだけで動かさない）: 引いた儀式・Petal はそのまま使い、勝ち手段も撃ち方に入る
       let li = 0;
       const pull = x => { if (!x.land) h.push(x); return x; };
-      // Ad Nauseam: めくったカードのマナ総量の合計が15（ライフを5残す）になるまで手札に加える
+      // Ad Nauseam: ライフ20から、稲妻1枚で落ちない4点を残すまで（めくったカードのマナ総量の合計16まで）手札に加える。
+      // 4点を割るカードの手前で止める（次のカードを見て止める近似）
       const ad = h.find(c => c.adNaus && st.R >= costN(c) && okCol(c));
       if (ad) {
         st.R -= costN(ad); st.n++; h.splice(h.indexOf(ad), 1);
         const got = [];
-        for (let mv = 0; li < lib.length && mv < 15;) { const x = pull(lib[li++]); got.push(x); mv += x.land ? 0 : Math.round(x.cmc || 0); }
+        for (let mv = 0; li < lib.length;) {
+          const v = lib[li].land ? 0 : Math.round(lib[li].cmc || 0);
+          if (mv + v > 16) break;
+          mv += v; got.push(pull(lib[li++]));
+        }
         burn(got.filter(c => !c.land && isFuel(c)), c => used.push(c));
       }
       // 引き直し（Echo of Eons・Time Spiral）: 手札に撃ち方がないときだけ。手札を戻して7枚引く（Time Spiral は土地を6つアンタップ）
