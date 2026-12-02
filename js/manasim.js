@@ -736,6 +736,7 @@
         const eff = new Set(Tags.analyze(c).abilities.flatMap(a => a.effects || []));
         const so = frontOracle(c);
         const fetchPerm = so.match(/\bsearch your library for an? ([^,.]*?) card, put it onto the battlefield/i);
+        info.selfMill = /target player mills/i.test(so); // 自分にも撃てる（Brain Freeze）
         if (eff.has('drain') || eff.has('token') || eff.has('removal') || /target player mills/i.test(so)) info.stormRole = 'finish';
         // パーマネント呪文のストーム（Stormscale Scion・Aeve）: コピーはトークンとして戦場に出る
         else if (!/\b(Instant|Sorcery)\b/.test(frontType(c))) info.stormRole = 'finish';
@@ -776,6 +777,8 @@
       info.adNaus = !land && /put that card into your hand\. You lose life equal to its mana value\. You may repeat this process/i.test(frontOracle(c));
       info.wheel = !land && /\bshuffles? (?:their|your) hand and graveyard into (?:their|your) library, then draws? seven cards\b/i.test(frontOracle(c));
       info.necro = !land && /\bskip your draw step\b/i.test(frontOracle(c)) && /\bat the beginning of your end step, you may pay any amount of life\. If you do, draw that many cards\b/i.test(frontOracle(c));
+      // Underworld Breach: 墓地の土地以外のカードが脱出を持つ（マナ・コスト＋墓地のほかのカード3枚を追放）
+      info.breach = !land && /\beach nonland card in your graveyard has escape\b/i.test(frontOracle(c));
       info.putBack = !land && /put (?:\w+ )?cards? from your hand (?:on top of|on the bottom of|into) your library/i.test(frontOracle(c));
       // マナ・コストを持たないカード（Living End、Ancestral Vision など）は手札から普通には唱えられない
       info.noCost = !land && !String(c.manaCost || '').trim() && !(c.cmc > 0);
@@ -980,7 +983,7 @@
     const rocks = []; // マナを出すパーマネント {amt, colors, sick, used}
     const perms = []; // 起動型のサーチを持つパーマネント（Expedition Map など）
     const tron = deck.tronTypes;
-    const g = { selfTime: [], sacable: [], oppGy: [], storm: [], spells: [], oppCast: [], mana: [], idle: [], unused: [], held: [], inHand: [], cast: {}, seen: {}, board: [], combo: [], names: [], lands: [], groups: [], acts: [], colorMana: [], curve: {}, alt: {}, cycled: {}, via: {}, haste: {}, lost: 0, mull };
+    const g = { selfTime: [], sacable: [], oppGy: [], storm: [], breach: [], spells: [], oppCast: [], mana: [], idle: [], unused: [], held: [], inHand: [], cast: {}, seen: {}, board: [], combo: [], names: [], lands: [], groups: [], acts: [], colorMana: [], curve: {}, alt: {}, cycled: {}, via: {}, haste: {}, lost: 0, mull };
     if (doTrace) { g.trace = []; g.castNames = []; }
     // 墓地から唱え直すカード（Gaea's Will）を最初の手札に持っていたか
     g.gwNat = !!(deck.gwNames && deck.gwNames.length && hand.some(c => deck.gwNames.includes(c.name)));
@@ -1778,7 +1781,9 @@
     const isFuel = c => !!((c.fast && c.fast.hand) || c.manaNeutral || c.tide || c.untapLands);
     const isIS = c => /\b(Instant|Sorcery)\b/.test(frontType(c.card));
     const byCost = list => list.slice().sort((a, b) => costN(a) - costN(b));
+    let breachLoop = false; // 直前の goOff で Breach のループが成立したか
     const goOff = () => {
+      breachLoop = false;
       const srcs = sources();
       const st = { R: srcs.reduce((s, x) => s + x.amt, 0), led: 0, n: spellsNow, cols: new Set(srcs.flatMap(x => x.colors)) };
       const addCols = cs => cs.forEach(k => st.cols.add(k));
@@ -1827,6 +1832,21 @@
           mv += v; got.push(pull(lib[li++]));
         }
         burn(got.filter(c => !c.land && isFuel(c)), c => used.push(c));
+      }
+      // Underworld Breach: 唱えられたら、墓地のカードを脱出で唱え続ける（下の「脱出」）。
+      // ループ: 自分を削れる勝ち手段（Brain Freeze）と、脱出するたびにそのコスト以上のマナが出るカード（Black Lotus +3・儀式）がそろえば、
+      // Brain Freeze で自分を削って墓地を補充しながら続けられる（ストームは実質無限）。成立した率を別に出す
+      const gyObjs = () => [...used.filter(c => !(c.fast && c.fast.hand && c.fast.hand.kind === 'exile') && !c.led), ...gyList];
+      const gain = c => { const fh = c.fast && c.fast.hand; if (fh && fh.kind === 'petal') return fh.amt; if (fh && fh.kind === 'ritual') return fh.amt; if (c.manaNeutral) return 0; return -costN(c); };
+      const br = h.find(c => c.breach && st.R >= costN(c) && okCol(c));
+      let breachOn = false;
+      if (br) {
+        const R1 = st.R - costN(br);
+        const mill = [...h, ...gyObjs()].find(c => c.stormRole === 'finish' && c.selfMill);
+        const engines = [...gyObjs(), ...h.filter(c => isFuel(c) && !c.led)];
+        const loop = !!mill && engines.some(c => gain(c) >= costN(mill)) && R1 >= costN(mill) && (h.includes(mill) || gy.n + used.length >= 4);
+        // 唱えるのは、ループが成立するか、脱出に使える墓地（3枚以上の追放＋脱出するカード）があるときだけ
+        if (loop || gy.n + used.length >= 4) { st.R = R1; st.n++; h.splice(h.indexOf(br), 1); breachOn = true; breachLoop = loop; }
       }
       // 引き直し（Echo of Eons・Time Spiral）: 手札に撃ち方がないときだけ。手札を戻して7枚引く（Time Spiral は土地を6つアンタップ）
       const wh = !h.some(c => STORM_SHOT.includes(c.stormRole) || c.tutorHand || c.tutorCast || c.wish) && h.find(c => c.wheel && st.R >= costN(c) && okCol(c));
@@ -1884,6 +1904,21 @@
       });
       const best = opts.filter(o => o && o.R + st.led >= route.need).sort((a, b) => b.n - a.n)[0];
       if (best) { st.R = best.R; st.n += best.n; }
+      // 脱出（Underworld Breach）: 追放するのは土地・役に立たないカードから。マナが増える・減らないもの（Black Lotus・Petal・儀式）、
+      // 勝ち手段、軽い呪文（2マナ以下）は残して脱出に使う。マナが増えるものから脱出し、そのあと撃つ分を残して軽い呪文でストームを稼ぐ
+      if (breachOn) {
+        const objs = gyObjs();
+        const keepFuel = objs.filter(c => isFuel(c) && gain(c) >= 0);
+        const keepSpell = objs.filter(c => !isFuel(c) && !c.noCost && costN(c) <= 2 && !STORM_SHOT.includes(c.stormRole));
+        let fodder = gy.n + used.length - keepFuel.length - keepSpell.length - objs.filter(c => STORM_SHOT.includes(c.stormRole)).length;
+        for (let guard = 0; guard < 40 && fodder >= 3; guard++) {
+          const fe = byCost(keepFuel).find(c => { const r = fuel(c, st.R); return r && r.R >= st.R; });
+          if (fe) { const r = fuel(fe, st.R); st.R = r.R; st.n++; fodder -= 3; continue; }
+          const sp = byCost(keepSpell).find(c => st.R - costN(c) + st.led >= route.need && okCol(c));
+          if (sp) { st.R -= costN(sp); st.n++; fodder -= 3; continue; }
+          break;
+        }
+      }
       // 手札の残りの呪文（キャントリップ・妨害など）も、撃つ分のマナを残して軽い順に唱える
       for (const c of byCost(h.filter(c => !isFuel(c) && !c.noCost && !STORM_SHOT.includes(c.stormRole) && c !== route.by && !(c.recast && best)))) {
         if (st.R - costN(c) + st.led < route.need || !okCol(c)) continue;
@@ -1944,12 +1979,13 @@
       playLand();
       // ストーム: 土地を置いた直後（ほかの呪文にマナを使う前）に決めに行った場合も見積もる
       const stormPre = deck.stormDeck ? goOff() : null;
+      const breachPre = breachLoop;
       act(false);
       for (let k = 0; k < 10 && playLand(); k++) act(false); // 追加の土地プレイ・バウンスで戻した土地
       act(true);
       // ストーム: このターンに決めに行ったら、ストームのカードを撃てるか・ストームはいくつか（見積もりだけで、実際には使わない）
       // 土地を置いた直後と、ほかの呪文を唱えたあとの、よいほう
-      { const post = deck.stormDeck ? goOff() : null; g.storm.push(post == null ? stormPre : stormPre == null ? post : Math.max(stormPre, post)); }
+      { const post = deck.stormDeck ? goOff() : null; g.storm.push(post == null ? stormPre : stormPre == null ? post : Math.max(stormPre, post)); g.breach.push(breachPre || breachLoop); }
       g.spells.push(spellsNow);
       // めくってプレイしたカードのうち、期限が来て使わなかったものは消える
       for (const [x, until] of impulse) { if (until <= turn) { impulse.delete(x); const i = hand.indexOf(x); if (i >= 0) hand.splice(i, 1); } }
@@ -2090,6 +2126,7 @@
     const spellsAgg = Array(turns).fill(0), spellsGe = Array.from({ length: turns }, () => Object.fromEntries(SK.map(k => [k, 0])));
     const stormAgg = Array.from({ length: turns }, () => Object.assign({ can: 0, sum: 0 }, Object.fromEntries(SK.map(k => [k, 0]))));
     // Gaea's Will を素引きした手札（nat）とそうでない手札（other）に分けたストーム
+    const breachAgg = Array(turns).fill(0); // Breach のループが成立したゲーム数
     const stormGW = { nat: { games: 0, agg: Array.from({ length: turns }, () => Object.assign({ can: 0, sum: 0 }, Object.fromEntries(SK.map(k => [k, 0])))) },
       other: { games: 0, agg: Array.from({ length: turns }, () => Object.assign({ can: 0, sum: 0 }, Object.fromEntries(SK.map(k => [k, 0])))) } };
     const curveAgg = {}; // カード名 → { ok, mana, color, miss: {色: 回数}, cyc, either }
@@ -2120,6 +2157,7 @@
       r.oppCast.forEach((n, t) => { oppCastAgg[t] += n; });
       r.spells.forEach((n, t) => { spellsAgg[t] += n; SK.forEach(k => { if (n >= k) spellsGe[t][k]++; }); });
       r.storm.forEach((v, t) => { if (v == null) return; const o = stormAgg[t]; o.can++; o.sum += v; SK.forEach(k => { if (v >= k) o[k]++; }); });
+      (r.breach || []).forEach((v, t) => { if (v) breachAgg[t]++; });
       if (deck.gwNames && deck.gwNames.length) {
         const side = r.gwNat ? stormGW.nat : stormGW.other;
         side.games++;
@@ -2192,6 +2230,8 @@
       // ストームのカードをそのターンの最後に撃てた率（can）、撃ったときのストームの平均（avg）、ストームが N 以上になった率（ゲーム全体に対して）
       storm: stormAgg.map(o => Object.assign({ can: o.can / iters, avg: o.can ? o.sum / o.can : null }, Object.fromEntries(SK.map(k => [k, o[k] / iters])))),
       // Gaea's Will を素引きした手札かどうかで分けたストーム（率はそれぞれの手札の数に対して）。share: 素引きした手札の割合
+      // Underworld Breach のループ（Brain Freeze＋Black Lotus など）が成立した率（Breach 入りのストームのデッキだけ）
+      breachLoop: deck.hasBreach ? breachAgg.map(n => n / iters) : null,
       stormGW: deck.gwNames && deck.gwNames.length ? {
         names: deck.gwNames, share: stormGW.nat.games / iters,
         nat: stormGW.nat.agg.map(o => Object.assign({ can: stormGW.nat.games ? o.can / stormGW.nat.games : null, avg: o.can ? o.sum / o.can : null }, Object.fromEntries(SK.map(k => [k, stormGW.nat.games ? o[k] / stormGW.nat.games : null])))),
@@ -2271,7 +2311,8 @@
     deck.sideShots = deck.cards.some(c => c.wish) ? sideCards.filter(x => deck.cards.some(c => c.wish && wishOk(c.wish, x))) : [];
     deck.wishOk = wishOk;
     deck.stormDeck = deck.cards.some(c => STORM_SHOT.includes(c.stormRole)) || deck.sideShots.length > 0;
-    deck.cards.forEach(c => { c.stormHold = deck.stormDeck && !c.land && !!((c.fast && c.fast.hand) || c.tutorCast || c.tutorHand || (c.recast && !c.noCost) || c.manaNeutral || c.tide || c.untapLands || c.adNaus || c.wheel || (c.wish && deck.sideShots.length)); });
+    deck.cards.forEach(c => { c.stormHold = deck.stormDeck && !c.land && !!((c.fast && c.fast.hand) || c.tutorCast || c.tutorHand || (c.recast && !c.noCost) || c.manaNeutral || c.tide || c.untapLands || c.adNaus || c.wheel || c.breach || (c.wish && deck.sideShots.length)); });
+    deck.hasBreach = deck.stormDeck && deck.cards.some(c => c.breach);
     // 墓地から唱え直すカード（Gaea's Will）を素引きした手札かどうかで、ストームの結果を分けて出す
     deck.gwNames = deck.stormDeck ? [...new Set(deck.cards.filter(c => c.recast && c.noCost).map(c => c.name))] : [];
     // 相手が唱える呪文の数（環境の平均。{ play: [1〜6T], draw: [...] }）と対戦相手の人数。Deep-Sea Kraken 型の待機に使う

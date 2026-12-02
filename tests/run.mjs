@@ -452,6 +452,20 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   check('大量ドロー', 'Echo of Eons は手札が多いうちは唱えない（6ターン目までほぼ唱えない）', (ec.play.castBy['Echo of Eons'] || [0, 0, 0, 0, 0, 0])[5] < 0.2, (ec.play.castBy['Echo of Eons'] || []).join(','));
 }
 
+// ---------- Underworld Breach（2026-12-03 合意） ----------
+{
+  const deck = l => l.map(([q, n]) => ({ qty: q, card: card(n), cat: /^(Island|Mountain|Swamp|Volcanic Island)$/.test(n) ? 'land' : 'x' }));
+  const prep = n => ManaSim._test.prepare(deck([[4, n], [4, 'Island']]), []).cards.find(c => c.name === n);
+  check('Breach', 'Underworld Breach を読む', prep('Underworld Breach').breach);
+  check('Breach', 'Brain Freeze は自分にも撃てる勝ち手段', prep('Brain Freeze').selfMill && prep('Brain Freeze').stormRole === 'finish');
+  const base = [[4, 'Brain Freeze'], [4, 'Black Lotus'], [8, 'Dark Ritual'], [16, 'Ponder'], [8, 'Brainstorm'], [20, 'Volcanic Island']];
+  const br = ManaSim.simulate(deck([...base, [8, 'Underworld Breach']]), { iters: 500 });
+  const noBr = ManaSim.simulate(deck([...base, [8, 'Fireblast']]), { iters: 500 });
+  check('Breach', 'Breach 入りのストームのデッキはループの率を出す', Array.isArray(br.play.breachLoop) && br.play.breachLoop[4] > 0.05, br.play.breachLoop && br.play.breachLoop.map(v => v.toFixed(2)).join(','));
+  check('Breach', 'Breach がなければループの率は出さない', noBr.play.breachLoop == null);
+  check('Breach', '脱出でストームが増える（唱えられない埋め草と比べて）', br.play.storm[4].avg > noBr.play.storm[4].avg, `${noBr.play.storm[4].avg.toFixed(1)} → ${br.play.storm[4].avg.toFixed(1)}`);
+}
+
 // ---------- 結果 ----------
 for (const r of results) console.log(r);
 console.log(`\n${pass} passed, ${fail} failed` + (todoFail + todoPass ? `, todo ${todoFail}（通るようになった todo: ${todoPass}）` : ''));
