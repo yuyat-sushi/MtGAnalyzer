@@ -422,6 +422,9 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   const imp = ManaSim.simulate(deck([[16, 'Reckless Impulse'], [4, 'Lightning Bolt'], [16, 'Daze'], [24, 'Mountain']]), { iters: 600 });
   const noImp = ManaSim.simulate(deck([[16, 'Daze'], [4, 'Lightning Bolt'], [16, 'Daze'], [24, 'Mountain']]), { iters: 600 });
   check('めくる', 'めくったカードもプレイできる（Lightning Bolt を唱える率が上がる）', imp.play.castBy['Lightning Bolt'][3] > noImp.play.castBy['Lightning Bolt'][3] + 0.03, `${noImp.play.castBy['Lightning Bolt'][3].toFixed(2)} → ${imp.play.castBy['Lightning Bolt'][3].toFixed(2)}`);
+  // 2マナ以下の妨害のドロー（Prismari Charm）は今までどおりキャントリップとして唱える（#67 で唱えなくなっていた）
+  const pc = ManaSim.simulate([[8, 'Prismari Charm', 'disrupt'], [24, 'Mind\'s Desire', 'x'], [14, 'Island', 'land'], [14, 'Mountain', 'land']].map(([q, n, cat]) => ({ qty: q, card: card(n), cat })), { iters: 300 });
+  check('引く', '2マナ以下の妨害のドロー（Prismari Charm）は唱える', (pc.play.castBy['Prismari Charm'] || [0, 0, 0, 0])[3] > 0.3, (pc.play.castBy['Prismari Charm'] || []).slice(0, 4).map(v => v.toFixed(2)).join(','));
   // Snap: 自分のクリーチャーがいなければ唱えない
   const sn = ManaSim.simulate(deck([[8, 'Snap'], [24, 'Ponder'], [28, 'Island']]), { iters: 200 });
   check('アンタップ', 'Snap は自分のクリーチャーがいなければ唱えない', !(sn.play.castBy.Snap || [0, 0, 0, 0, 0, 0])[5]);
