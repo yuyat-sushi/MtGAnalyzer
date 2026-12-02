@@ -97,6 +97,9 @@
         out.draw += num(dm[1]); out.cost += actCost;
         if (firstDraw < 0) firstDraw = text.indexOf(dm[0]);
       }
+      // 公開して相手が山分け（Fact or Fiction）: 相手は良い方を分けてくるので、少ない方の山（上5枚なら2枚）を引く近似
+      const pf = line.match(/reveal the top (\w+) cards of your library\. An opponent separates those cards into two piles\. Put one pile into your hand/i);
+      if (pf) out.draw += Math.floor(num(pf[1].toLowerCase()) / 2);
       // 引いたあとに捨てる（Faithless Looting・Frantic Search）
       const dc = line.match(/\bthen discard (a|one|two|three) cards?/i);
       if (dc && !/(target|each) (player|opponent)/i.test(line)) out.discard = (out.discard || 0) + num(dc[1]);

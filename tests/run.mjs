@@ -538,6 +538,12 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   check('Necrodominance', 'Necrodominance が出たあとは手札が5枚を超えない', turns > 10 && over === 0, `${over}/${turns}`);
 }
 
+// ---------- 公開して山分け（Fact or Fiction） ----------
+{
+  const fof = ManaSim._test.prepare([{ qty: 4, card: card('Fact or Fiction'), cat: 'x' }], []).cards[0];
+  eq('山分け', 'Fact or Fiction は2枚引く扱い', (fof.dig || {}).draw, 2);
+}
+
 // ---------- 結果 ----------
 for (const r of results) console.log(r);
 console.log(`\n${pass} passed, ${fail} failed` + (todoFail + todoPass ? `, todo ${todoFail}（通るようになった todo: ${todoPass}）` : ''));
