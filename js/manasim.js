@@ -688,6 +688,12 @@
         key: keySet.has(c.name),
         perm: land ? null : permOf(c)
       };
+      // 両面カードの裏が土地（Sea Gate Restoration・Agadeem's Awakening・Shatterskull Smashing）: 土地として置ける
+      const tl = String(c.typeLine || '').split(' // ');
+      if (!land && tl.length > 1 && /\bLand\b/.test(tl[1]) && /\n\/\/\n/.test(norm(c.oracle))) {
+        const back = { name: (c.faceNames || [])[1] || c.name, typeLine: tl[1], oracle: norm(c.oracle).split(/\n\/\/\n/)[1], producedMana: c.producedMana, layout: 'normal' };
+        info.mdfc = { p: landProfile(back) };
+      }
       info.alts = land ? [] : altCostsOf(c);
       info.selfRed = land ? [] : selfReduceOf(c);
       info.cyc = land ? null : cyclingOf(c);
@@ -898,11 +904,14 @@
   function keepable(hand, deck) {
     // 続唱などで直接唱える構築: マナ・コストのない待機カード（Living End など）を素引きしていて、ライブラリーに戻す手段（Brainstorm）がなければマリガン
     if (deck.directCast && hand.some(c => c.noCost && c.susp) && !hand.some(c => c.putBack)) return false;
-    const lands = hand.filter(c => c.land);
-    const spells = hand.filter(c => !c.land);
+    // 両面カードの裏の土地も、キープの判定では土地として数える
+    const lands = hand.filter(c => c.land).concat(hand.filter(c => !c.land && c.mdfc).map(c => ({ ...c, land: true, p: c.mdfc.p })));
+    const spells = hand.filter(c => !c.land && !c.mdfc);
     if (spells.some(c => c.leyline) && lands.length) return true; // 力線は2〜3マナのカードを置いた扱い
-    if (!spells.length || !lands.length && !spells.some(c => c.fast && c.fast.hand)) return false;
-    const fast = spells.filter(c => c.fast && c.fast.hand).map(c => ({ amt: c.fast.hand.amt, colors: c.fast.hand.colors, card: c }));
+    // タダで置けるマナ・アーティファクト（Mox・Chrome Mox）も、土地のないデッキ（Belcher）の初手のマナとして数える
+    const freeRock = c => c.rock && !c.rock.creature && (c.cmc || 0) === 0 && !c.noCost;
+    if (!spells.length || !lands.length && !spells.some(c => (c.fast && c.fast.hand) || freeRock(c))) return false;
+    const fast = spells.filter(c => (c.fast && c.fast.hand) || freeRock(c)).map(c => c.fast && c.fast.hand ? { amt: c.fast.hand.amt, colors: c.fast.hand.colors, card: c } : { amt: c.rock.amt, colors: c.rock.colors, card: c });
     // フェッチランドは探せる土地の色、それ以外はタップで出る色
     const colorsOf = l => {
       if (l.p.fetch) { const cs = new Set(); deck.lands.forEach(x => { if (x.p && (!l.p.fetch.types || l.p.fetch.types.some(t => x.p.typeStr.includes(t)))) x.p.colors.forEach(k => cs.add(k)); }); return [...cs]; }
@@ -958,7 +967,7 @@
   // キープ基準で、7枚・6枚・5枚でキープする率（手札を引いて判定するだけの軽い計算）
   function keepRates(entries, iters = 4000) {
     const deck = prepare(entries, []);
-    if (deck.cards.length < 8 || !deck.lands.length) return null;
+    if (deck.cards.length < 8) return null; // 土地のないデッキ（Belcher・Oops! All Spells）も回す（Mox・儀式・Petal でマナを出す）
     const rng = rngFrom(hashStr(entries.filter(e => e.card).map(e => e.qty + e.card.name).sort().join('|') + '#keep'));
     const out = [0, 0, 0];
     for (let n = 0; n < iters; n++) {
@@ -1297,10 +1306,20 @@
       // このターンに使うマナがないときだけ、タップインの土地を先に置く（同点なら）。使うマナがあるときはアンタップの土地を優先
       return now * w + next + tronBonus + (tapped || c.p.bounce ? (w ? -0.01 : 0.01) : 0);
     };
+    // 両面カードを土地として置く: 手札にほかの土地がないとき、表の呪文がいちばん重いものを
+    const mdfcAsLand = c => ({ ...c, land: true, p: c.mdfc.p, mdfcOf: c });
     const playLand = () => {
       if (!landDrop) return false;
-      const ls = hand.filter(c => c.land);
-      if (!ls.length) return false;
+      let ls = hand.filter(c => c.land);
+      if (!ls.length) {
+        const md = hand.filter(c => c.mdfc).sort((a, b) => b.cmc - a.cmc)[0];
+        if (!md) return false;
+        hand.splice(hand.indexOf(md), 1);
+        putLand(mdfcAsLand(md));
+        landsLeft--;
+        landDrop = landsLeft > 0;
+        return true;
+      }
       let best = ls[0], bs = -Infinity;
       ls.forEach(c => { const s = scoreLand(c); if (s > bs) { bs = s; best = c; } });
       hand.splice(hand.indexOf(best), 1);
@@ -2369,7 +2388,7 @@
     deck.mulligan = opts.mulligan === true && early;
     deck.mullSkipped = opts.mulligan === true && !early;
     deck.forceMull = opts.forceMull || 0;  // { グループ名: [カード名…] }（対策札をそのターンに唱えられる率を見る）
-    if (deck.cards.length < 8 || !deck.lands.length) return null;
+    if (deck.cards.length < 8) return null; // 土地のないデッキ（Belcher・Oops! All Spells）も回す（Mox・儀式・Petal でマナを出す）
     // カーブどおりに唱えられるかを見るカード（土地以外・MV1以上。名前ごとに1枚。MV7以上は最後のターンで見る）
     const seenCurve = new Set();
     deck.curveCards = deck.cards.filter(c => !c.land && Math.round(c.cmc) >= 1 && !seenCurve.has(c.name) && seenCurve.add(c.name))
