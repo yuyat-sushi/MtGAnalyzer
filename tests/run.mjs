@@ -503,6 +503,18 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   check('両面の土地', '両面カードの土地でもキープできる', ManaSim._test.keepable(hand2, { cards: hand2, lands: [] }) === true);
 }
 
+// ---------- ターンを終える引き直し（Day's Undoing 型） ----------
+{
+  // テスト用の架空のカード（Day's Undoing と同じ書き方）
+  const undo = { name: 'Test Undoing', typeLine: 'Sorcery', oracle: "Each player shuffles their hand and graveyard into their library, then draws seven cards. If it's your turn, end the turn.", manaCost: '{2}{U}', cmc: 3, colors: ['U'], layout: 'normal' };
+  const deck = l => l.map(([q, n]) => ({ qty: q, card: typeof n === 'string' ? card(n) : n, cat: /Island/.test(n) ? 'land' : 'x' }));
+  const u = ManaSim._test.prepare(deck([[4, undo]]), []).cards[0];
+  check('ターン終了', '「If it\'s your turn, end the turn」を読む', u.endTurn && u.wheel);
+  // 手札が多いうちは唱えない。手札が減ったら唱える（ほかに唱えるものがなくなってから）
+  const r = ManaSim.simulate(deck([[8, undo], [22, 'Volcanic Island'], [30, 'Lightning Bolt']]), { iters: 300 });
+  check('ターン終了', '手札が減ってから唱える', (r.play.castBy['Test Undoing'] || [0, 0, 0, 0, 0, 0])[1] < 0.2 && (r.play.castBy['Test Undoing'] || [0, 0, 0, 0, 0, 0])[5] > 0.3, (r.play.castBy['Test Undoing'] || []).map(v => v.toFixed(2)).join(','));
+}
+
 // ---------- 結果 ----------
 for (const r of results) console.log(r);
 console.log(`\n${pass} passed, ${fail} failed` + (todoFail + todoPass ? `, todo ${todoFail}（通るようになった todo: ${todoPass}）` : ''));

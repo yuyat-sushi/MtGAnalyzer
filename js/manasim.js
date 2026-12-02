@@ -789,6 +789,8 @@
       // Necrodominance（ドロー・ステップを飛ばし、終了ステップに手札5枚まで引く）
       info.adNaus = !land && /put that card into your hand\. You lose life equal to its mana value\. You may repeat this process/i.test(frontOracle(c));
       info.wheel = !land && /\bshuffles? (?:their|your) hand and graveyard into (?:their|your) library, then draws? seven cards\b/i.test(frontOracle(c));
+      // 「If it's your turn, end the turn.」（Day's Undoing）: 唱えたらそのターンはもう何もしない
+      info.endTurn = !land && /\bif it's your turn, end the turn\b/i.test(frontOracle(c));
       info.necro = !land && /\bskip your draw step\b/i.test(frontOracle(c)) && /\bat the beginning of your end step, you may pay any amount of life\. If you do, draw that many cards\b/i.test(frontOracle(c));
       // Underworld Breach: 墓地の土地以外のカードが脱出を持つ（マナ・コスト＋墓地のほかのカード3枚を追放）
       info.breach = !land && /\beach nonland card in your graveyard has escape\b/i.test(frontOracle(c));
@@ -1215,6 +1217,7 @@
     // めくってプレイしたカードの期限（このターンの終わりに消える: ターン番号）
     const impulse = new Map();
     let necroOn = false; // Necrodominance が戦場にある
+    let turnEnded = false; // Day's Undoing でターンを終えた
     // 引いたあとに捨てる: 置ききれない土地（2枚目以降）から、なければ重い呪文から
     const discardN = n => {
       for (let i = 0; i < n && hand.length; i++) {
@@ -1624,6 +1627,7 @@
     };
     // 1回分の行動。何かしたら true
     const step = (lateCantrips) => {
+      if (turnEnded) return false;
       // 1. 戦場にあるサーチの起動（Expedition Map など）
       const pi = perms.findIndex(x => x.ready && useful(x.spec) && canPay(GENERIC(x.spec.ability.cost)));
       if (pi >= 0) { const x = perms.splice(pi, 1)[0]; pay(GENERIC(x.spec.ability.cost)); castThisTurn++; doSearch(x.spec); return true; }
@@ -1760,7 +1764,7 @@
       // 5. 主力 → それ以外（妨害は構えるので唱えない）。重いものから唱えてマナを使い切る
       // 普通に払えなければ代替コスト（想起・疾駆・威迫・「rather than pay」など）を使う
       // 待機は、普通にも代替コストでも唱えられないときに、待機コストを払えれば待機する（唱えられるターンに唱える）
-      const spells = hand.filter(c => !c.land && !c.stormRole && !c.stormHold && !c.disrupt && !(c.needOwnCreature && !board.creatures.length) && !(c.wheel && hand.length - 1 > 2) && !c.rock && !c.search && !c.dig && !c.pact && !c.gsz && !c.digPerm && !c.scapeshift && !(c.fast && c.fast.hand) && (canHard(c) || altOpt(c) || (suspOk(c) && canPay(c.susp.cost))));
+      const spells = hand.filter(c => !c.land && !c.stormRole && !c.stormHold && !c.disrupt && !(c.needOwnCreature && !board.creatures.length) && !(c.wheel && hand.length - 1 > 2) && !c.endTurn && !c.rock && !c.search && !c.dig && !c.pact && !c.gsz && !c.digPerm && !c.scapeshift && !(c.fast && c.fast.hand) && (canHard(c) || altOpt(c) || (suspOk(c) && canPay(c.susp.cost))));
       if (spells.length && !reserve) {
         spells.sort((a, b) => (b.key - a.key) || (b.cmc - a.cmc));
         const c = spells[0];
@@ -1771,6 +1775,11 @@
         castFromHand(c, canHard(c) ? null : altOpt(c));
         if (!c.key) otherSpent += before - avail();
         return true;
+      }
+      // 5b. ターンを終える引き直し（Day's Undoing）: ほかに唱えるものがなくなってから、手札が2枚以下なら唱えてターンを終える
+      if (lateCantrips) {
+        const du = hand.find(c => c.endTurn && c.wheel && hand.length - 1 <= 2 && !c.stormHold && canPay(effCost(c)) && !digs.some(d => d !== c && canPay(effCost(d))));
+        if (du) { castFromHand(du); turnEnded = true; return true; }
       }
       // 6. 余ったマナで占術・キャントリップ
       if (lateCantrips && digs.length) return castDig(digs.slice().sort((a, b) => costN(b) - costN(a))[0]);
@@ -1907,7 +1916,7 @@
         if (loop || gy.n + used.length >= 4) { st.R = R1; st.n++; h.splice(h.indexOf(br), 1); breachOn = true; breachLoop = loop; }
       }
       // 引き直し（Echo of Eons・Time Spiral）: 手札に撃ち方がないときだけ。手札を戻して7枚引く（Time Spiral は土地を6つアンタップ）
-      const wh = !h.some(c => STORM_SHOT.includes(c.stormRole) || c.tutorHand || c.tutorCast || c.wish) && h.find(c => c.wheel && st.R >= costN(c) && okCol(c));
+      const wh = !h.some(c => STORM_SHOT.includes(c.stormRole) || c.tutorHand || c.tutorCast || c.wish) && h.find(c => c.wheel && !c.endTurn && st.R >= costN(c) && okCol(c));
       if (wh) {
         st.R -= costN(wh); st.n++;
         if (wh.untapLands) st.R += Math.min(wh.untapLands, bf.filter(l => !l.sick).length);
@@ -2002,7 +2011,7 @@
       bf.forEach(l => { l.sick = !!l.p.noUntap; l.used = 0; l.condOn = !!(l.p.cond && rng() < deck.ratio(l.p.cond.kw)); });
       rocks.forEach(r => { r.sick = false; r.used = 0; });
       perms.forEach(x => { x.ready = true; });
-      floated = null; landsLeft = 1 + extraDrops; landDrop = true; castThisTurn = 0; otherSpent = 0; spellsNow = 0; recastNow = null;
+      floated = null; landsLeft = 1 + extraDrops; landDrop = true; castThisTurn = 0; otherSpent = 0; spellsNow = 0; recastNow = null; turnEnded = false;
       ev = { fetch: 0, search: 0, draw: 0, life: 0, extra: 0, ld: 0, fire: 0 };
       hand.push(...dashBack.splice(0));
       // Urza's Saga の3章: マナ・コストが{0}か{1}のアーティファクトを戦場に出す（精力の護符を優先）。Saga は生け贄
