@@ -83,18 +83,26 @@
     const rv = text.match(/reveal this card from your opening hand[\s\S]*?look at the top (\w+) cards/i);
     if (rv) out.reveal = num(rv[1]);
     if (/\bCreature\b/.test(t)) return out.reveal ? out : null;
-    const cheap = (card.cmc || 0) <= 2 && /\b(Instant|Sorcery|Artifact)\b/.test(t);
+    // インスタント・ソーサリーは重さに関係なく読む（以前はマナの伸びだけを測っていたので2マナ以下だけだった）。アーティファクトは2マナ以下
+    const cheap = /\b(Instant|Sorcery)\b/.test(t) || ((card.cmc || 0) <= 2 && /\bArtifact\b/.test(t));
     if (!cheap) return out.reveal ? out : null;
     let firstScry = -1, firstDraw = -1;
     for (const line of text.split('\n')) {
       // 起動型能力の追加コスト（Relic of Progenitus など）。マナを出す能力なら差し引きゼロ
       const colon = line.indexOf(':');
       const actCost = colon > 0 && /\{/.test(line.slice(0, colon)) && !/\bAdd\b/.test(line) ? genericCost(line.slice(0, colon)) : 0;
-      const dm = line.match(/(?:^|[.:,]\s*|then )draw (a|one|two|three) cards?/i);
-      if (dm && !/(target|each) (player|opponent)|opponent draws/i.test(line)) {
+      // 「Target player draws two cards.」（Deep Analysis）は自分が引くものとして読む
+      const dm = line.match(/(?:^|[.:,]\s*|then )draw (a|one|two|three|four|five|six|seven) cards?/i) || line.match(/^\s*target player draws (a|one|two|three|four|five|six|seven) cards?/i);
+      if (dm && !/each (player|opponent)|opponent draws|target (opponent|player) (?!draws)/i.test(line)) {
         out.draw += num(dm[1]); out.cost += actCost;
         if (firstDraw < 0) firstDraw = text.indexOf(dm[0]);
       }
+      // 引いたあとに捨てる（Faithless Looting・Frantic Search）
+      const dc = line.match(/\bthen discard (a|one|two|three) cards?/i);
+      if (dc && !/(target|each) (player|opponent)/i.test(line)) out.discard = (out.discard || 0) + num(dc[1]);
+      // めくってプレイする（Reckless Impulse・Wrenn's Resolve: 上から N 枚を追放して、次のターンの終わりまで／このターンにプレイできる）
+      const im = line.match(/exile the top (\w+) cards? of your library\.?[^.]*?(?:\.\s*)?(until the end of your next turn|until end of turn|this turn)?,? you may play (?:them|those cards|that card|it)(?: (this turn|until the end of your next turn))?/i);
+      if (im && num(im[1]) > 0) out.impulse = { n: num(im[1]), next: /next turn/i.test((im[2] || '') + (im[3] || '')) };
       const sm = line.match(/\b(?:Scry|Surveil) (\d+)/i);
       if (sm) { out.scry = Math.max(out.scry, +sm[1]); if (firstScry < 0) firstScry = text.indexOf(sm[0]); }
       if (/look at the top card of your library\. You may put (?:it|that card) into your graveyard/i.test(line)) {
@@ -113,7 +121,7 @@
       }
     }
     out.scryFirst = firstScry >= 0 && (firstDraw < 0 || firstScry < firstDraw);
-    if (!out.draw && !out.scry && !out.dig && !out.reveal) return null;
+    if (!out.draw && !out.scry && !out.dig && !out.reveal && !out.impulse) return null;
     return out;
   }
 
@@ -758,6 +766,11 @@
       // wish: ゲームの外（サイドボード）からカードを持ってくる（Burning Wish: ソーサリー ／ Cunning Wish: インスタント ／ Wish: なんでも）
       const wm = !land && frontOracle(c).match(/reveal an? (\w+) card you own from outside the game and put it into your hand/i);
       info.wish = wm ? wm[1].toLowerCase() : (!land && /you may play a card you own from outside the game this turn/i.test(frontOracle(c)) ? 'any' : null);
+      // 土地のアンタップ（Frantic Search: 3、Snap: 2、Time Spiral: 6、Turnabout: すべて）
+      const ut = !land && frontOracle(c).match(/\buntap up to (\w+) lands\b|\buntap all (?:tapped )?lands you control\b|\buntap all tapped permanents of (?:that|the chosen) type\b/i);
+      info.untapLands = ut ? (ut[1] ? num(ut[1].toLowerCase()) : 99) : 0;
+      // Snap: 戻す対象のクリーチャーが要る（一人回しには相手の盤面がないので、自分のクリーチャー）
+      info.needOwnCreature = !!info.untapLands && /\breturn target creature\b/i.test(frontOracle(c));
       info.putBack = !land && /put (?:\w+ )?cards? from your hand (?:on top of|on the bottom of|into) your library/i.test(frontOracle(c));
       // マナ・コストを持たないカード（Living End、Ancestral Vision など）は手札から普通には唱えられない
       info.noCost = !land && !String(c.manaCost || '').trim() && !(c.cmc > 0);
@@ -1174,6 +1187,17 @@
       lib.unshift(...keep); lib.push(...drop);
     };
     const draw = n => { for (let i = 0; i < n && lib.length; i++) hand.push(lib.shift()); };
+    // めくってプレイしたカードの期限（このターンの終わりに消える: ターン番号）
+    const impulse = new Map();
+    // 引いたあとに捨てる: 置ききれない土地（2枚目以降）から、なければ重い呪文から
+    const discardN = n => {
+      for (let i = 0; i < n && hand.length; i++) {
+        const lands = hand.filter(x => x.land);
+        const pick = lands.length > 1 ? lands[lands.length - 1] : hand.filter(x => !x.land).sort((a, b) => b.cmc - a.cmc)[0] || hand[hand.length - 1];
+        hand.splice(hand.indexOf(pick), 1); gy.n++;
+        if (!pick.land && /\b(Instant|Sorcery)\b/.test(frontType(pick.card))) gy.is++;
+      }
+    };
     const dig = (n, landOk) => {
       const top = lib.splice(0, Math.min(n, lib.length));
       let best = -1, bv = -1;
@@ -1365,6 +1389,11 @@
         if (cost.delve) { const fromIS = Math.max(0, cost.delve - (gy.n - gy.is)); gy.n -= cost.delve; gy.is -= fromIS; } // 探査で墓地を追放
       }
       hand.splice(hand.indexOf(c), 1);
+      // 土地のアンタップ（使い終わった土地から）。Snap は戻す自分のクリーチャーが要る（いちばん小さいもの）
+      if (c.untapLands) {
+        bf.filter(l => l.used > 0).sort((a, b) => b.used - a.used).slice(0, c.untapLands).forEach(l => { l.used = 0; });
+        if (c.needOwnCreature && board.creatures.length) { const i = board.creatures.reduce((bi, x, k, a) => (x.power < a[bi].power ? k : bi), 0); board.creatures.splice(i, 1); }
+      }
       if (c.ld) { if (c.ld.always) ev.ld++; if (!alt && c.ld.kicker && payKicker(c.ld.kicker)) ev.ld++; }
       if (c.oppGy) pendingOppGy += c.oppGy;
       if (!(c.name in g.cast)) g.via[c.name] = alt ? 'alt' : 'hard';
@@ -1671,19 +1700,24 @@
       const rc = hand.find(c => c.rock && canPay(effCost(c)));
       if (rc) { castFromHand(rc); rocks.push({ amt: rc.rock.amt, colors: rc.rock.colors, sick: rc.rock.creature, used: 0 }); return true; }
       // 4. 土地がないときの占術・キャントリップ
-      const digs = hand.filter(c => c.dig && !c.search && (c.dig.draw || c.dig.scry || c.dig.dig) && canPay(effCost(c)));
+      const digs = hand.filter(c => c.dig && !c.search && !c.stormHold && !c.disrupt && (c.dig.draw || c.dig.scry || c.dig.dig || c.dig.impulse) && !(c.needOwnCreature && !board.creatures.length) && (canPay(effCost(c)) || altOpt(c)));
       const castDig = c => {
-        castFromHand(c);
+        castFromHand(c, canPay(effCost(c)) ? null : altOpt(c));
         const d = c.dig;
         if (d.scryFirst) { scry(d.scry); draw(d.draw); } else { draw(d.draw); if (d.scry) scry(d.scry); }
         if (d.dig) dig(d.dig, d.digLand);
+        if (d.discard) discardN(d.discard);
+        // めくってプレイする: 期限つきで手札に加える（期限までに使わなければ消える）
+        if (d.impulse) for (let i = 0; i < d.impulse.n && lib.length; i++) { const x = lib.shift(); impulse.set(x, turn + (d.impulse.next ? 1 : 0)); hand.push(x); }
         return true;
       };
-      if (!reserve && !landsInHand() && landDrop && digs.length) return castDig(digs[0]);
+      // 土地がないときに唱えるのは軽いもの（2マナ以下）だけ。重いドローは余ったマナで唱える
+      const cheapDigs = digs.filter(c => costN(c) <= 2);
+      if (!reserve && !landsInHand() && landDrop && cheapDigs.length) return castDig(cheapDigs[0]);
       // 5. 主力 → それ以外（妨害は構えるので唱えない）。重いものから唱えてマナを使い切る
       // 普通に払えなければ代替コスト（想起・疾駆・威迫・「rather than pay」など）を使う
       // 待機は、普通にも代替コストでも唱えられないときに、待機コストを払えれば待機する（唱えられるターンに唱える）
-      const spells = hand.filter(c => !c.land && !c.stormRole && !c.stormHold && !c.disrupt && !c.rock && !c.search && !c.dig && !c.pact && !c.gsz && !c.digPerm && !c.scapeshift && !(c.fast && c.fast.hand) && (canHard(c) || altOpt(c) || (suspOk(c) && canPay(c.susp.cost))));
+      const spells = hand.filter(c => !c.land && !c.stormRole && !c.stormHold && !c.disrupt && !(c.needOwnCreature && !board.creatures.length) && !c.rock && !c.search && !c.dig && !c.pact && !c.gsz && !c.digPerm && !c.scapeshift && !(c.fast && c.fast.hand) && (canHard(c) || altOpt(c) || (suspOk(c) && canPay(c.susp.cost))));
       if (spells.length && !reserve) {
         spells.sort((a, b) => (b.key - a.key) || (b.cmc - a.cmc));
         const c = spells[0];
@@ -1696,7 +1730,7 @@
         return true;
       }
       // 6. 余ったマナで占術・キャントリップ
-      if (lateCantrips && digs.length) return castDig(digs[0]);
+      if (lateCantrips && digs.length) return castDig(digs.slice().sort((a, b) => costN(b) - costN(a))[0]);
       // 6b. Urza's Saga の2章（出た次のターン）: 呪文を優先し、余った土地・マナ・アーティファクトのマナ（即席マナは使わない）で構築物を出す
       if (lateCantrips) {
         const sg = bf.find(l => l.p.construct && turn - l.entered === 1 && !l.sick && l.used === 0);
@@ -1727,7 +1761,7 @@
     // 手札・残りのマナ・墓地から計算するだけで、ゲームは進めない（撃つかどうかは決めない）。色はおおまかに（出せる色の集合で）見る
     const costN = c => { const k = effCost(c); return k.generic + Object.values(k.pips).reduce((a, b) => a + b, 0); };
     const colPips = c => Object.keys(effCost(c).pips).filter(k => k !== 'C');
-    const isFuel = c => !!((c.fast && c.fast.hand) || c.manaNeutral || c.tide);
+    const isFuel = c => !!((c.fast && c.fast.hand) || c.manaNeutral || c.tide || c.untapLands);
     const isIS = c => /\b(Instant|Sorcery)\b/.test(frontType(c.card));
     const byCost = list => list.slice().sort((a, b) => costN(a) - costN(b));
     const goOff = () => {
@@ -1746,6 +1780,8 @@
         if (R < costN(c) || !okCol(c)) return null;
         // High Tide: アンタップの島1つにつき1つ増える（自分を払うために先にタップする島の分を引く）
         if (c.tide) return { R: R - costN(c) + Math.max(0, bf.filter(l => !l.sick && !l.used && (l.p.every || l.p.typeStr.includes(c.tide))).length - 1), n: 1 };
+        // 土地のアンタップ（Frantic Search・Snap・Turnabout）: 戻る土地の数だけ増える（Snap は自分のクリーチャーが要る）
+        if (c.untapLands) { if (c.needOwnCreature && !board.creatures.length) return null; return { R: R - costN(c) + Math.min(c.untapLands, bf.filter(l => !l.sick).length), n: 1 }; }
         return { R: R + (fh ? fh.amt : 0), n: 1 };
       };
       const burn = (list, onUse) => {
@@ -1875,6 +1911,8 @@
       // 土地を置いた直後と、ほかの呪文を唱えたあとの、よいほう
       { const post = deck.stormDeck ? goOff() : null; g.storm.push(post == null ? stormPre : stormPre == null ? post : Math.max(stormPre, post)); }
       g.spells.push(spellsNow);
+      // めくってプレイしたカードのうち、期限が来て使わなかったものは消える
+      for (const [x, until] of impulse) { if (until <= turn) { impulse.delete(x); const i = hand.indexOf(x); if (i >= 0) hand.splice(i, 1); } }
       g.oppCast.push(oppCastTotal);
       // 集計: 出せるマナ（使った分も含む）、何もできなかったか、使い残し、妨害を構えられたか
       const total = manaOf(bf) + rocks.reduce((s, r) => s + (r.sick ? 0 : r.amt), 0) + (floated ? floated.amt : 0);
@@ -2191,7 +2229,7 @@
     deck.sideShots = deck.cards.some(c => c.wish) ? sideCards.filter(x => deck.cards.some(c => c.wish && wishOk(c.wish, x))) : [];
     deck.wishOk = wishOk;
     deck.stormDeck = deck.cards.some(c => STORM_SHOT.includes(c.stormRole)) || deck.sideShots.length > 0;
-    deck.cards.forEach(c => { c.stormHold = deck.stormDeck && !c.land && !!((c.fast && c.fast.hand) || c.tutorCast || c.tutorHand || (c.recast && !c.noCost) || c.manaNeutral || c.tide || (c.wish && deck.sideShots.length)); });
+    deck.cards.forEach(c => { c.stormHold = deck.stormDeck && !c.land && !!((c.fast && c.fast.hand) || c.tutorCast || c.tutorHand || (c.recast && !c.noCost) || c.manaNeutral || c.tide || c.untapLands || (c.wish && deck.sideShots.length)); });
     // 墓地から唱え直すカード（Gaea's Will）を素引きした手札かどうかで、ストームの結果を分けて出す
     deck.gwNames = deck.stormDeck ? [...new Set(deck.cards.filter(c => c.recast && c.noCost).map(c => c.name))] : [];
     // 相手が唱える呪文の数（環境の平均。{ play: [1〜6T], draw: [...] }）と対戦相手の人数。Deep-Sea Kraken 型の待機に使う
