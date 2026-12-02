@@ -771,6 +771,11 @@
       info.untapLands = ut ? (ut[1] ? num(ut[1].toLowerCase()) : 99) : 0;
       // Snap: 戻す対象のクリーチャーが要る（一人回しには相手の盤面がないので、自分のクリーチャー）
       info.needOwnCreature = !!info.untapLands && /\breturn target creature\b/i.test(frontOracle(c));
+      // 大量ドロー: Ad Nauseam（上から手札に加え続ける）、引き直し（Echo of Eons・Time Spiral: 手札と墓地をライブラリーに戻して7枚引く）、
+      // Necrodominance（ドロー・ステップを飛ばし、終了ステップに手札5枚まで引く）
+      info.adNaus = !land && /put that card into your hand\. You lose life equal to its mana value\. You may repeat this process/i.test(frontOracle(c));
+      info.wheel = !land && /\bshuffles? (?:their|your) hand and graveyard into (?:their|your) library, then draws? seven cards\b/i.test(frontOracle(c));
+      info.necro = !land && /\bskip your draw step\b/i.test(frontOracle(c)) && /\bat the beginning of your end step, you may pay any amount of life\. If you do, draw that many cards\b/i.test(frontOracle(c));
       info.putBack = !land && /put (?:\w+ )?cards? from your hand (?:on top of|on the bottom of|into) your library/i.test(frontOracle(c));
       // マナ・コストを持たないカード（Living End、Ancestral Vision など）は手札から普通には唱えられない
       info.noCost = !land && !String(c.manaCost || '').trim() && !(c.cmc > 0);
@@ -1085,6 +1090,7 @@
       if (!pm) return;
       if (pm.amulet) untapFx.amulet++;
       if (pm.landsUntapped) untapFx.lands = true;
+      if (c.necro) necroOn = true;
       if (pm.extraDrops) { extraDrops += pm.extraDrops; landsLeft += pm.extraDrops; landDrop = landsLeft > 0; }
       if (pm.putLand) {
         // 手札の土地を1枚戦場に出す（土地プレイは使わない）。置く土地の選び方は土地プレイと同じ
@@ -1189,6 +1195,7 @@
     const draw = n => { for (let i = 0; i < n && lib.length; i++) hand.push(lib.shift()); };
     // めくってプレイしたカードの期限（このターンの終わりに消える: ターン番号）
     const impulse = new Map();
+    let necroOn = false; // Necrodominance が戦場にある
     // 引いたあとに捨てる: 置ききれない土地（2枚目以降）から、なければ重い呪文から
     const discardN = n => {
       for (let i = 0; i < n && hand.length; i++) {
@@ -1393,6 +1400,12 @@
       if (c.untapLands) {
         bf.filter(l => l.used > 0).sort((a, b) => b.used - a.used).slice(0, c.untapLands).forEach(l => { l.used = 0; });
         if (c.needOwnCreature && board.creatures.length) { const i = board.creatures.reduce((bi, x, k, a) => (x.power < a[bi].power ? k : bi), 0); board.creatures.splice(i, 1); }
+      }
+      // 引き直し（Echo of Eons・Time Spiral）: 手札と墓地のインスタント・ソーサリーをライブラリーに戻して切り直し、7枚引く
+      if (c.wheel) {
+        hand.splice(0).forEach(x => { impulse.delete(x); lib.push(x); });
+        lib.push(...gyList.splice(0)); gy.n = 0; gy.is = 0;
+        shuffle(lib, rng); draw(7);
       }
       if (c.ld) { if (c.ld.always) ev.ld++; if (!alt && c.ld.kicker && payKicker(c.ld.kicker)) ev.ld++; }
       if (c.oppGy) pendingOppGy += c.oppGy;
@@ -1718,7 +1731,7 @@
       // 5. 主力 → それ以外（妨害は構えるので唱えない）。重いものから唱えてマナを使い切る
       // 普通に払えなければ代替コスト（想起・疾駆・威迫・「rather than pay」など）を使う
       // 待機は、普通にも代替コストでも唱えられないときに、待機コストを払えれば待機する（唱えられるターンに唱える）
-      const spells = hand.filter(c => !c.land && !c.stormRole && !c.stormHold && !c.disrupt && !(c.needOwnCreature && !board.creatures.length) && !c.rock && !c.search && !c.dig && !c.pact && !c.gsz && !c.digPerm && !c.scapeshift && !(c.fast && c.fast.hand) && (canHard(c) || altOpt(c) || (suspOk(c) && canPay(c.susp.cost))));
+      const spells = hand.filter(c => !c.land && !c.stormRole && !c.stormHold && !c.disrupt && !(c.needOwnCreature && !board.creatures.length) && !(c.wheel && hand.length - 1 > 2) && !c.rock && !c.search && !c.dig && !c.pact && !c.gsz && !c.digPerm && !c.scapeshift && !(c.fast && c.fast.hand) && (canHard(c) || altOpt(c) || (suspOk(c) && canPay(c.susp.cost))));
       if (spells.length && !reserve) {
         spells.sort((a, b) => (b.key - a.key) || (b.cmc - a.cmc));
         const c = spells[0];
@@ -1799,6 +1812,27 @@
         }
       };
       burn(h.filter(isFuel), c => used.push(c));
+      // 大量ドロー（ライブラリーは見るだけで動かさない）: 引いた儀式・Petal はそのまま使い、勝ち手段も撃ち方に入る
+      let li = 0;
+      const pull = x => { if (!x.land) h.push(x); return x; };
+      // Ad Nauseam: めくったカードのマナ総量の合計が15（ライフを5残す）になるまで手札に加える
+      const ad = h.find(c => c.adNaus && st.R >= costN(c) && okCol(c));
+      if (ad) {
+        st.R -= costN(ad); st.n++; h.splice(h.indexOf(ad), 1);
+        const got = [];
+        for (let mv = 0; li < lib.length && mv < 15;) { const x = pull(lib[li++]); got.push(x); mv += x.land ? 0 : Math.round(x.cmc || 0); }
+        burn(got.filter(c => !c.land && isFuel(c)), c => used.push(c));
+      }
+      // 引き直し（Echo of Eons・Time Spiral）: 手札に撃ち方がないときだけ。手札を戻して7枚引く（Time Spiral は土地を6つアンタップ）
+      const wh = !h.some(c => STORM_SHOT.includes(c.stormRole) || c.tutorHand || c.tutorCast || c.wish) && h.find(c => c.wheel && st.R >= costN(c) && okCol(c));
+      if (wh) {
+        st.R -= costN(wh); st.n++;
+        if (wh.untapLands) st.R += Math.min(wh.untapLands, bf.filter(l => !l.sick).length);
+        h.length = 0;
+        const got = [];
+        for (let k = 0; k < 7 && li < lib.length; k++) got.push(pull(lib[li++]));
+        burn(got.filter(c => !c.land && isFuel(c)), c => used.push(c));
+      }
       // 撃ち方: 手札のストームのカード ／ サーチで手札に持ってくる（Infernal Tutor）／ Beseech the Mirror（交換すればMV4以下をタダで唱える）
       const shots = h.filter(c => STORM_SHOT.includes(c.stormRole) && !c.noCost);
       const libShots = lib.filter(c => (c.stormRole === 'finish' || c.stormRole === 'engine') && !c.noCost);
@@ -1900,7 +1934,7 @@
       // 毎ターン（攻撃時・終了時など）トークンを出すパーマネントは、1ターンに1回出したものとして近似
       board.makers.forEach(list => list.forEach(t => board.creatures.push({ ...t })));
       pool.n += combatTreasure; // 前のターンまでに出たクリーチャーが攻撃して宝物を出したものとする
-      if (!(onPlay && turn === 1)) draw(1);
+      if (!(onPlay && turn === 1) && !necroOn) draw(1); // Necrodominance があればドロー・ステップを飛ばす
       if (!landsInHand()) act(false); // 土地がなければ先に探す
       playLand();
       // ストーム: 土地を置いた直後（ほかの呪文にマナを使う前）に決めに行った場合も見積もる
@@ -1914,6 +1948,8 @@
       g.spells.push(spellsNow);
       // めくってプレイしたカードのうち、期限が来て使わなかったものは消える
       for (const [x, until] of impulse) { if (until <= turn) { impulse.delete(x); const i = hand.indexOf(x); if (i >= 0) hand.splice(i, 1); } }
+      // Necrodominance: 終了ステップに手札が5枚になるまで引く（そのぶんライフを払う）
+      if (necroOn && hand.length < 5) draw(5 - hand.length);
       g.oppCast.push(oppCastTotal);
       // 集計: 出せるマナ（使った分も含む）、何もできなかったか、使い残し、妨害を構えられたか
       const total = manaOf(bf) + rocks.reduce((s, r) => s + (r.sick ? 0 : r.amt), 0) + (floated ? floated.amt : 0);
@@ -2230,7 +2266,7 @@
     deck.sideShots = deck.cards.some(c => c.wish) ? sideCards.filter(x => deck.cards.some(c => c.wish && wishOk(c.wish, x))) : [];
     deck.wishOk = wishOk;
     deck.stormDeck = deck.cards.some(c => STORM_SHOT.includes(c.stormRole)) || deck.sideShots.length > 0;
-    deck.cards.forEach(c => { c.stormHold = deck.stormDeck && !c.land && !!((c.fast && c.fast.hand) || c.tutorCast || c.tutorHand || (c.recast && !c.noCost) || c.manaNeutral || c.tide || c.untapLands || (c.wish && deck.sideShots.length)); });
+    deck.cards.forEach(c => { c.stormHold = deck.stormDeck && !c.land && !!((c.fast && c.fast.hand) || c.tutorCast || c.tutorHand || (c.recast && !c.noCost) || c.manaNeutral || c.tide || c.untapLands || c.adNaus || c.wheel || (c.wish && deck.sideShots.length)); });
     // 墓地から唱え直すカード（Gaea's Will）を素引きした手札かどうかで、ストームの結果を分けて出す
     deck.gwNames = deck.stormDeck ? [...new Set(deck.cards.filter(c => c.recast && c.noCost).map(c => c.name))] : [];
     // 相手が唱える呪文の数（環境の平均。{ play: [1〜6T], draw: [...] }）と対戦相手の人数。Deep-Sea Kraken 型の待機に使う
