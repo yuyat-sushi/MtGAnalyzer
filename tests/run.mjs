@@ -348,6 +348,31 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   check("Lion's Eye Diamond", 'ストームでないデッキでは1ターン目のマナを大きく増やさない', led.play.avg[0] < led0.play.avg[0] + 0.3, `${led0.play.avg[0].toFixed(2)} → ${led.play.avg[0].toFixed(2)}`);
 }
 
+// ---------- メカニズムの洗い出し（2026-12-03）で見つかった読み落とし（todo） ----------
+{
+  const prep = n => ManaSim._test.prepare([{ qty: 4, card: card(n), cat: 'x' }, { qty: 4, card: card('Island'), cat: 'land' }], []).cards.find(c => c.name === n);
+  const hasAlt = n => (prep(n).alts || []).some(a => a.kind === 'alt');
+  // ピッチ・代替コスト: 島を戻す・土地を生け贄・2枚追放・捨てる・手札を公開する
+  check('代替コスト', 'Daze（島を1つ戻す）', hasAlt('Daze'), '', true);
+  check('代替コスト', 'Gush（島を2つ戻す）', hasAlt('Gush'), '', true);
+  check('代替コスト', 'Thwart（島を3つ戻す）', hasAlt('Thwart'), '', true);
+  check('代替コスト', 'Fireblast（山を2つ生け贄）', hasAlt('Fireblast'), '', true);
+  check('代替コスト', 'Commandeer（青いカードを2枚追放）', hasAlt('Commandeer'), '', true);
+  check('代替コスト', 'Soul Spike（黒いカードを2枚追放）', hasAlt('Soul Spike'), '', true);
+  check('代替コスト', 'Allosaurus Rider（緑のカードを2枚追放）', hasAlt('Allosaurus Rider'), '', true);
+  check('代替コスト', 'Disrupting Shoal（MV X の青いカードを追放）', hasAlt('Disrupting Shoal'), '', true);
+  check('代替コスト', 'Foil（島と別のカードを捨てる）', hasAlt('Foil'), '', true);
+  check('代替コスト', 'Land Grant（土地がなければ手札を公開）', hasAlt('Land Grant'), '', true);
+  check('代替コスト', 'Flare of Malice（黒いクリーチャーを生け贄）', hasAlt('Flare of Malice'), '', true);
+  // 親和: アーティファクト以外
+  check('コスト軽減', 'Salt Road Packbeast（クリーチャーへの親和）', (prep('Salt Road Packbeast').selfRed || []).some(r => r.kind === 'affinity' && r.per === 'creature'), '', true);
+  // サイクリング: 土地を生け贄にするコスト
+  check('サイクリング', 'Edge of Autumn（サイクリング—土地を生け贄）', !!prep('Edge of Autumn').cyc, '', true);
+  // 追加の支払いつきの疾駆・出現
+  check('代替コスト', 'Tenacious Underdog（威迫—{2}{B}{B}、2点）', (prep('Tenacious Underdog').alts || []).some(a => a.kind === 'blitz'), '', true);
+  check('代替コスト', 'Crabomination（アーティファクトからの出現）', (prep('Crabomination').alts || []).some(a => a.kind === 'emerge'), '', true);
+}
+
 // ---------- 結果 ----------
 for (const r of results) console.log(r);
 console.log(`\n${pass} passed, ${fail} failed` + (todoFail + todoPass ? `, todo ${todoFail}（通るようになった todo: ${todoPass}）` : ''));
