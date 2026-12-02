@@ -3,7 +3,7 @@
   {
    "pattern": "whenever one or more permanent cards are put into your graveyard from anywhere while this creature has a -N/-N counter on it, remove a -N/-N counter from this creature.",
    "kind": "triggered",
-   "decks": 511,
+   "decks": 508,
    "cards": [
     "Moonshadow"
    ]
@@ -11,7 +11,7 @@
   {
    "pattern": "{N}: permanents your opponents control lose hexproof and indestructible until end of turn.",
    "kind": "activated",
-   "decks": 315,
+   "decks": 301,
    "cards": [
     "Shadowspear"
    ]
@@ -19,7 +19,7 @@
   {
    "pattern": "if a source you control would deal noncombat damage to an opponent or a permanent an opponent controls, it deals that much damage plus N instead.",
    "kind": "static",
-   "decks": 179,
+   "decks": 171,
    "cards": [
     "Artist's Talent"
    ]
@@ -27,7 +27,7 @@
   {
    "pattern": "each nonland permanent you control is all colors.",
    "kind": "static",
-   "decks": 174,
+   "decks": 164,
    "cards": [
     "Leyline of the Guildpact"
    ]
@@ -35,7 +35,7 @@
   {
    "pattern": "when you cast this spell, exile two target permanents.",
    "kind": "triggered",
-   "decks": 133,
+   "decks": 126,
    "cards": [
     "Ulamog, the Ceaseless Hunger"
    ]
@@ -43,15 +43,23 @@
   {
    "pattern": "whenever ~ attacks, defending player exiles the top twenty cards of their library.",
    "kind": "triggered",
-   "decks": 133,
+   "decks": 126,
    "cards": [
     "Ulamog, the Ceaseless Hunger"
    ]
   },
   {
+   "pattern": "at the beginning of each opponent's upkeep, manifest dread.",
+   "kind": "triggered",
+   "decks": 93,
+   "cards": [
+    "Abhorrent Oculus"
+   ]
+  },
+  {
    "pattern": "put a -N/-N counter on this creature: untap this creature.",
    "kind": "static",
-   "decks": 102,
+   "decks": 92,
    "cards": [
     "Devoted Druid"
    ]
@@ -59,39 +67,31 @@
   {
    "pattern": "if one or more -N/-N counters would be put on a creature you control, that many -N/-N counters minus one are put on it instead.",
    "kind": "static",
-   "decks": 102,
+   "decks": 92,
    "cards": [
     "Vizier of Remedies"
    ]
   },
   {
-   "pattern": "+N: untap up to one target creature.",
-   "kind": "activated",
-   "decks": 100,
-   "cards": [
-    "Tyvar, Jubilant Brawler"
-   ]
-  },
-  {
    "pattern": "• destroy target creature with mana value less than or equal to the number of cards in its controller's graveyard.",
    "kind": "spell",
-   "decks": 97,
+   "decks": 92,
    "cards": [
     "Drown in the Loch"
    ]
   },
   {
-   "pattern": "at the beginning of each opponent's upkeep, manifest dread.",
-   "kind": "triggered",
-   "decks": 94,
+   "pattern": "+N: untap up to one target creature.",
+   "kind": "activated",
+   "decks": 90,
    "cards": [
-    "Abhorrent Oculus"
+    "Tyvar, Jubilant Brawler"
    ]
   },
   {
    "pattern": "{N}{r}{r}, {t}: if you both own and control this land and a creature named hanweir garrison, exile them, then meld them into hanweir, the writhing township.",
    "kind": "activated",
-   "decks": 88,
+   "decks": 86,
    "cards": [
     "Hanweir Battlements"
    ]
@@ -115,7 +115,7 @@
   {
    "pattern": "{N}{w}, {t}: harness ~.",
    "kind": "activated",
-   "decks": 69,
+   "decks": 65,
    "cards": [
     "The Mind Stone"
    ]
@@ -123,7 +123,7 @@
   {
    "pattern": "modular N",
    "kind": "static",
-   "decks": 65,
+   "decks": 64,
    "cards": [
     "Arcbound Ravager"
    ]
@@ -147,7 +147,7 @@
   {
    "pattern": "you may spend mana as though it were mana of any color to activate abilities of creatures you control.",
    "kind": "static",
-   "decks": 54,
+   "decks": 50,
    "cards": [
     "Agatha's Soul Cauldron"
    ]
@@ -179,7 +179,7 @@
   {
    "pattern": "+N: look at the top card of target player's library. you may put that card on the bottom of that player's library.",
    "kind": "activated",
-   "decks": 42,
+   "decks": 41,
    "cards": [
     "Jace, the Mind Sculptor"
    ]
@@ -213,7 +213,7 @@
   {
    "pattern": "destroy x target artifacts and/or creatures. for each permanent destroyed this way, its controller reveals cards from the top of their library until an artifact or creature card is revealed and exiles that card. those players put the exiled cards onto the battlefield, then shuffle.",
    "kind": "spell",
-   "decks": 39,
+   "decks": 38,
    "cards": [
     "Indomitable Creativity"
    ]
@@ -235,19 +235,19 @@
    ]
   },
   {
-   "pattern": "when ~ is put into a graveyard from anywhere, its owner shuffles their graveyard into their library.",
-   "kind": "triggered",
-   "decks": 30,
-   "cards": [
-    "Emrakul, the Aeons Torn"
-   ]
-  },
-  {
    "pattern": "discard a card: this creature gains lifelink until end of turn.",
    "kind": "activated",
    "decks": 29,
    "cards": [
     "Hardened Academic"
+   ]
+  },
+  {
+   "pattern": "when ~ is put into a graveyard from anywhere, its owner shuffles their graveyard into their library.",
+   "kind": "triggered",
+   "decks": 28,
+   "cards": [
+    "Emrakul, the Aeons Torn"
    ]
   },
   {
@@ -261,17 +261,9 @@
   {
    "pattern": "{x}, {t}: this land becomes a copy of target nontoken artifact you control with mana value x.",
    "kind": "activated",
-   "decks": 27,
+   "decks": 26,
    "cards": [
     "The Mycosynth Gardens"
-   ]
-  },
-  {
-   "pattern": "−N: put target nonland permanent into its owner's library third from the top.",
-   "kind": "activated",
-   "decks": 24,
-   "cards": [
-    "Teferi, Hero of Dominaria"
    ]
   },
   {
@@ -299,6 +291,14 @@
    ]
   },
   {
+   "pattern": "−N: put target nonland permanent into its owner's library third from the top.",
+   "kind": "activated",
+   "decks": 22,
+   "cards": [
+    "Teferi, Hero of Dominaria"
+   ]
+  },
+  {
    "pattern": "when this creature dies, learn.",
    "kind": "triggered",
    "decks": 22,
@@ -323,19 +323,19 @@
    ]
   },
   {
-   "pattern": "return target spell to its owner's hand.",
-   "kind": "spell",
-   "decks": 18,
-   "cards": [
-    "Reprieve"
-   ]
-  },
-  {
    "pattern": "if a triggered ability of a creature you control with power N or less triggers, that ability triggers an additional time.",
    "kind": "static",
    "decks": 18,
    "cards": [
     "Delney, Streetwise Lookout"
+   ]
+  },
+  {
+   "pattern": "return target spell to its owner's hand.",
+   "kind": "spell",
+   "decks": 17,
+   "cards": [
+    "Reprieve"
    ]
   },
   {
@@ -379,14 +379,6 @@
    ]
   },
   {
-   "pattern": "when ~ enters, if you have fewer than four cards in hand, draw cards equal to the difference.",
-   "kind": "triggered",
-   "decks": 14,
-   "cards": [
-    "Krang, Master Mind"
-   ]
-  },
-  {
    "pattern": "metalcraft — equipment you control have equip {N} as long as you control three or more artifacts.",
    "kind": "static",
    "decks": 14,
@@ -408,6 +400,14 @@
    "decks": 13,
    "cards": [
     "Fblthp, the Lost"
+   ]
+  },
+  {
+   "pattern": "when ~ enters, if you have fewer than four cards in hand, draw cards equal to the difference.",
+   "kind": "triggered",
+   "decks": 12,
+   "cards": [
+    "Krang, Master Mind"
    ]
   },
   {
@@ -459,38 +459,6 @@
    ]
   },
   {
-   "pattern": "as long as ~ isn't on the battlefield, it's a N/N insect creature in addition to its other types.",
-   "kind": "static",
-   "decks": 10,
-   "cards": [
-    "Grist, the Hunger Tide"
-   ]
-  },
-  {
-   "pattern": "if a creature an opponent controls would die, exile it instead.",
-   "kind": "static",
-   "decks": 10,
-   "cards": [
-    "Stone of Erech"
-   ]
-  },
-  {
-   "pattern": "if a permanent entering causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.",
-   "kind": "static",
-   "decks": 10,
-   "cards": [
-    "Elesh Norn, Mother of Machines"
-   ]
-  },
-  {
-   "pattern": "permanents entering don't cause abilities of permanents your opponents control to trigger.",
-   "kind": "static",
-   "decks": 10,
-   "cards": [
-    "Elesh Norn, Mother of Machines"
-   ]
-  },
-  {
    "pattern": "when ~ enters, reveal cards from the top of your library until you reveal two land cards. put those land cards onto the battlefield tapped and the rest on the bottom of your library in a random order.",
    "kind": "triggered",
    "decks": 9,
@@ -507,19 +475,35 @@
    ]
   },
   {
-   "pattern": "{x}{x}, {t}: put x charge counters on this land.",
-   "kind": "activated",
+   "pattern": "if a permanent entering causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.",
+   "kind": "static",
    "decks": 8,
    "cards": [
-    "Blast Zone"
+    "Elesh Norn, Mother of Machines"
    ]
   },
   {
-   "pattern": "when this creature enters, if {b}{b} was spent to cast it, put three -N/-N counters on up to one target creature.",
-   "kind": "triggered",
+   "pattern": "permanents entering don't cause abilities of permanents your opponents control to trigger.",
+   "kind": "static",
    "decks": 8,
    "cards": [
-    "Emptiness"
+    "Elesh Norn, Mother of Machines"
+   ]
+  },
+  {
+   "pattern": "if a creature an opponent controls would die, exile it instead.",
+   "kind": "static",
+   "decks": 8,
+   "cards": [
+    "Stone of Erech"
+   ]
+  },
+  {
+   "pattern": "as long as ~ isn't on the battlefield, it's a N/N insect creature in addition to its other types.",
+   "kind": "static",
+   "decks": 8,
+   "cards": [
+    "Grist, the Hunger Tide"
    ]
   },
   {
@@ -550,21 +534,21 @@
  "comboCandidates": [
   {
    "name": "Affinity系（推定）",
-   "share": 0.07,
+   "share": 0.072,
    "comboCards": [
     "Fear of Missing Out"
    ]
   },
   {
    "name": "Prowess",
-   "share": 0.069,
+   "share": 0.068,
    "comboCards": [
     "Cori-Steel Cutter"
    ]
   },
   {
    "name": "Boros Energy",
-   "share": 0.065,
+   "share": 0.066,
    "comboCards": [
     "Ocelot Pride",
     "Ajani, Nacatl Pariah // Ajani, Nacatl Avenger",
@@ -574,14 +558,14 @@
   },
   {
    "name": "Affinity",
-   "share": 0.056,
+   "share": 0.055,
    "comboCards": [
     "Pinnacle Emissary"
    ]
   },
   {
    "name": "Rakdos Graveyard系（推定）",
-   "share": 0.047,
+   "share": 0.048,
    "comboCards": [
     "Fear of Missing Out"
    ]
@@ -596,7 +580,7 @@
   },
   {
    "name": "Neobrand",
-   "share": 0.019,
+   "share": 0.02,
    "comboCards": [
     "Eldritch Evolution",
     "Neoform",
@@ -702,15 +686,6 @@
    ]
   },
   {
-   "name": "Omnath Ritual",
-   "share": 0.002,
-   "comboCards": [
-    "Birthing Ritual",
-    "Shardless Agent",
-    "Aang, at the Crossroads // Aang, Destined Savior"
-   ]
-  },
-  {
    "name": "Merfolk",
    "share": 0.002,
    "comboCards": [
@@ -731,6 +706,15 @@
     "Ajani, Nacatl Pariah // Ajani, Nacatl Avenger",
     "Ocelot Pride",
     "Seasoned Pyromancer"
+   ]
+  },
+  {
+   "name": "Omnath Ritual",
+   "share": 0.001,
+   "comboCards": [
+    "Birthing Ritual",
+    "Shardless Agent",
+    "Aang, at the Crossroads // Aang, Destined Savior"
    ]
   },
   {
@@ -759,7 +743,7 @@
  "gyhateCandidates": [
   {
    "name": "Force of Negation",
-   "decks": 750,
+   "decks": 703,
    "roles": [
     "spell"
    ],
@@ -767,7 +751,7 @@
   },
   {
    "name": "Living End",
-   "decks": 165,
+   "decks": 162,
    "roles": [
     "wipe",
     "cheat",
@@ -777,7 +761,7 @@
   },
   {
    "name": "Murktide Regent",
-   "decks": 147,
+   "decks": 140,
    "roles": [
     "beater"
    ],
@@ -785,7 +769,7 @@
   },
   {
    "name": "Ketramose, the New Dawn",
-   "decks": 50,
+   "decks": 42,
    "roles": [
     "draw",
     "beater",
@@ -802,16 +786,8 @@
    "oracle": "Skip your draw step.\nAt the beginning of your end step, you may pay any amount of life. If you do, draw that many cards.\nYour maximum hand size is five.\nIf a card or token would be put into your graveyard from anywhere, exile it instead."
   },
   {
-   "name": "No More Lies",
-   "decks": 37,
-   "roles": [
-    "spell"
-   ],
-   "oracle": "Counter target spell unless its controller pays {3}. If that spell is countered this way, exile it instead of putting it into its owner's graveyard."
-  },
-  {
    "name": "Portent of Calamity",
-   "decks": 34,
+   "decks": 32,
    "roles": [
     "cheat",
     "topselect"
@@ -819,14 +795,12 @@
    "oracle": "Reveal the top X cards of your library. For each card type, you may exile a card of that type from among them. Put the rest into your graveyard. You may cast a spell from among the exiled cards without paying its mana cost if you exiled four or more cards this way. Then put the rest of the exiled cards into your hand."
   },
   {
-   "name": "Emrakul, the Aeons Torn",
-   "decks": 30,
+   "name": "No More Lies",
+   "decks": 31,
    "roles": [
-    "extraturn",
-    "beater",
-    "protection"
+    "spell"
    ],
-   "oracle": "This spell can't be countered.\nWhen you cast this spell, take an extra turn after this one.\nFlying, protection from spells that are one or more colors, annihilator 6\nWhen Emrakul is put into a graveyard from anywhere, its owner shuffles their graveyard into their library."
+   "oracle": "Counter target spell unless its controller pays {3}. If that spell is countered this way, exile it instead of putting it into its owner's graveyard."
   },
   {
    "name": "Superior Spider-Man",
@@ -836,6 +810,16 @@
     "beater"
    ],
    "oracle": "Mind Swap — You may have Superior Spider-Man enter as a copy of any creature card in a graveyard, except his name is Superior Spider-Man and he's a 4/4 Spider Human Hero in addition to his other types. When you do, exile that card."
+  },
+  {
+   "name": "Emrakul, the Aeons Torn",
+   "decks": 28,
+   "roles": [
+    "extraturn",
+    "beater",
+    "protection"
+   ],
+   "oracle": "This spell can't be countered.\nWhen you cast this spell, take an extra turn after this one.\nFlying, protection from spells that are one or more colors, annihilator 6\nWhen Emrakul is put into a graveyard from anywhere, its owner shuffles their graveyard into their library."
   },
   {
    "name": "Halo Forager",
@@ -887,15 +871,6 @@
     "fastmana"
    ],
    "oracle": "Exile the top three cards of your library. You may play those cards this turn. At the beginning of the next end step, if any of those cards remain exiled, put them into your graveyard, then create a 0/1 colorless Eldrazi Spawn creature token for each card put into your graveyard this way. Those tokens have \"Sacrifice this token: Add {C}.\""
-  },
-  {
-   "name": "Bilbo, Thief in the Night",
-   "decks": 2,
-   "roles": [
-    "recursion",
-    "ramp"
-   ],
-   "oracle": "Spells you cast from anywhere other than your hand cost {1} less to cast.\nWhenever Bilbo attacks, you may cast an artifact, instant, or sorcery spell from your graveyard. If an instant or sorcery spell cast this way would be put into your graveyard, exile it instead."
   },
   {
    "name": "Emet-Selch, Unsundered // Hades, Sorcerer of Eld",
@@ -966,7 +941,7 @@
   "removal": [
    {
     "name": "Lightning Bolt",
-    "decks": 1385,
+    "decks": 1347,
     "oracle": "Lightning Bolt deals 3 damage to any target.",
     "detail": [
      "removal:damage:creature/planeswalker/battle/player"
@@ -974,7 +949,7 @@
    },
    {
     "name": "Fatal Push",
-    "decks": 862,
+    "decks": 825,
     "oracle": "Destroy target creature if it has mana value 2 or less.\nRevolt — Destroy that creature if it has mana value 4 or less instead if a permanent left the battlefield under your control this turn.",
     "detail": [
      "removal:destroy:creature"
@@ -982,7 +957,7 @@
    },
    {
     "name": "Solitude",
-    "decks": 858,
+    "decks": 811,
     "oracle": "Flash\nLifelink\nWhen this creature enters, exile up to one other target creature. That creature's controller gains life equal to its power.\nEvoke—Exile a white card from your hand.",
     "detail": [
      "removal:exile:creature"
@@ -990,7 +965,7 @@
    },
    {
     "name": "Sink into Stupor // Soporific Springs",
-    "decks": 783,
+    "decks": 749,
     "oracle": "Return target spell or nonland permanent an opponent controls to its owner's hand.\n//\nAs this land enters, you may pay 3 life. If you don't, it enters tapped.\n{T}: Add {U}.",
     "detail": [
      "removal:bounce:creature/artifact/enchantment/planeswalker/battle/spell"
@@ -998,7 +973,7 @@
    },
    {
     "name": "Teferi, Time Raveler",
-    "decks": 702,
+    "decks": 674,
     "oracle": "Each opponent can cast spells only any time they could cast a sorcery.\n+1: Until your next turn, you may cast sorcery spells as though they had flash.\n−3: Return up to one target artifact, creature, or enchantment to its owner's hand. Draw a card.",
     "detail": [
      "hate:lock:spell",
@@ -1007,7 +982,7 @@
    },
    {
     "name": "Prismatic Ending",
-    "decks": 637,
+    "decks": 603,
     "oracle": "Converge — Exile target nonland permanent if its mana value is less than or equal to the number of colors of mana spent to cast this spell.",
     "detail": [
      "removal:exile:creature/artifact/enchantment/planeswalker/battle"
@@ -1015,7 +990,7 @@
    },
    {
     "name": "Otawara, Soaring City",
-    "decks": 575,
+    "decks": 556,
     "oracle": "{T}: Add {U}.\nChannel — {3}{U}, Discard this card: Return target artifact, creature, enchantment, or planeswalker to its owner's hand. This ability costs {1} less to activate for each legendary creature you control.",
     "detail": [
      "removal:bounce:creature/artifact/enchantment/planeswalker"
@@ -1023,31 +998,31 @@
    },
    {
     "name": "Galvanic Discharge",
-    "decks": 511,
+    "decks": 494,
     "oracle": "Choose target creature or planeswalker. You get {E}{E}{E} (three energy counters), then you may pay any amount of {E}. Galvanic Discharge deals that much damage to that permanent.",
     "detail": [
      "removal:damage:creature/planeswalker"
     ]
    },
    {
-    "name": "Boseiju, Who Endures",
-    "decks": 472,
-    "oracle": "{T}: Add {G}.\nChannel — {1}{G}, Discard this card: Destroy target artifact, enchantment, or nonbasic land an opponent controls. That player may search their library for a land card with a basic land type, put it onto the battlefield, then shuffle. This ability costs {1} less to activate for each legendary creature you control.",
-    "detail": [
-     "removal:destroy:artifact/enchantment/land"
-    ]
-   },
-   {
     "name": "Unholy Heat",
-    "decks": 472,
+    "decks": 459,
     "oracle": "Unholy Heat deals 2 damage to target creature or planeswalker.\nDelirium — Unholy Heat deals 6 damage instead if there are four or more card types among cards in your graveyard.",
     "detail": [
      "removal:damage:creature/planeswalker"
     ]
    },
    {
+    "name": "Boseiju, Who Endures",
+    "decks": 456,
+    "oracle": "{T}: Add {G}.\nChannel — {1}{G}, Discard this card: Destroy target artifact, enchantment, or nonbasic land an opponent controls. That player may search their library for a land card with a basic land type, put it onto the battlefield, then shuffle. This ability costs {1} less to activate for each legendary creature you control.",
+    "detail": [
+     "removal:destroy:artifact/enchantment/land"
+    ]
+   },
+   {
     "name": "Goblin Bombardment",
-    "decks": 415,
+    "decks": 405,
     "oracle": "Sacrifice a creature: This enchantment deals 1 damage to any target.",
     "detail": [
      "removal:damage:creature/planeswalker/battle/player"
@@ -1055,7 +1030,7 @@
    },
    {
     "name": "Kozilek's Command",
-    "decks": 338,
+    "decks": 326,
     "oracle": "Choose two —\n• Target player creates X 0/1 colorless Eldrazi Spawn creature tokens with \"Sacrifice this token: Add {C}.\"\n• Target player scries X, then draws a card.\n• Exile target creature with mana value X or less.\n• Exile up to X target cards from graveyards.",
     "detail": [
      "removal:exile:creature",
@@ -1064,7 +1039,7 @@
    },
    {
     "name": "Thraben Charm",
-    "decks": 336,
+    "decks": 325,
     "oracle": "Choose one —\n• Thraben Charm deals damage equal to twice the number of creatures you control to target creature.\n• Destroy target enchantment.\n• Exile any number of target players' graveyards.",
     "detail": [
      "removal:damage:creature",
@@ -1074,7 +1049,7 @@
    },
    {
     "name": "Orcish Bowmasters",
-    "decks": 325,
+    "decks": 313,
     "oracle": "Flash\nWhen this creature enters and whenever an opponent draws a card except the first one they draw in each of their draw steps, this creature deals 1 damage to any target. Then amass Orcs 1.",
     "detail": [
      "removal:damage:creature/planeswalker/battle/player",
@@ -1083,7 +1058,7 @@
    },
    {
     "name": "Lava Dart",
-    "decks": 310,
+    "decks": 294,
     "oracle": "Lava Dart deals 1 damage to any target.\nFlashback—Sacrifice a Mountain. (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
     "detail": [
      "removal:damage:creature/planeswalker/battle/player"
@@ -1091,7 +1066,7 @@
    },
    {
     "name": "Devourer of Destiny",
-    "decks": 305,
+    "decks": 293,
     "oracle": "You may reveal this card from your opening hand. If you do, at the beginning of your first upkeep, look at the top four cards of your library. You may put one of those cards back on top of your library. Exile the rest.\nWhen you cast this spell, exile target permanent that's one or more colors.",
     "detail": [
      "removal:exile:creature/artifact/enchantment/planeswalker/battle"
@@ -1099,7 +1074,7 @@
    },
    {
     "name": "March of Otherworldly Light",
-    "decks": 299,
+    "decks": 282,
     "oracle": "As an additional cost to cast this spell, you may exile any number of white cards from your hand. This spell costs {2} less to cast for each card exiled this way.\nExile target artifact, creature, or enchantment with mana value X or less.",
     "detail": [
      "removal:exile:creature/artifact/enchantment"
@@ -1107,7 +1082,7 @@
    },
    {
     "name": "Ugin, Eye of the Storms",
-    "decks": 275,
+    "decks": 263,
     "oracle": "When you cast this spell, exile up to one target permanent that's one or more colors.\nWhenever you cast a colorless spell, exile up to one target permanent that's one or more colors.\n+2: You gain 3 life and draw a card.\n0: Add {C}{C}{C}.\n−11: Search your library for any number of colorless nonland cards, exile them, then shuffle. Until end of turn, you may cast those cards without paying their mana costs.",
     "detail": [
      "removal:exile:creature/artifact/enchantment/planeswalker/battle",
@@ -1116,31 +1091,31 @@
    },
    {
     "name": "Dismember",
-    "decks": 257,
+    "decks": 247,
     "oracle": "({B/P} can be paid with either {B} or 2 life.)\nTarget creature gets -5/-5 until end of turn.",
     "detail": [
      "removal:minus:creature"
     ]
    },
    {
-    "name": "Leyline Binding",
-    "decks": 246,
-    "oracle": "Flash\nDomain — This spell costs {1} less to cast for each basic land type among lands you control.\nWhen this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.",
-    "detail": [
-     "removal:exile:creature/artifact/enchantment/planeswalker/battle"
-    ]
-   },
-   {
     "name": "Erode",
-    "decks": 235,
+    "decks": 234,
     "oracle": "Destroy target creature or planeswalker. Its controller may search their library for a basic land card, put it onto the battlefield tapped, then shuffle.",
     "detail": [
      "removal:destroy:creature/planeswalker"
     ]
    },
    {
+    "name": "Leyline Binding",
+    "decks": 231,
+    "oracle": "Flash\nDomain — This spell costs {1} less to cast for each basic land type among lands you control.\nWhen this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.",
+    "detail": [
+     "removal:exile:creature/artifact/enchantment/planeswalker/battle"
+    ]
+   },
+   {
     "name": "Flare of Malice",
-    "decks": 232,
+    "decks": 230,
     "oracle": "You may sacrifice a nontoken black creature rather than pay this spell's mana cost.\nEach opponent sacrifices a creature or planeswalker with the greatest mana value among creatures and planeswalkers they control.",
     "detail": [
      "removal:sacrifice:creature/planeswalker"
@@ -1148,31 +1123,31 @@
    },
    {
     "name": "Phelia, Exuberant Shepherd",
-    "decks": 222,
+    "decks": 208,
     "oracle": "Flash\nWhenever Phelia attacks, exile up to one other target nonland permanent. At the beginning of the next end step, return that card to the battlefield under its owner's control. If it entered under your control, put a +1/+1 counter on Phelia.",
     "detail": [
      "removal:exile:creature/artifact/enchantment/planeswalker/battle"
     ]
    },
    {
-    "name": "Witch Enchanter // Witch-Blessed Meadow",
-    "decks": 208,
-    "oracle": "When this creature enters, destroy target artifact or enchantment an opponent controls.\n//\nAs this land enters, you may pay 3 life. If you don't, it enters tapped.\n{T}: Add {W}.",
-    "detail": [
-     "removal:destroy:artifact/enchantment"
-    ]
-   },
-   {
     "name": "Wistfulness",
-    "decks": 204,
+    "decks": 201,
     "oracle": "When this creature enters, if {G}{G} was spent to cast it, exile target artifact or enchantment an opponent controls.\nWhen this creature enters, if {U}{U} was spent to cast it, draw two cards, then discard a card.\nEvoke {G/U}{G/U} (You may cast this spell for its evoke cost. If you do, it's sacrificed when it enters.)",
     "detail": [
      "removal:exile:artifact/enchantment"
     ]
    },
    {
+    "name": "Witch Enchanter // Witch-Blessed Meadow",
+    "decks": 191,
+    "oracle": "When this creature enters, destroy target artifact or enchantment an opponent controls.\n//\nAs this land enters, you may pay 3 life. If you don't, it enters tapped.\n{T}: Add {W}.",
+    "detail": [
+     "removal:destroy:artifact/enchantment"
+    ]
+   },
+   {
     "name": "Weapons Manufacturing",
-    "decks": 199,
+    "decks": 189,
     "oracle": "Whenever a nontoken artifact you control enters, create a colorless artifact token named Munitions with \"When this token leaves the battlefield, it deals 2 damage to any target.\"",
     "detail": [
      "removal:damage:creature/planeswalker/battle/player"
@@ -1180,7 +1155,7 @@
    },
    {
     "name": "Colossal Skyturtle",
-    "decks": 162,
+    "decks": 159,
     "oracle": "Flying, ward {2}\nChannel — {2}{G}, Discard this card: Return target card from your graveyard to your hand.\nChannel — {1}{U}, Discard this card: Return target creature to its owner's hand.",
     "detail": [
      "removal:bounce:creature"
@@ -1188,7 +1163,7 @@
    },
    {
     "name": "Boomerang Basics",
-    "decks": 155,
+    "decks": 150,
     "oracle": "Return target nonland permanent to its owner's hand. If you controlled that permanent, draw a card.",
     "detail": [
      "removal:bounce:creature/artifact/enchantment/planeswalker/battle"
@@ -1196,7 +1171,7 @@
    },
    {
     "name": "Sheoldred's Edict",
-    "decks": 149,
+    "decks": 139,
     "oracle": "Choose one —\n• Each opponent sacrifices a nontoken creature of their choice.\n• Each opponent sacrifices a creature token of their choice.\n• Each opponent sacrifices a planeswalker of their choice.",
     "detail": [
      "removal:sacrifice:creature",
@@ -1205,7 +1180,7 @@
    },
    {
     "name": "Archon of Cruelty",
-    "decks": 138,
+    "decks": 135,
     "oracle": "Flying\nWhenever this creature enters or attacks, target opponent sacrifices a creature or planeswalker of their choice, discards a card, and loses 3 life. You draw a card and gain 3 life.",
     "detail": [
      "removal:sacrifice:creature/planeswalker",
@@ -1214,7 +1189,7 @@
    },
    {
     "name": "Giant's Boulder",
-    "decks": 123,
+    "decks": 115,
     "oracle": "When this artifact enters, scry 2. (Look at the top two cards of your library, then put any number of them on the bottom and the rest on top in any order.)\n{1}, {T}: Add one mana of any color.\n{7}, {T}, Sacrifice this artifact: Destroy target permanent.",
     "detail": [
      "removal:destroy:creature/artifact/enchantment/planeswalker/battle/land"
@@ -1229,19 +1204,19 @@
     ]
    },
    {
-    "name": "Flickerwisp",
-    "decks": 105,
-    "oracle": "Flying\nWhen this creature enters, exile another target permanent. Return that card to the battlefield under its owner's control at the beginning of the next end step.",
-    "detail": [
-     "removal:exile:creature/artifact/enchantment/planeswalker/battle/land"
-    ]
-   },
-   {
     "name": "Haywire Mite",
     "decks": 101,
     "oracle": "When this creature dies, you gain 2 life.\n{G}, Sacrifice this creature: Exile target noncreature artifact or noncreature enchantment.",
     "detail": [
      "removal:exile:artifact/enchantment"
+    ]
+   },
+   {
+    "name": "Flickerwisp",
+    "decks": 93,
+    "oracle": "Flying\nWhen this creature enters, exile another target permanent. Return that card to the battlefield under its owner's control at the beginning of the next end step.",
+    "detail": [
+     "removal:exile:creature/artifact/enchantment/planeswalker/battle/land"
     ]
    },
    {
@@ -1255,7 +1230,7 @@
    },
    {
     "name": "Wrenn and Six",
-    "decks": 90,
+    "decks": 89,
     "oracle": "+1: Return up to one target land card from your graveyard to your hand.\n−1: Wrenn and Six deals 1 damage to any target.\n−7: You get an emblem with \"Instant and sorcery cards in your graveyard have retrace.\" (You may cast instant and sorcery cards from your graveyard by discarding a land card in addition to paying their other costs.)",
     "detail": [
      "removal:damage:creature/planeswalker/battle/player"
@@ -1263,7 +1238,7 @@
    },
    {
     "name": "Tribal Flames",
-    "decks": 85,
+    "decks": 82,
     "oracle": "Domain — Tribal Flames deals X damage to any target, where X is the number of basic land types among lands you control.",
     "detail": [
      "removal:damage:creature/planeswalker/battle/player"
@@ -1271,7 +1246,7 @@
    },
    {
     "name": "Grapeshot",
-    "decks": 81,
+    "decks": 77,
     "oracle": "Grapeshot deals 1 damage to any target.\nStorm (When you cast this spell, copy it for each spell cast before it this turn. You may choose new targets for the copies.)",
     "detail": [
      "removal:damage:creature/planeswalker/battle/player"
@@ -1279,7 +1254,7 @@
    },
    {
     "name": "Bridgeworks Battle // Tanglespan Bridgeworks",
-    "decks": 78,
+    "decks": 76,
     "oracle": "Target creature you control gets +2/+2 until end of turn. It fights up to one target creature you don't control. (Each deals damage equal to its power to the other.)\n//\nAs this land enters, you may pay 3 life. If you don't, it enters tapped.\n{T}: Add {G}.",
     "detail": [
      "removal:damage:creature"
@@ -1287,7 +1262,7 @@
    },
    {
     "name": "The Theorist, Jace Beleren",
-    "decks": 68,
+    "decks": 65,
     "oracle": "At the beginning of each opponent's draw step, you draw a card.\n+1: Create a 1/1 blue Illusion creature token.\n−2: For each opponent, return up to one target artifact or creature that player controls to its owner's hand.\n−6: Draw three cards. Then put X +1/+1 counters on each creature you control, where X is the number of cards in your hand.",
     "detail": [
      "removal:bounce:creature/artifact"
@@ -1297,7 +1272,7 @@
   "wipe": [
    {
     "name": "Wrath of the Skies",
-    "decks": 442,
+    "decks": 423,
     "oracle": "You get X {E} (energy counters), then you may pay any amount of {E}. Destroy each artifact, creature, and enchantment with mana value less than or equal to the amount of {E} paid this way.",
     "detail": [
      "wipe:destroy:creature/artifact/enchantment"
@@ -1305,31 +1280,31 @@
    },
    {
     "name": "Engineered Explosives",
-    "decks": 269,
+    "decks": 255,
     "oracle": "Sunburst (This artifact enters with a charge counter on it for each color of mana spent to cast it.)\n{2}, Sacrifice this artifact: Destroy each nonland permanent with mana value equal to the number of charge counters on this artifact.",
     "detail": [
      "wipe:destroy:creature/artifact/enchantment/planeswalker/battle"
     ]
    },
    {
-    "name": "Supreme Verdict",
-    "decks": 170,
-    "oracle": "This spell can't be countered.\nDestroy all creatures.",
-    "detail": [
-     "wipe:destroy:creature"
-    ]
-   },
-   {
     "name": "Living End",
-    "decks": 165,
+    "decks": 162,
     "oracle": "Suspend 3—{2}{B}{B}\nEach player exiles all creature cards from their graveyard, then sacrifices all creatures they control, then puts all cards they exiled this way onto the battlefield.",
     "detail": [
      "gyhate:exile:graveyard"
     ]
    },
    {
+    "name": "Supreme Verdict",
+    "decks": 159,
+    "oracle": "This spell can't be countered.\nDestroy all creatures.",
+    "detail": [
+     "wipe:destroy:creature"
+    ]
+   },
+   {
     "name": "All Is Dust",
-    "decks": 121,
+    "decks": 120,
     "oracle": "Each player sacrifices all permanents they control that are one or more colors.",
     "detail": [
      "wipe:sacrifice:creature/artifact/enchantment/planeswalker/battle"
@@ -1337,7 +1312,7 @@
    },
    {
     "name": "Waker of Waves",
-    "decks": 104,
+    "decks": 103,
     "oracle": "Creatures your opponents control get -1/-0.\n{1}{U}, Discard this card: Look at the top two cards of your library. Put one of them into your hand and the other into your graveyard.",
     "detail": [
      "wipe:minus:creature"
@@ -1361,7 +1336,7 @@
    },
    {
     "name": "Beyeen Veil // Beyeen Coast",
-    "decks": 37,
+    "decks": 30,
     "oracle": "Creatures your opponents control get -2/-0 until end of turn.\n//\nThis land enters tapped.\n{T}: Add {U}.",
     "detail": [
      "wipe:minus:creature"
@@ -1369,7 +1344,7 @@
    },
    {
     "name": "Avengers Disassembled",
-    "decks": 28,
+    "decks": 27,
     "oracle": "Choose one or both —\n• Avengers Disassembled deals 3 damage to each creature.\n• Destroy target land. Its controller may search their library for a basic land card, put it onto the battlefield tapped, then shuffle.",
     "detail": [
      "wipe:damage:creature",
@@ -1393,20 +1368,20 @@
     ]
    },
    {
-    "name": "Blast Zone",
-    "decks": 8,
-    "oracle": "This land enters with a charge counter on it.\n{T}: Add {C}.\n{X}{X}, {T}: Put X charge counters on this land.\n{3}, {T}, Sacrifice this land: Destroy each nonland permanent with mana value equal to the number of charge counters on this land.",
-    "detail": [
-     "wipe:destroy:creature/artifact/enchantment/planeswalker/battle"
-    ]
-   },
-   {
     "name": "Extinguisher Battleship",
     "decks": 8,
     "oracle": "When this Spacecraft enters, destroy target noncreature permanent. Then this Spacecraft deals 4 damage to each creature.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 5+.)\n5+ | Flying, trample",
     "detail": [
      "removal:destroy:creature/artifact/enchantment/planeswalker/battle/land",
      "wipe:destroy:creature/artifact/enchantment/planeswalker/battle/land"
+    ]
+   },
+   {
+    "name": "Blast Zone",
+    "decks": 7,
+    "oracle": "This land enters with a charge counter on it.\n{T}: Add {C}.\n{X}{X}, {T}: Put X charge counters on this land.\n{3}, {T}, Sacrifice this land: Destroy each nonland permanent with mana value equal to the number of charge counters on this land.",
+    "detail": [
+     "wipe:destroy:creature/artifact/enchantment/planeswalker/battle"
     ]
    },
    {
@@ -1505,7 +1480,7 @@
   "spell": [
    {
     "name": "Sink into Stupor // Soporific Springs",
-    "decks": 783,
+    "decks": 749,
     "oracle": "Return target spell or nonland permanent an opponent controls to its owner's hand.\n//\nAs this land enters, you may pay 3 life. If you don't, it enters tapped.\n{T}: Add {U}.",
     "detail": [
      "removal:bounce:creature/artifact/enchantment/planeswalker/battle/spell"
@@ -1513,7 +1488,7 @@
    },
    {
     "name": "Force of Negation",
-    "decks": 750,
+    "decks": 703,
     "oracle": "If it's not your turn, you may exile a blue card from your hand rather than pay this spell's mana cost.\nCounter target noncreature spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard.",
     "detail": [
      "counter:counter_exile:noncreature spell"
@@ -1521,7 +1496,7 @@
    },
    {
     "name": "Teferi, Time Raveler",
-    "decks": 702,
+    "decks": 674,
     "oracle": "Each opponent can cast spells only any time they could cast a sorcery.\n+1: Until your next turn, you may cast sorcery spells as though they had flash.\n−3: Return up to one target artifact, creature, or enchantment to its owner's hand. Draw a card.",
     "detail": [
      "hate:lock:spell",
@@ -1530,7 +1505,7 @@
    },
    {
     "name": "Consign to Memory",
-    "decks": 561,
+    "decks": 526,
     "oracle": "Replicate {1} (When you cast this spell, copy it for each time you paid its replicate cost. You may choose new targets for the copies.)\nCounter target triggered ability or colorless spell.",
     "detail": [
      "counter:counter:triggered ability/spell"
@@ -1538,7 +1513,7 @@
    },
    {
     "name": "Spell Snare",
-    "decks": 524,
+    "decks": 478,
     "oracle": "Counter target spell with mana value 2.",
     "detail": [
      "counter:counter:spell"
@@ -1546,7 +1521,7 @@
    },
    {
     "name": "Voice of Victory",
-    "decks": 379,
+    "decks": 369,
     "oracle": "Mobilize 2 (Whenever this creature attacks, create two tapped and attacking 1/1 red Warrior creature tokens. Sacrifice them at the beginning of the next end step.)\nYour opponents can't cast spells during your turn.",
     "detail": [
      "hate:lock:spell"
@@ -1554,7 +1529,7 @@
    },
    {
     "name": "Orim's Chant",
-    "decks": 294,
+    "decks": 283,
     "oracle": "Kicker {W} (You may pay an additional {W} as you cast this spell.)\nTarget player can't cast spells this turn. If this spell was kicked, creatures can't attack this turn.",
     "detail": [
      "hate:lock:spell/attack",
@@ -1562,16 +1537,8 @@
     ]
    },
    {
-    "name": "Counterspell",
-    "decks": 277,
-    "oracle": "Counter target spell.",
-    "detail": [
-     "counter:counter:spell"
-    ]
-   },
-   {
     "name": "Metallic Rebuke",
-    "decks": 269,
+    "decks": 258,
     "oracle": "Improvise (Your artifacts can help cast this spell. Each artifact you tap after you're done activating mana abilities pays for {1}.)\nCounter target spell unless its controller pays {3}.",
     "detail": [
      "counter:counter:spell"
@@ -1579,15 +1546,23 @@
    },
    {
     "name": "Silence",
-    "decks": 262,
+    "decks": 255,
     "oracle": "Your opponents can't cast spells this turn.",
     "detail": [
      "hate:lock:spell"
     ]
    },
    {
+    "name": "Counterspell",
+    "decks": 252,
+    "oracle": "Counter target spell.",
+    "detail": [
+     "counter:counter:spell"
+    ]
+   },
+   {
     "name": "Ranger-Captain of Eos",
-    "decks": 218,
+    "decks": 210,
     "oracle": "When this creature enters, you may search your library for a creature card with mana value 1 or less, reveal it, put it into your hand, then shuffle.\nSacrifice this creature: Your opponents can't cast noncreature spells this turn.",
     "detail": [
      "hate:lock:spell"
@@ -1595,7 +1570,7 @@
    },
    {
     "name": "Stubborn Denial",
-    "decks": 179,
+    "decks": 169,
     "oracle": "Counter target noncreature spell unless its controller pays {1}.\nFerocious — If you control a creature with power 4 or greater, counter that spell instead.",
     "detail": [
      "counter:counter:noncreature spell",
@@ -1604,7 +1579,7 @@
    },
    {
     "name": "Spell Pierce",
-    "decks": 145,
+    "decks": 140,
     "oracle": "Counter target noncreature spell unless its controller pays {2}.",
     "detail": [
      "counter:counter:noncreature spell"
@@ -1612,7 +1587,7 @@
    },
    {
     "name": "Chalice of the Void",
-    "decks": 132,
+    "decks": 130,
     "oracle": "This artifact enters with X charge counters on it.\nWhenever a player casts a spell with mana value equal to the number of charge counters on this artifact, counter that spell.",
     "detail": [
      "counter:counter:spell"
@@ -1620,16 +1595,8 @@
    },
    {
     "name": "Flare of Denial",
-    "decks": 99,
+    "decks": 98,
     "oracle": "You may sacrifice a nontoken blue creature rather than pay this spell's mana cost.\nCounter target spell.",
-    "detail": [
-     "counter:counter:spell"
-    ]
-   },
-   {
-    "name": "Drown in the Loch",
-    "decks": 97,
-    "oracle": "Choose one —\n• Counter target spell with mana value less than or equal to the number of cards in its controller's graveyard.\n• Destroy target creature with mana value less than or equal to the number of cards in its controller's graveyard.",
     "detail": [
      "counter:counter:spell"
     ]
@@ -1643,8 +1610,16 @@
     ]
    },
    {
+    "name": "Drown in the Loch",
+    "decks": 92,
+    "oracle": "Choose one —\n• Counter target spell with mana value less than or equal to the number of cards in its controller's graveyard.\n• Destroy target creature with mana value less than or equal to the number of cards in its controller's graveyard.",
+    "detail": [
+     "counter:counter:spell"
+    ]
+   },
+   {
     "name": "Vexing Bauble",
-    "decks": 89,
+    "decks": 86,
     "oracle": "Whenever a player casts a spell, if no mana was spent to cast it, counter that spell.\n{1}, {T}, Sacrifice this artifact: Draw a card.",
     "detail": [
      "counter:counter:spell"
@@ -1652,7 +1627,7 @@
    },
    {
     "name": "Trinisphere",
-    "decks": 89,
+    "decks": 80,
     "oracle": "As long as this artifact is untapped, each spell that would cost less than three mana to cast costs three mana to cast. (Additional mana in the cost may be paid with any color of mana or colorless mana. For example, a spell that would cost {1}{B} to cast costs {2}{B} to cast instead.)",
     "detail": [
      "hate:lock:tax"
@@ -1660,7 +1635,7 @@
    },
    {
     "name": "Emrakul, the Promised End",
-    "decks": 60,
+    "decks": 58,
     "oracle": "This spell costs {1} less to cast for each card type among cards in your graveyard.\nWhen you cast this spell, you gain control of target opponent during that player's next turn. After that turn, that player takes an extra turn.\nFlying, trample, protection from instants",
     "detail": [
      "removal:steal:spell"
@@ -1668,7 +1643,7 @@
    },
    {
     "name": "Hydroelectric Specimen // Hydroelectric Laboratory",
-    "decks": 54,
+    "decks": 47,
     "oracle": "Flash\nWhen this creature enters, you may change the target of target instant or sorcery spell with a single target to this creature.\n//\nAs this land enters, you may pay 3 life. If you don't, it enters tapped.\n{T}: Add {U}.",
     "detail": [
      "redirect:redirect:spell"
@@ -1676,7 +1651,7 @@
    },
    {
     "name": "Disrupting Shoal",
-    "decks": 50,
+    "decks": 43,
     "oracle": "You may exile a blue card with mana value X from your hand rather than pay this spell's mana cost.\nCounter target spell if its mana value is X.",
     "detail": [
      "counter:counter:spell"
@@ -1684,7 +1659,7 @@
    },
    {
     "name": "Jwari Disruption // Jwari Ruins",
-    "decks": 49,
+    "decks": 42,
     "oracle": "Counter target spell unless its controller pays {1}.\n//\nThis land enters tapped.\n{T}: Add {U}.",
     "detail": [
      "counter:counter:spell"
@@ -1692,7 +1667,7 @@
    },
    {
     "name": "Stern Scolding",
-    "decks": 47,
+    "decks": 41,
     "oracle": "Counter target creature spell with power or toughness 2 or less.",
     "detail": [
      "counter:counter:creature spell"
@@ -1700,19 +1675,11 @@
    },
    {
     "name": "High Noon",
-    "decks": 38,
+    "decks": 37,
     "oracle": "Each player can't cast more than one spell each turn.\n{4}{R}, Sacrifice this enchantment: It deals 5 damage to any target.",
     "detail": [
      "hate:lock:spell",
      "removal:damage:creature/planeswalker/battle/player"
-    ]
-   },
-   {
-    "name": "No More Lies",
-    "decks": 37,
-    "oracle": "Counter target spell unless its controller pays {3}. If that spell is countered this way, exile it instead of putting it into its owner's graveyard.",
-    "detail": [
-     "counter:counter_exile:spell"
     ]
    },
    {
@@ -1725,6 +1692,14 @@
     ]
    },
    {
+    "name": "No More Lies",
+    "decks": 31,
+    "oracle": "Counter target spell unless its controller pays {3}. If that spell is countered this way, exile it instead of putting it into its owner's graveyard.",
+    "detail": [
+     "counter:counter_exile:spell"
+    ]
+   },
+   {
     "name": "Mana Tithe",
     "decks": 22,
     "oracle": "Counter target spell unless its controller pays {1}.",
@@ -1734,20 +1709,11 @@
    },
    {
     "name": "Archmage's Charm",
-    "decks": 18,
+    "decks": 16,
     "oracle": "Choose one —\n• Counter target spell.\n• Target player draws two cards.\n• Gain control of target nonland permanent with mana value 1 or less.",
     "detail": [
      "counter:counter:spell",
      "removal:steal:creature/artifact/enchantment/planeswalker/battle"
-    ]
-   },
-   {
-    "name": "Theorix Charm",
-    "decks": 16,
-    "oracle": "Choose one —\n• Counter target noncreature spell unless its controller pays {2}.\n• Target creature gets -2/-2 until end of turn.\n• Mill three cards, then draw a card. (To mill three cards, put the top three cards of your library into your graveyard.)",
-    "detail": [
-     "counter:counter:noncreature spell",
-     "removal:minus:creature"
     ]
    },
    {
@@ -1760,6 +1726,15 @@
     ]
    },
    {
+    "name": "Theorix Charm",
+    "decks": 14,
+    "oracle": "Choose one —\n• Counter target noncreature spell unless its controller pays {2}.\n• Target creature gets -2/-2 until end of turn.\n• Mill three cards, then draw a card. (To mill three cards, put the top three cards of your library into your graveyard.)",
+    "detail": [
+     "counter:counter:noncreature spell",
+     "removal:minus:creature"
+    ]
+   },
+   {
     "name": "Boromir, Warden of the Tower",
     "decks": 13,
     "oracle": "Vigilance\nWhenever an opponent casts a spell, if no mana was spent to cast it, counter that spell.\nSacrifice Boromir: Creatures you control gain indestructible until end of turn. The Ring tempts you.",
@@ -1769,7 +1744,7 @@
    },
    {
     "name": "Logic Knot",
-    "decks": 10,
+    "decks": 8,
     "oracle": "Delve (Each card you exile from your graveyard while casting this spell pays for {1}.)\nCounter target spell unless its controller pays {X}.",
     "detail": [
      "counter:counter:spell"
@@ -1777,7 +1752,7 @@
    },
    {
     "name": "Strix Serenade",
-    "decks": 9,
+    "decks": 7,
     "oracle": "Counter target artifact, creature, or planeswalker spell. Its controller creates a 2/2 blue Bird creature token with flying.",
     "detail": [
      "counter:counter:spell"
@@ -1825,19 +1800,18 @@
     ]
    },
    {
-    "name": "Cryptic Command",
+    "name": "Spell Queller",
     "decks": 4,
-    "oracle": "Choose two —\n• Counter target spell.\n• Return target permanent to its owner's hand.\n• Tap all creatures your opponents control.\n• Draw a card.",
+    "oracle": "Flash\nFlying\nWhen this creature enters, exile target spell with mana value 4 or less.\nWhen this creature leaves the battlefield, the exiled card's owner may cast that card without paying its mana cost.",
     "detail": [
-     "counter:counter:spell",
-     "removal:bounce:creature/artifact/enchantment/planeswalker/battle/land"
+     "counter:counter_exile:spell"
     ]
    }
   ],
   "ability": [
    {
     "name": "Consign to Memory",
-    "decks": 561,
+    "decks": 526,
     "oracle": "Replicate {1} (When you cast this spell, copy it for each time you paid its replicate cost. You may choose new targets for the copies.)\nCounter target triggered ability or colorless spell.",
     "detail": [
      "counter:counter:triggered ability/spell"
@@ -1845,7 +1819,7 @@
    },
    {
     "name": "Pithing Needle",
-    "decks": 321,
+    "decks": 307,
     "oracle": "As this artifact enters, choose a card name.\nActivated abilities of sources with the chosen name can't be activated unless they're mana abilities.",
     "detail": [
      "hate:lock:activated ability"
@@ -1853,18 +1827,10 @@
    },
    {
     "name": "Karn, the Great Creator",
-    "decks": 268,
+    "decks": 257,
     "oracle": "Activated abilities of artifacts your opponents control can't be activated.\n+1: Until your next turn, up to one target noncreature artifact becomes an artifact creature with power and toughness each equal to its mana value.\n−2: You may reveal an artifact card you own from outside the game or choose a face-up artifact card you own in exile. Put that card into your hand.",
     "detail": [
      "hate:lock:activated ability"
-    ]
-   },
-   {
-    "name": "Dress Down",
-    "decks": 33,
-    "oracle": "Flash\nWhen this enchantment enters, draw a card.\nCreatures lose all abilities.\nAt the beginning of the end step, sacrifice this enchantment.",
-    "detail": [
-     "hate:lock:activated ability/triggered ability"
     ]
    },
    {
@@ -1877,8 +1843,16 @@
     ]
    },
    {
+    "name": "Dress Down",
+    "decks": 31,
+    "oracle": "Flash\nWhen this enchantment enters, draw a card.\nCreatures lose all abilities.\nAt the beginning of the end step, sacrifice this enchantment.",
+    "detail": [
+     "hate:lock:activated ability/triggered ability"
+    ]
+   },
+   {
     "name": "Clarion Conqueror",
-    "decks": 14,
+    "decks": 13,
     "oracle": "Flying\nActivated abilities of artifacts, creatures, and planeswalkers can't be activated.",
     "detail": [
      "hate:lock:activated ability"
@@ -1886,7 +1860,7 @@
    },
    {
     "name": "Tishana's Tidebinder",
-    "decks": 10,
+    "decks": 8,
     "oracle": "Flash\nWhen this creature enters, counter up to one target activated or triggered ability. If an ability of an artifact, creature, or planeswalker is countered this way, that permanent loses all abilities for as long as this creature remains on the battlefield. (Mana abilities can't be targeted.)",
     "detail": [
      "counter:counter:activated ability/triggered ability"
@@ -1928,7 +1902,7 @@
   "action": [
    {
     "name": "Orcish Bowmasters",
-    "decks": 325,
+    "decks": 313,
     "oracle": "Flash\nWhen this creature enters and whenever an opponent draws a card except the first one they draw in each of their draw steps, this creature deals 1 damage to any target. Then amass Orcs 1.",
     "detail": [
      "removal:damage:creature/planeswalker/battle/player",
@@ -1937,7 +1911,7 @@
    },
    {
     "name": "Narset, Parter of Veils",
-    "decks": 277,
+    "decks": 266,
     "oracle": "Each opponent can't draw more than one card each turn.\n−2: Look at the top four cards of your library. You may reveal a noncreature, nonland card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.",
     "detail": [
      "hate:lock:draw"
@@ -1989,7 +1963,7 @@
   "discard": [
    {
     "name": "Thoughtseize",
-    "decks": 1137,
+    "decks": 1090,
     "oracle": "Target player reveals their hand. You choose a nonland card from it. That player discards that card. You lose 2 life.",
     "detail": [
      "discard:discard:hand"
@@ -1997,7 +1971,7 @@
    },
    {
     "name": "Thought-Knot Seer",
-    "decks": 232,
+    "decks": 230,
     "oracle": "({C} represents colorless mana.)\nWhen this creature enters, target opponent reveals their hand. You choose a nonland card from it and exile that card.\nWhen this creature leaves the battlefield, target opponent draws a card.",
     "detail": [
      "discard:exile:hand"
@@ -2005,7 +1979,7 @@
    },
    {
     "name": "Inquisition of Kozilek",
-    "decks": 152,
+    "decks": 149,
     "oracle": "Target player reveals their hand. You choose a nonland card from it with mana value 3 or less. That player discards that card.",
     "detail": [
      "discard:discard:hand"
@@ -2147,15 +2121,23 @@
   "gyhate": [
    {
     "name": "Tormod's Crypt",
-    "decks": 481,
+    "decks": 461,
     "oracle": "{T}, Sacrifice this artifact: Exile target player's graveyard.",
     "detail": [
      "gyhate:exile:graveyard"
     ]
    },
    {
+    "name": "Nihil Spellbomb",
+    "decks": 333,
+    "oracle": "{T}, Sacrifice this artifact: Exile target player's graveyard.\nWhen this artifact is put into a graveyard from the battlefield, you may pay {B}. If you do, draw a card.",
+    "detail": [
+     "gyhate:exile:graveyard"
+    ]
+   },
+   {
     "name": "Kozilek's Command",
-    "decks": 338,
+    "decks": 326,
     "oracle": "Choose two —\n• Target player creates X 0/1 colorless Eldrazi Spawn creature tokens with \"Sacrifice this token: Add {C}.\"\n• Target player scries X, then draws a card.\n• Exile target creature with mana value X or less.\n• Exile up to X target cards from graveyards.",
     "detail": [
      "removal:exile:creature",
@@ -2164,7 +2146,7 @@
    },
    {
     "name": "Thraben Charm",
-    "decks": 336,
+    "decks": 325,
     "oracle": "Choose one —\n• Thraben Charm deals damage equal to twice the number of creatures you control to target creature.\n• Destroy target enchantment.\n• Exile any number of target players' graveyards.",
     "detail": [
      "removal:damage:creature",
@@ -2173,16 +2155,8 @@
     ]
    },
    {
-    "name": "Nihil Spellbomb",
-    "decks": 336,
-    "oracle": "{T}, Sacrifice this artifact: Exile target player's graveyard.\nWhen this artifact is put into a graveyard from the battlefield, you may pay {B}. If you do, draw a card.",
-    "detail": [
-     "gyhate:exile:graveyard"
-    ]
-   },
-   {
     "name": "Endurance",
-    "decks": 310,
+    "decks": 305,
     "oracle": "Flash\nReach\nWhen this creature enters, up to one target player puts all the cards from their graveyard on the bottom of their library in a random order.\nEvoke—Exile a green card from your hand.",
     "detail": [
      "gyhate:exile:graveyard"
@@ -2190,7 +2164,7 @@
    },
    {
     "name": "Emperor of Bones",
-    "decks": 297,
+    "decks": 283,
     "oracle": "At the beginning of combat on your turn, exile up to one target card from a graveyard.\n{1}{B}: Adapt 2.\nWhenever one or more +1/+1 counters are put on this creature, put a creature card exiled with this creature onto the battlefield under your control with a finality counter on it. It gains haste. Sacrifice it at the beginning of the next end step.",
     "detail": [
      "gyhate:exile:graveyard"
@@ -2198,7 +2172,7 @@
    },
    {
     "name": "Territorial Kavu",
-    "decks": 172,
+    "decks": 162,
     "oracle": "Domain — Territorial Kavu's power and toughness are each equal to the number of basic land types among lands you control.\nWhenever this creature attacks, choose one —\n• Discard a card. If you do, draw a card.\n• Exile up to one target card from a graveyard.",
     "detail": [
      "gyhate:exile:graveyard"
@@ -2206,7 +2180,7 @@
    },
    {
     "name": "Boggart Trawler // Boggart Bog",
-    "decks": 157,
+    "decks": 145,
     "oracle": "When this creature enters, exile target player's graveyard.\n//\nAs this land enters, you may pay 3 life. If you don't, it enters tapped.\n{T}: Add {B}.",
     "detail": [
      "gyhate:exile:graveyard"
@@ -2214,31 +2188,31 @@
    },
    {
     "name": "Abstergo Entertainment",
-    "decks": 128,
+    "decks": 120,
     "oracle": "{T}: Add {C}.\n{1}, {T}: Add one mana of any color.\n{3}, {T}, Exile Abstergo Entertainment: Return up to one target historic card from your graveyard to your hand, then exile all graveyards. (Artifacts, legendaries, and Sagas are historic.)",
     "detail": [
      "gyhate:exile:graveyard"
     ]
    },
    {
-    "name": "Relic of Progenitus",
-    "decks": 115,
-    "oracle": "{T}: Target player exiles a card from their graveyard.\n{1}, Exile this artifact: Exile all graveyards. Draw a card.",
-    "detail": [
-     "gyhate:exile:graveyard"
-    ]
-   },
-   {
     "name": "Cling to Dust",
-    "decks": 112,
+    "decks": 111,
     "oracle": "Exile target card from a graveyard. If it was a creature card, you gain 3 life. Otherwise, you draw a card.\nEscape—{3}{B}, Exile five other cards from your graveyard. (You may cast this card from your graveyard for its escape cost.)",
     "detail": [
      "gyhate:exile:graveyard"
     ]
    },
    {
+    "name": "Relic of Progenitus",
+    "decks": 106,
+    "oracle": "{T}: Target player exiles a card from their graveyard.\n{1}, Exile this artifact: Exile all graveyards. Draw a card.",
+    "detail": [
+     "gyhate:exile:graveyard"
+    ]
+   },
+   {
     "name": "Agatha's Soul Cauldron",
-    "decks": 54,
+    "decks": 50,
     "oracle": "You may spend mana as though it were mana of any color to activate abilities of creatures you control.\nCreatures you control with +1/+1 counters on them have all activated abilities of all creature cards exiled with Agatha's Soul Cauldron.\n{T}: Exile target card from a graveyard. When a creature card is exiled this way, put a +1/+1 counter on target creature you control.",
     "detail": [
      "gyhate:exile:graveyard"
@@ -2286,14 +2260,6 @@
     ]
    },
    {
-    "name": "Stone of Erech",
-    "decks": 10,
-    "oracle": "If a creature an opponent controls would die, exile it instead.\n{2}, {T}, Sacrifice Stone of Erech: Exile target player's graveyard. Draw a card.",
-    "detail": [
-     "gyhate:exile:graveyard"
-    ]
-   },
-   {
     "name": "Strategic Betrayal",
     "decks": 9,
     "oracle": "Target opponent exiles a creature they control and their graveyard.",
@@ -2314,6 +2280,14 @@
     "name": "Surgical Extraction",
     "decks": 8,
     "oracle": "({B/P} can be paid with either {B} or 2 life.)\nChoose target card in a graveyard other than a basic land card. Search its owner's graveyard, hand, and library for any number of cards with the same name as that card and exile them. Then that player shuffles.",
+    "detail": [
+     "gyhate:exile:graveyard"
+    ]
+   },
+   {
+    "name": "Stone of Erech",
+    "decks": 8,
+    "oracle": "If a creature an opponent controls would die, exile it instead.\n{2}, {T}, Sacrifice Stone of Erech: Exile target player's graveyard. Draw a card.",
     "detail": [
      "gyhate:exile:graveyard"
     ]
@@ -2414,14 +2388,6 @@
     ]
    },
    {
-    "name": "Unmoored Ego",
-    "decks": 2,
-    "oracle": "Choose a card name. Search target opponent's graveyard, hand, and library for up to four cards with that name and exile them. That player shuffles, then draws a card for each card exiled from their hand this way.",
-    "detail": [
-     "gyhate:exile:graveyard"
-    ]
-   },
-   {
     "name": "Scrabbling Claws",
     "decks": 2,
     "oracle": "{T}: Target player exiles a card from their graveyard.\n{1}, Sacrifice this artifact: Exile target card from a graveyard. Draw a card.",
@@ -2436,14 +2402,6 @@
     "oracle": "Permanent cards in graveyards can't enter the battlefield.\nPlayers can't cast noncreature spells from graveyards or exile.",
     "detail": [
      "hate:lock:spell/graveyard"
-    ]
-   },
-   {
-    "name": "Dawnhand Dissident",
-    "decks": 1,
-    "oracle": "{T}, Blight 1: Surveil 1.\n{T}, Blight 2: Exile target card from a graveyard.\nDuring your turn, you may cast creature spells from among cards you own exiled with this creature by removing three counters from among creatures you control in addition to paying their other costs.",
-    "detail": [
-     "gyhate:exile:graveyard"
     ]
    },
    {
@@ -2479,12 +2437,28 @@
     "detail": [
      "gyhate:exile:graveyard"
     ]
+   },
+   {
+    "name": "Extirpate",
+    "decks": 1,
+    "oracle": "Split second (As long as this spell is on the stack, players can't cast spells or activate abilities that aren't mana abilities.)\nChoose target card in a graveyard other than a basic land card. Search its owner's graveyard, hand, and library for all cards with the same name as that card and exile them. Then that player shuffles.",
+    "detail": [
+     "gyhate:exile:graveyard"
+    ]
+   },
+   {
+    "name": "Faerie Macabre",
+    "decks": 1,
+    "oracle": "Flying\nDiscard this card: Exile up to two target cards from graveyards.",
+    "detail": [
+     "gyhate:exile:graveyard"
+    ]
    }
   ],
   "manalock": [
    {
     "name": "Boseiju, Who Endures",
-    "decks": 472,
+    "decks": 456,
     "oracle": "{T}: Add {G}.\nChannel — {1}{G}, Discard this card: Destroy target artifact, enchantment, or nonbasic land an opponent controls. That player may search their library for a land card with a basic land type, put it onto the battlefield, then shuffle. This ability costs {1} less to activate for each legendary creature you control.",
     "detail": [
      "removal:destroy:artifact/enchantment/land"
@@ -2492,7 +2466,7 @@
    },
    {
     "name": "Blood Moon",
-    "decks": 407,
+    "decks": 400,
     "oracle": "Nonbasic lands are Mountains.",
     "detail": [
      "hate:lock:mana"
@@ -2500,7 +2474,7 @@
    },
    {
     "name": "Giant's Boulder",
-    "decks": 123,
+    "decks": 115,
     "oracle": "When this artifact enters, scry 2. (Look at the top two cards of your library, then put any number of them on the bottom and the rest on top in any order.)\n{1}, {T}: Add one mana of any color.\n{7}, {T}, Sacrifice this artifact: Destroy target permanent.",
     "detail": [
      "removal:destroy:creature/artifact/enchantment/planeswalker/battle/land"
@@ -2508,7 +2482,7 @@
    },
    {
     "name": "Flickerwisp",
-    "decks": 105,
+    "decks": 93,
     "oracle": "Flying\nWhen this creature enters, exile another target permanent. Return that card to the battlefield under its owner's control at the beginning of the next end step.",
     "detail": [
      "removal:exile:creature/artifact/enchantment/planeswalker/battle/land"
@@ -2516,7 +2490,7 @@
    },
    {
     "name": "Harbinger of the Seas",
-    "decks": 81,
+    "decks": 77,
     "oracle": "Nonbasic lands are Islands.",
     "detail": [
      "hate:lock:mana"
@@ -2524,7 +2498,7 @@
    },
    {
     "name": "Field of Ruin",
-    "decks": 75,
+    "decks": 71,
     "oracle": "{T}: Add {C}.\n{2}, {T}, Sacrifice this land: Destroy target nonbasic land an opponent controls. Each player searches their library for a basic land card, puts it onto the battlefield, then shuffles.",
     "detail": [
      "removal:destroy:land"
@@ -2532,7 +2506,7 @@
    },
    {
     "name": "Sowing Mycospawn",
-    "decks": 73,
+    "decks": 65,
     "oracle": "Devoid (This card has no color.)\nKicker {1}{C} (You may pay an additional {1}{C} as you cast this spell.)\nWhen you cast this spell, search your library for a land card, put it onto the battlefield, then shuffle.\nWhen you cast this spell, if it was kicked, exile target land.",
     "detail": [
      "removal:exile:land"
@@ -2548,7 +2522,7 @@
    },
    {
     "name": "Demolition Field",
-    "decks": 45,
+    "decks": 44,
     "oracle": "{T}: Add {C}.\n{2}, {T}, Sacrifice this land: Destroy target nonbasic land an opponent controls. That land's controller may search their library for a basic land card, put it onto the battlefield, then shuffle. You may search your library for a basic land card, put it onto the battlefield, then shuffle.",
     "detail": [
      "removal:destroy:land"
@@ -2556,7 +2530,7 @@
    },
    {
     "name": "Cleansing Wildfire",
-    "decks": 30,
+    "decks": 29,
     "oracle": "Destroy target land. Its controller may search their library for a basic land card, put it onto the battlefield tapped, then shuffle.\nDraw a card.",
     "detail": [
      "removal:destroy:land"
@@ -2564,7 +2538,7 @@
    },
    {
     "name": "Price of Freedom",
-    "decks": 30,
+    "decks": 29,
     "oracle": "Destroy target artifact or land an opponent controls. Its controller may search their library for a basic land card, put it onto the battlefield tapped, then shuffle.\nDraw a card.",
     "detail": [
      "removal:destroy:artifact/land"
@@ -2572,7 +2546,7 @@
    },
    {
     "name": "Avengers Disassembled",
-    "decks": 28,
+    "decks": 27,
     "oracle": "Choose one or both —\n• Avengers Disassembled deals 3 damage to each creature.\n• Destroy target land. Its controller may search their library for a basic land card, put it onto the battlefield tapped, then shuffle.",
     "detail": [
      "wipe:damage:creature",
@@ -2581,7 +2555,7 @@
    },
    {
     "name": "Karn Liberated",
-    "decks": 27,
+    "decks": 26,
     "oracle": "+4: Target player exiles a card from their hand.\n−3: Exile target permanent.\n−14: Restart the game, leaving in exile all non-Aura permanent cards exiled with Karn. Then put those cards onto the battlefield under your control.",
     "detail": [
      "removal:other:creature",
@@ -2605,14 +2579,6 @@
     ]
    },
    {
-    "name": "Magmatic Hellkite",
-    "decks": 8,
-    "oracle": "Flying\nWhen this creature enters, destroy target nonbasic land an opponent controls. Its controller searches their library for a basic land card, puts it onto the battlefield tapped with a stun counter on it, then shuffles. (If a permanent with a stun counter would become untapped, remove one from it instead.)",
-    "detail": [
-     "removal:destroy:land"
-    ]
-   },
-   {
     "name": "Extinguisher Battleship",
     "decks": 8,
     "oracle": "When this Spacecraft enters, destroy target noncreature permanent. Then this Spacecraft deals 4 damage to each creature.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 5+.)\n5+ | Flying, trample",
@@ -2630,20 +2596,19 @@
     ]
    },
    {
-    "name": "Ghost Quarter",
-    "decks": 5,
-    "oracle": "{T}: Add {C}.\n{T}, Sacrifice this land: Destroy target land. Its controller may search their library for a basic land card, put it onto the battlefield, then shuffle.",
+    "name": "Magmatic Hellkite",
+    "decks": 6,
+    "oracle": "Flying\nWhen this creature enters, destroy target nonbasic land an opponent controls. Its controller searches their library for a basic land card, puts it onto the battlefield tapped with a stun counter on it, then shuffles. (If a permanent with a stun counter would become untapped, remove one from it instead.)",
     "detail": [
      "removal:destroy:land"
     ]
    },
    {
-    "name": "Cryptic Command",
-    "decks": 4,
-    "oracle": "Choose two —\n• Counter target spell.\n• Return target permanent to its owner's hand.\n• Tap all creatures your opponents control.\n• Draw a card.",
+    "name": "Ghost Quarter",
+    "decks": 5,
+    "oracle": "{T}: Add {C}.\n{T}, Sacrifice this land: Destroy target land. Its controller may search their library for a basic land card, put it onto the battlefield, then shuffle.",
     "detail": [
-     "counter:counter:spell",
-     "removal:bounce:creature/artifact/enchantment/planeswalker/battle/land"
+     "removal:destroy:land"
     ]
    },
    {
@@ -2661,6 +2626,15 @@
     "oracle": "Nonbasic lands are Mountains.",
     "detail": [
      "hate:lock:mana"
+    ]
+   },
+   {
+    "name": "Cryptic Command",
+    "decks": 2,
+    "oracle": "Choose two —\n• Counter target spell.\n• Return target permanent to its owner's hand.\n• Tap all creatures your opponents control.\n• Draw a card.",
+    "detail": [
+     "counter:counter:spell",
+     "removal:bounce:creature/artifact/enchantment/planeswalker/battle/land"
     ]
    },
    {
@@ -2707,7 +2681,7 @@
   "combat": [
    {
     "name": "Orim's Chant",
-    "decks": 294,
+    "decks": 283,
     "oracle": "Kicker {W} (You may pay an additional {W} as you cast this spell.)\nTarget player can't cast spells this turn. If this spell was kicked, creatures can't attack this turn.",
     "detail": [
      "hate:lock:spell/attack",
@@ -2725,8 +2699,8 @@
   ]
  },
  "format": "Modern",
- "generatedAt": "2026-12-01T21:23:05.133Z",
- "decks": 4173,
+ "generatedAt": "2026-12-02T14:59:49.504Z",
+ "decks": 4015,
  "otherOnly": [
   {
    "name": "Spoils of the Vault",
@@ -2771,7 +2745,7 @@
   },
   {
    "name": "Academic Dispute",
-   "decks": 8,
+   "decks": 7,
    "typeLine": "Instant",
    "tags": [
     "combatkw@spell",
@@ -2938,7 +2912,7 @@
  "manyRoles": [
   {
    "name": "Solitude",
-   "decks": 858,
+   "decks": 811,
    "roles": [
     "removal",
     "beater",
@@ -2953,7 +2927,7 @@
   },
   {
    "name": "Sink into Stupor // Soporific Springs",
-   "decks": 783,
+   "decks": 749,
    "roles": [
     "removal",
     "spell",
@@ -2967,7 +2941,7 @@
   },
   {
    "name": "Teferi, Time Raveler",
-   "decks": 702,
+   "decks": 674,
    "roles": [
     "removal",
     "spell",
@@ -2982,7 +2956,7 @@
   },
   {
    "name": "Boseiju, Who Endures",
-   "decks": 472,
+   "decks": 456,
    "roles": [
     "land",
     "removal",
@@ -2995,7 +2969,7 @@
   },
   {
    "name": "Kozilek's Command",
-   "decks": 338,
+   "decks": 326,
    "roles": [
     "removal",
     "gyhate",
@@ -3011,7 +2985,7 @@
   },
   {
    "name": "Orcish Bowmasters",
-   "decks": 325,
+   "decks": 313,
    "roles": [
     "removal",
     "action",
@@ -3026,7 +3000,7 @@
   },
   {
    "name": "Lava Dart",
-   "decks": 310,
+   "decks": 294,
    "roles": [
     "removal",
     "recursion",
@@ -3040,7 +3014,7 @@
   },
   {
    "name": "Devourer of Destiny",
-   "decks": 305,
+   "decks": 293,
    "roles": [
     "removal",
     "topmanip",
@@ -3053,7 +3027,7 @@
   },
   {
    "name": "Narset, Parter of Veils",
-   "decks": 277,
+   "decks": 266,
    "roles": [
     "action",
     "draw",
@@ -3067,7 +3041,7 @@
   },
   {
    "name": "Ugin, Eye of the Storms",
-   "decks": 275,
+   "decks": 263,
    "roles": [
     "removal",
     "draw",
@@ -3084,7 +3058,7 @@
   },
   {
    "name": "Generous Ent",
-   "decks": 237,
+   "decks": 234,
    "roles": [
     "draw",
     "beater",
@@ -3099,7 +3073,7 @@
   },
   {
    "name": "Thought-Knot Seer",
-   "decks": 232,
+   "decks": 230,
    "roles": [
     "discard",
     "draw",
@@ -3112,7 +3086,7 @@
   },
   {
    "name": "Ranger-Captain of Eos",
-   "decks": 218,
+   "decks": 210,
    "roles": [
     "spell",
     "tutor",
@@ -3124,21 +3098,8 @@
    ]
   },
   {
-   "name": "Atraxa, Grand Unifier",
-   "decks": 204,
-   "roles": [
-    "draw",
-    "beater",
-    "lifegain"
-   ],
-   "tags": [
-    "lifegain@static",
-    "draw@etb"
-   ]
-  },
-  {
    "name": "Wistfulness",
-   "decks": 204,
+   "decks": 201,
    "roles": [
     "removal",
     "draw",
@@ -3151,8 +3112,21 @@
    ]
   },
   {
+   "name": "Atraxa, Grand Unifier",
+   "decks": 198,
+   "roles": [
+    "draw",
+    "beater",
+    "lifegain"
+   ],
+   "tags": [
+    "lifegain@static",
+    "draw@etb"
+   ]
+  },
+  {
    "name": "Griselbrand",
-   "decks": 202,
+   "decks": 196,
    "roles": [
     "draw",
     "beater",
@@ -3165,7 +3139,7 @@
   },
   {
    "name": "Weapons Manufacturing",
-   "decks": 199,
+   "decks": 189,
    "roles": [
     "removal",
     "tokens",
@@ -3179,7 +3153,7 @@
   },
   {
    "name": "Haliya, Guided by Light",
-   "decks": 177,
+   "decks": 173,
    "roles": [
     "draw",
     "beater",
@@ -3193,7 +3167,7 @@
   },
   {
    "name": "Living End",
-   "decks": 165,
+   "decks": 162,
    "roles": [
     "wipe",
     "cheat",
@@ -3206,7 +3180,7 @@
   },
   {
    "name": "Colossal Skyturtle",
-   "decks": 162,
+   "decks": 159,
    "roles": [
     "removal",
     "recursion",
@@ -3220,7 +3194,7 @@
   },
   {
    "name": "Boggart Trawler // Boggart Bog",
-   "decks": 157,
+   "decks": 145,
    "roles": [
     "gyhate",
     "ramp",
@@ -3234,7 +3208,7 @@
   },
   {
    "name": "Overlord of the Balemurk",
-   "decks": 157,
+   "decks": 145,
    "roles": [
     "recursion",
     "selfmill",
@@ -3250,7 +3224,7 @@
   },
   {
    "name": "Faithful Mending",
-   "decks": 148,
+   "decks": 141,
    "roles": [
     "draw",
     "recursion",
@@ -3260,25 +3234,6 @@
     "lifegain@spell",
     "draw@spell",
     "recursion@spell"
-   ]
-  },
-  {
-   "name": "Archon of Cruelty",
-   "decks": 138,
-   "roles": [
-    "removal",
-    "draw",
-    "beater",
-    "lifegain"
-   ],
-   "tags": [
-    "evasion@static",
-    "lifegain@etb",
-    "draw@etb",
-    "removal@etb",
-    "lifegain@attack",
-    "draw@attack",
-    "removal@attack"
    ]
   },
   {
@@ -3298,23 +3253,27 @@
    ]
   },
   {
-   "name": "Giant's Boulder",
-   "decks": 123,
+   "name": "Archon of Cruelty",
+   "decks": 135,
    "roles": [
     "removal",
-    "manalock",
-    "topmanip",
-    "ramp"
+    "draw",
+    "beater",
+    "lifegain"
    ],
    "tags": [
-    "topmanip@etb",
-    "mana@activated",
-    "removal@activated_once"
+    "evasion@static",
+    "lifegain@etb",
+    "draw@etb",
+    "removal@etb",
+    "lifegain@attack",
+    "draw@attack",
+    "removal@attack"
    ]
   },
   {
    "name": "Fable of the Mirror-Breaker // Reflection of Kiki-Jiki",
-   "decks": 117,
+   "decks": 116,
    "roles": [
     "tokens",
     "draw",
@@ -3328,8 +3287,23 @@
    ]
   },
   {
+   "name": "Giant's Boulder",
+   "decks": 115,
+   "roles": [
+    "removal",
+    "manalock",
+    "topmanip",
+    "ramp"
+   ],
+   "tags": [
+    "topmanip@etb",
+    "mana@activated",
+    "removal@activated_once"
+   ]
+  },
+  {
    "name": "Cling to Dust",
-   "decks": 112,
+   "decks": 111,
    "roles": [
     "gyhate",
     "draw",
@@ -3344,21 +3318,8 @@
    ]
   },
   {
-   "name": "Flickerwisp",
-   "decks": 105,
-   "roles": [
-    "removal",
-    "manalock",
-    "beater"
-   ],
-   "tags": [
-    "evasion@static",
-    "removal@etb"
-   ]
-  },
-  {
    "name": "Waker of Waves",
-   "decks": 104,
+   "decks": 103,
    "roles": [
     "wipe",
     "draw",
@@ -3370,13 +3331,26 @@
     "topselect@activated",
     "draw@activated"
    ]
+  },
+  {
+   "name": "Flickerwisp",
+   "decks": 93,
+   "roles": [
+    "removal",
+    "manalock",
+    "beater"
+   ],
+   "tags": [
+    "evasion@static",
+    "removal@etb"
+   ]
   }
  ],
  "byCategory": {
   "disrupt": [
    {
     "name": "Lightning Bolt",
-    "decks": 1385,
+    "decks": 1347,
     "roles": [
      "removal",
      "reach"
@@ -3384,21 +3358,21 @@
    },
    {
     "name": "Thoughtseize",
-    "decks": 1137,
+    "decks": 1090,
     "roles": [
      "discard"
     ]
    },
    {
     "name": "Fatal Push",
-    "decks": 862,
+    "decks": 825,
     "roles": [
      "removal"
     ]
    },
    {
     "name": "Solitude",
-    "decks": 858,
+    "decks": 811,
     "roles": [
      "removal",
      "beater",
@@ -3407,7 +3381,7 @@
    },
    {
     "name": "Sink into Stupor // Soporific Springs",
-    "decks": 783,
+    "decks": 749,
     "roles": [
      "removal",
      "spell",
@@ -3416,14 +3390,14 @@
    },
    {
     "name": "Force of Negation",
-    "decks": 750,
+    "decks": 703,
     "roles": [
      "spell"
     ]
    },
    {
     "name": "Teferi, Time Raveler",
-    "decks": 702,
+    "decks": 674,
     "roles": [
      "removal",
      "spell",
@@ -3432,51 +3406,51 @@
    },
    {
     "name": "Prismatic Ending",
-    "decks": 637,
+    "decks": 603,
     "roles": [
      "removal"
     ]
    },
    {
     "name": "Consign to Memory",
-    "decks": 561,
+    "decks": 526,
     "roles": [
      "spell",
      "ability"
     ]
    },
    {
-    "name": "Spell Snare",
-    "decks": 524,
-    "roles": [
-     "spell"
-    ]
-   },
-   {
     "name": "Galvanic Discharge",
-    "decks": 511,
+    "decks": 494,
     "roles": [
      "removal",
      "energy"
     ]
    },
    {
+    "name": "Spell Snare",
+    "decks": 478,
+    "roles": [
+     "spell"
+    ]
+   },
+   {
     "name": "Tormod's Crypt",
-    "decks": 481,
+    "decks": 461,
     "roles": [
      "gyhate"
     ]
    },
    {
     "name": "Unholy Heat",
-    "decks": 472,
+    "decks": 459,
     "roles": [
      "removal"
     ]
    },
    {
     "name": "Wrath of the Skies",
-    "decks": 442,
+    "decks": 423,
     "roles": [
      "wipe",
      "energy"
@@ -3484,7 +3458,7 @@
    },
    {
     "name": "Goblin Bombardment",
-    "decks": 415,
+    "decks": 405,
     "roles": [
      "removal",
      "reach"
@@ -3492,22 +3466,30 @@
    },
    {
     "name": "Blood Moon",
-    "decks": 407,
+    "decks": 400,
     "roles": [
      "manalock"
     ]
    },
    {
     "name": "Voice of Victory",
-    "decks": 379,
+    "decks": 369,
     "roles": [
      "spell",
      "tokens"
     ]
    },
    {
+    "name": "Nihil Spellbomb",
+    "decks": 333,
+    "roles": [
+     "gyhate",
+     "draw"
+    ]
+   },
+   {
     "name": "Kozilek's Command",
-    "decks": 338,
+    "decks": 326,
     "roles": [
      "removal",
      "gyhate",
@@ -3517,23 +3499,15 @@
    },
    {
     "name": "Thraben Charm",
-    "decks": 336,
+    "decks": 325,
     "roles": [
      "removal",
      "gyhate"
     ]
    },
    {
-    "name": "Nihil Spellbomb",
-    "decks": 336,
-    "roles": [
-     "gyhate",
-     "draw"
-    ]
-   },
-   {
     "name": "Orcish Bowmasters",
-    "decks": 325,
+    "decks": 313,
     "roles": [
      "removal",
      "action",
@@ -3542,14 +3516,22 @@
    },
    {
     "name": "Pithing Needle",
-    "decks": 321,
+    "decks": 307,
     "roles": [
      "ability"
     ]
    },
    {
+    "name": "Endurance",
+    "decks": 305,
+    "roles": [
+     "gyhate",
+     "beater"
+    ]
+   },
+   {
     "name": "Lava Dart",
-    "decks": 310,
+    "decks": 294,
     "roles": [
      "removal",
      "recursion",
@@ -3557,16 +3539,8 @@
     ]
    },
    {
-    "name": "Endurance",
-    "decks": 310,
-    "roles": [
-     "gyhate",
-     "beater"
-    ]
-   },
-   {
     "name": "Devourer of Destiny",
-    "decks": 305,
+    "decks": 293,
     "roles": [
      "removal",
      "topmanip",
@@ -3577,14 +3551,14 @@
   "resource": [
    {
     "name": "Mishra's Bauble",
-    "decks": 1256,
+    "decks": 1217,
     "roles": [
      "draw"
     ]
    },
    {
     "name": "Preordain",
-    "decks": 751,
+    "decks": 719,
     "roles": [
      "draw",
      "topmanip"
@@ -3592,7 +3566,7 @@
    },
    {
     "name": "Quantum Riddler",
-    "decks": 715,
+    "decks": 668,
     "roles": [
      "draw",
      "beater"
@@ -3600,7 +3574,7 @@
    },
    {
     "name": "Street Wraith",
-    "decks": 620,
+    "decks": 614,
     "roles": [
      "draw",
      "beater"
@@ -3608,52 +3582,52 @@
    },
    {
     "name": "Nethergoyf",
-    "decks": 579,
+    "decks": 576,
     "roles": [
      "recursion"
     ]
    },
    {
     "name": "Dark Matter Manipulator",
-    "decks": 536,
+    "decks": 533,
     "roles": [
      "selfmill"
     ]
    },
    {
     "name": "Detective's Phoenix",
-    "decks": 512,
+    "decks": 509,
     "roles": [
      "recursion",
      "beater"
     ]
    },
    {
-    "name": "Psychic Frog",
-    "decks": 456,
-    "roles": [
-     "draw"
-    ]
-   },
-   {
-    "name": "Ephemerate",
-    "decks": 456,
-    "roles": [
-     "recursion",
-     "protection"
-    ]
-   },
-   {
     "name": "Troll of Khazad-dûm",
-    "decks": 432,
+    "decks": 431,
     "roles": [
      "draw",
      "beater"
     ]
    },
    {
+    "name": "Psychic Frog",
+    "decks": 426,
+    "roles": [
+     "draw"
+    ]
+   },
+   {
+    "name": "Ephemerate",
+    "decks": 424,
+    "roles": [
+     "recursion",
+     "protection"
+    ]
+   },
+   {
     "name": "Expressive Iteration",
-    "decks": 303,
+    "decks": 285,
     "roles": [
      "draw",
      "topselect"
@@ -3661,7 +3635,7 @@
    },
    {
     "name": "Emry, Lurker of the Loch",
-    "decks": 293,
+    "decks": 280,
     "roles": [
      "recursion",
      "selfmill"
@@ -3669,7 +3643,7 @@
    },
    {
     "name": "Valakut Awakening // Valakut Stoneforge",
-    "decks": 283,
+    "decks": 275,
     "roles": [
      "draw",
      "ramp"
@@ -3677,21 +3651,21 @@
    },
    {
     "name": "Day's Undoing",
-    "decks": 277,
+    "decks": 266,
     "roles": [
      "draw"
     ]
    },
    {
     "name": "Expedition Map",
-    "decks": 276,
+    "decks": 264,
     "roles": [
      "tutor"
     ]
    },
    {
     "name": "Generous Ent",
-    "decks": 237,
+    "decks": 234,
     "roles": [
      "draw",
      "beater",
@@ -3699,44 +3673,36 @@
     ]
    },
    {
-    "name": "Green Sun's Zenith",
-    "decks": 229,
-    "roles": [
-     "tutor"
-    ]
-   },
-   {
     "name": "Stitcher's Supplier",
-    "decks": 228,
+    "decks": 226,
     "roles": [
      "selfmill"
     ]
    },
    {
+    "name": "Green Sun's Zenith",
+    "decks": 217,
+    "roles": [
+     "tutor"
+    ]
+   },
+   {
     "name": "Summoner's Pact",
-    "decks": 213,
+    "decks": 209,
     "roles": [
      "tutor"
     ]
    },
    {
     "name": "Tamiyo, Inquisitive Student // Tamiyo, Seasoned Scholar",
-    "decks": 209,
+    "decks": 200,
     "roles": [
      "draw"
     ]
    },
    {
-    "name": "Consult the Star Charts",
-    "decks": 204,
-    "roles": [
-     "draw",
-     "topselect"
-    ]
-   },
-   {
     "name": "Atraxa, Grand Unifier",
-    "decks": 204,
+    "decks": 198,
     "roles": [
      "draw",
      "beater",
@@ -3745,7 +3711,7 @@
    },
    {
     "name": "Griselbrand",
-    "decks": 202,
+    "decks": 196,
     "roles": [
      "draw",
      "beater",
@@ -3753,8 +3719,16 @@
     ]
    },
    {
+    "name": "Consult the Star Charts",
+    "decks": 190,
+    "roles": [
+     "draw",
+     "topselect"
+    ]
+   },
+   {
     "name": "Manamorphose",
-    "decks": 193,
+    "decks": 185,
     "roles": [
      "draw",
      "fastmana"
@@ -3762,7 +3736,7 @@
    },
    {
     "name": "Hex Magic",
-    "decks": 189,
+    "decks": 181,
     "roles": [
      "draw"
     ]
@@ -3771,7 +3745,7 @@
   "damage": [
    {
     "name": "Ragavan, Nimble Pilferer",
-    "decks": 675,
+    "decks": 649,
     "roles": [
      "beater",
      "fastmana"
@@ -3779,14 +3753,14 @@
    },
    {
     "name": "Moonshadow",
-    "decks": 511,
+    "decks": 508,
     "roles": [
      "beater"
     ]
    },
    {
     "name": "Dragon's Rage Channeler",
-    "decks": 363,
+    "decks": 343,
     "roles": [
      "selfmill",
      "beater"
@@ -3794,86 +3768,86 @@
    },
    {
     "name": "Subtlety",
-    "decks": 348,
+    "decks": 331,
     "roles": [
      "beater"
     ]
    },
    {
     "name": "Monastery Swiftspear",
-    "decks": 330,
+    "decks": 315,
     "roles": [
      "beater"
     ]
    },
    {
     "name": "Kappa Cannoneer",
-    "decks": 286,
+    "decks": 272,
     "roles": [
      "beater"
     ]
    },
    {
     "name": "Slickshot Show-Off",
-    "decks": 250,
-    "roles": [
-     "beater"
-    ]
-   },
-   {
-    "name": "Scion of Draco",
-    "decks": 174,
+    "decks": 237,
     "roles": [
      "beater"
     ]
    },
    {
     "name": "Glaring Fleshraker",
-    "decks": 168,
+    "decks": 166,
     "roles": [
      "reach",
      "fastmana"
     ]
    },
    {
+    "name": "Scion of Draco",
+    "decks": 164,
+    "roles": [
+     "beater"
+    ]
+   },
+   {
     "name": "Murktide Regent",
-    "decks": 147,
+    "decks": 140,
     "roles": [
      "beater"
     ]
    },
    {
     "name": "Ulamog, the Ceaseless Hunger",
-    "decks": 133,
-    "roles": [
-     "beater"
-    ]
-   },
-   {
-    "name": "Craterhoof Behemoth",
-    "decks": 103,
-    "roles": [
-     "beater"
-    ]
-   },
-   {
-    "name": "Vizier of Remedies",
-    "decks": 102,
+    "decks": 126,
     "roles": [
      "beater"
     ]
    },
    {
     "name": "Sire of Seven Deaths",
-    "decks": 102,
+    "decks": 100,
     "roles": [
      "beater",
      "lifegain"
     ]
    },
    {
+    "name": "Craterhoof Behemoth",
+    "decks": 94,
+    "roles": [
+     "beater"
+    ]
+   },
+   {
+    "name": "Vizier of Remedies",
+    "decks": 92,
+    "roles": [
+     "beater"
+    ]
+   },
+   {
     "name": "Tyvar, the Pummeler",
-    "decks": 98,
+    "decks": 88,
     "roles": [
      "beater",
      "protection"
@@ -3881,7 +3855,7 @@
    },
    {
     "name": "Wild Nacatl",
-    "decks": 84,
+    "decks": 81,
     "roles": [
      "beater"
     ]
@@ -3923,7 +3897,7 @@
    },
    {
     "name": "Arcbound Ravager",
-    "decks": 65,
+    "decks": 64,
     "roles": [
      "beater"
     ]
@@ -3944,7 +3918,7 @@
    },
    {
     "name": "Ornithopter",
-    "decks": 59,
+    "decks": 57,
     "roles": [
      "beater"
     ]
@@ -3953,7 +3927,7 @@
   "support": [
    {
     "name": "Guide of Souls",
-    "decks": 434,
+    "decks": 423,
     "roles": [
      "lifegain",
      "energy"
@@ -3961,42 +3935,42 @@
    },
    {
     "name": "Skateboard",
-    "decks": 336,
+    "decks": 320,
     "roles": [
      "enhance"
     ]
    },
    {
     "name": "Shadowspear",
-    "decks": 315,
+    "decks": 301,
     "roles": [
      "enhance"
     ]
    },
    {
     "name": "Mutagenic Growth",
-    "decks": 267,
+    "decks": 253,
     "roles": [
      "enhance"
     ]
    },
    {
     "name": "Welding Jar",
-    "decks": 265,
+    "decks": 251,
     "roles": [
      "protection"
     ]
    },
    {
     "name": "Claws of Gix",
-    "decks": 199,
+    "decks": 189,
     "roles": [
      "lifegain"
     ]
    },
    {
     "name": "Violent Urge",
-    "decks": 188,
+    "decks": 176,
     "roles": [
      "enhance"
     ]
@@ -4016,13 +3990,6 @@
     ]
    },
    {
-    "name": "Cranial Plating",
-    "decks": 25,
-    "roles": [
-     "enhance"
-    ]
-   },
-   {
     "name": "Plunge into Darkness",
     "decks": 24,
     "roles": [
@@ -4032,6 +3999,13 @@
    {
     "name": "Deep Space 9",
     "decks": 24,
+    "roles": [
+     "enhance"
+    ]
+   },
+   {
+    "name": "Cranial Plating",
+    "decks": 23,
     "roles": [
      "enhance"
     ]
@@ -4100,14 +4074,6 @@
     ]
    },
    {
-    "name": "Liliana the Faultless",
-    "decks": 7,
-    "roles": [
-     "protection",
-     "lifegain"
-    ]
-   },
-   {
     "name": "Temur Battle Rage",
     "decks": 6,
     "roles": [
@@ -4127,12 +4093,19 @@
     "roles": [
      "lifegain"
     ]
+   },
+   {
+    "name": "Battlefield Improvisation",
+    "decks": 5,
+    "roles": [
+     "enhance"
+    ]
    }
   ],
   "combo": [
    {
     "name": "Fear of Missing Out",
-    "decks": 469,
+    "decks": 466,
     "roles": [
      "untap",
      "draw"
@@ -4140,7 +4113,7 @@
    },
    {
     "name": "Ocelot Pride",
-    "decks": 434,
+    "decks": 423,
     "roles": [
      "tokens",
      "lifegain"
@@ -4148,14 +4121,14 @@
    },
    {
     "name": "Ajani, Nacatl Pariah // Ajani, Nacatl Avenger",
-    "decks": 410,
+    "decks": 400,
     "roles": [
      "tokens"
     ]
    },
    {
     "name": "Cori-Steel Cutter",
-    "decks": 352,
+    "decks": 336,
     "roles": [
      "tokens",
      "enhance"
@@ -4163,7 +4136,7 @@
    },
    {
     "name": "Pinnacle Emissary",
-    "decks": 284,
+    "decks": 270,
     "roles": [
      "tokens",
      "beater"
@@ -4171,7 +4144,7 @@
    },
    {
     "name": "Seasoned Pyromancer",
-    "decks": 276,
+    "decks": 267,
     "roles": [
      "tokens",
      "draw"
@@ -4179,7 +4152,7 @@
    },
    {
     "name": "Isochron Scepter",
-    "decks": 200,
+    "decks": 191,
     "roles": [
      "cheatloop",
      "copy"
@@ -4187,14 +4160,14 @@
    },
    {
     "name": "Shardless Agent",
-    "decks": 188,
+    "decks": 183,
     "roles": [
      "cheat"
     ]
    },
    {
     "name": "Living End",
-    "decks": 165,
+    "decks": 162,
     "roles": [
      "wipe",
      "cheat",
@@ -4203,23 +4176,15 @@
    },
    {
     "name": "Violent Outburst",
-    "decks": 134,
+    "decks": 131,
     "roles": [
      "cheat",
      "enhance"
     ]
    },
    {
-    "name": "Formidable Speaker",
-    "decks": 119,
-    "roles": [
-     "untap",
-     "tutor"
-    ]
-   },
-   {
     "name": "Fable of the Mirror-Breaker // Reflection of Kiki-Jiki",
-    "decks": 117,
+    "decks": 116,
     "roles": [
      "tokens",
      "draw",
@@ -4227,8 +4192,16 @@
     ]
    },
    {
+    "name": "Formidable Speaker",
+    "decks": 111,
+    "roles": [
+     "untap",
+     "tutor"
+    ]
+   },
+   {
     "name": "Birthing Ritual",
-    "decks": 110,
+    "decks": 106,
     "roles": [
      "cheatloop",
      "topmanip"
@@ -4236,7 +4209,7 @@
    },
    {
     "name": "Scapeshift",
-    "decks": 95,
+    "decks": 93,
     "roles": [
      "cheat",
      "ramp"
@@ -4244,7 +4217,7 @@
    },
    {
     "name": "Amulet of Vigor",
-    "decks": 90,
+    "decks": 88,
     "roles": [
      "untap",
      "ramp"
@@ -4276,14 +4249,6 @@
     ]
    },
    {
-    "name": "Stormchaser's Talent",
-    "decks": 60,
-    "roles": [
-     "tokens",
-     "recursion"
-    ]
-   },
-   {
     "name": "Captain James T. Kirk",
     "decks": 60,
     "roles": [
@@ -4292,30 +4257,38 @@
     ]
    },
    {
+    "name": "Stormchaser's Talent",
+    "decks": 57,
+    "roles": [
+     "tokens",
+     "recursion"
+    ]
+   },
+   {
     "name": "Indomitable Creativity",
-    "decks": 39,
+    "decks": 38,
     "roles": [
      "cheat"
     ]
    },
    {
-    "name": "Ravenous Robots",
-    "decks": 37,
-    "roles": [
-     "tokens"
-    ]
-   },
-   {
     "name": "Portent of Calamity",
-    "decks": 34,
+    "decks": 32,
     "roles": [
      "cheat",
      "topselect"
     ]
    },
    {
+    "name": "Ravenous Robots",
+    "decks": 31,
+    "roles": [
+     "tokens"
+    ]
+   },
+   {
     "name": "Emrakul, the Aeons Torn",
-    "decks": 30,
+    "decks": 28,
     "roles": [
      "extraturn",
      "beater",
@@ -4324,7 +4297,7 @@
    },
    {
     "name": "Raph & Mikey, Troublemakers",
-    "decks": 27,
+    "decks": 26,
     "roles": [
      "cheatloop",
      "beater"
@@ -4369,7 +4342,7 @@
    },
    {
     "name": "Academic Dispute",
-    "decks": 8,
+    "decks": 7,
     "roles": [
      "other"
     ]
@@ -4505,7 +4478,7 @@
  "damage": [
   {
    "name": "Ragavan, Nimble Pilferer",
-   "decks": 675,
+   "decks": 649,
    "roles": [
     "beater",
     "fastmana"
@@ -4517,7 +4490,7 @@
   },
   {
    "name": "Moonshadow",
-   "decks": 511,
+   "decks": 508,
    "roles": [
     "beater"
    ],
@@ -4529,7 +4502,7 @@
   },
   {
    "name": "Dragon's Rage Channeler",
-   "decks": 363,
+   "decks": 343,
    "roles": [
     "selfmill",
     "beater"
@@ -4543,7 +4516,7 @@
   },
   {
    "name": "Subtlety",
-   "decks": 348,
+   "decks": 331,
    "roles": [
     "beater"
    ],
@@ -4556,7 +4529,7 @@
   },
   {
    "name": "Monastery Swiftspear",
-   "decks": 330,
+   "decks": 315,
    "roles": [
     "beater"
    ],
@@ -4567,7 +4540,7 @@
   },
   {
    "name": "Kappa Cannoneer",
-   "decks": 286,
+   "decks": 272,
    "roles": [
     "beater"
    ],
@@ -4580,7 +4553,7 @@
   },
   {
    "name": "Slickshot Show-Off",
-   "decks": 250,
+   "decks": 237,
    "roles": [
     "beater"
    ],
@@ -4592,20 +4565,8 @@
    ]
   },
   {
-   "name": "Scion of Draco",
-   "decks": 174,
-   "roles": [
-    "beater"
-   ],
-   "tags": [
-    "costreduce@static",
-    "evasion@static",
-    "combatkw@static"
-   ]
-  },
-  {
    "name": "Glaring Fleshraker",
-   "decks": 168,
+   "decks": 166,
    "roles": [
     "reach",
     "fastmana"
@@ -4616,8 +4577,20 @@
    ]
   },
   {
+   "name": "Scion of Draco",
+   "decks": 164,
+   "roles": [
+    "beater"
+   ],
+   "tags": [
+    "costreduce@static",
+    "evasion@static",
+    "combatkw@static"
+   ]
+  },
+  {
    "name": "Murktide Regent",
-   "decks": 147,
+   "decks": 140,
    "roles": [
     "beater"
    ],
@@ -4631,7 +4604,7 @@
   },
   {
    "name": "Ulamog, the Ceaseless Hunger",
-   "decks": 133,
+   "decks": 126,
    "roles": [
     "beater"
    ],
@@ -4642,30 +4615,8 @@
    ]
   },
   {
-   "name": "Craterhoof Behemoth",
-   "decks": 103,
-   "roles": [
-    "beater"
-   ],
-   "tags": [
-    "haste@static",
-    "pump@etb",
-    "evasion@etb"
-   ]
-  },
-  {
-   "name": "Vizier of Remedies",
-   "decks": 102,
-   "roles": [
-    "beater"
-   ],
-   "tags": [
-    "misc@static"
-   ]
-  },
-  {
    "name": "Sire of Seven Deaths",
-   "decks": 102,
+   "decks": 100,
    "roles": [
     "beater",
     "lifegain"
@@ -4678,8 +4629,30 @@
    ]
   },
   {
+   "name": "Craterhoof Behemoth",
+   "decks": 94,
+   "roles": [
+    "beater"
+   ],
+   "tags": [
+    "haste@static",
+    "pump@etb",
+    "evasion@etb"
+   ]
+  },
+  {
+   "name": "Vizier of Remedies",
+   "decks": 92,
+   "roles": [
+    "beater"
+   ],
+   "tags": [
+    "misc@static"
+   ]
+  },
+  {
    "name": "Tyvar, the Pummeler",
-   "decks": 98,
+   "decks": 88,
    "roles": [
     "beater",
     "protection"
@@ -4691,7 +4664,7 @@
   },
   {
    "name": "Wild Nacatl",
-   "decks": 84,
+   "decks": 81,
    "roles": [
     "beater"
    ],
@@ -4760,7 +4733,7 @@
   },
   {
    "name": "Arcbound Ravager",
-   "decks": 65,
+   "decks": 64,
    "roles": [
     "beater"
    ],
@@ -4791,7 +4764,7 @@
   },
   {
    "name": "Ornithopter",
-   "decks": 59,
+   "decks": 57,
    "roles": [
     "beater"
    ],
@@ -4801,7 +4774,7 @@
   },
   {
    "name": "Ouroboroid",
-   "decks": 53,
+   "decks": 51,
    "roles": [
     "beater"
    ],
@@ -4927,17 +4900,6 @@
    ]
   },
   {
-   "name": "Nishoba Brawler",
-   "decks": 17,
-   "roles": [
-    "beater"
-   ],
-   "tags": [
-    "evasion@static",
-    "statdef@static"
-   ]
-  },
-  {
    "name": "Ulamog, the Defiler",
    "decks": 15,
    "roles": [
@@ -4951,16 +4913,26 @@
    ]
   },
   {
-   "name": "Krang, Master Mind",
+   "name": "Nishoba Brawler",
    "decks": 14,
    "roles": [
     "beater"
    ],
    "tags": [
-    "costreduce@static",
-    "misc@etb",
-    "pump@static",
+    "evasion@static",
     "statdef@static"
+   ]
+  },
+  {
+   "name": "Callous Sell-Sword // Burn Together",
+   "decks": 14,
+   "roles": [
+    "beater"
+   ],
+   "tags": [
+    "pump@static",
+    "setup@static",
+    "misc@spell"
    ]
   }
  ],
@@ -4977,15 +4949,15 @@
  "unknownCards": [],
  "unclassifiedDecks": 17,
  "illegalDecks": {
-  "count": 893,
+  "count": 858,
   "byCard": [
    {
     "name": "Malevolent Rumble",
-    "decks": 893
+    "decks": 858
    },
    {
     "name": "Basking Broodscale",
-    "decks": 548
+    "decks": 520
    }
   ]
  }
