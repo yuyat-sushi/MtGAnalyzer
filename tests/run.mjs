@@ -515,6 +515,20 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   check('ターン終了', '手札が減ってから唱える', (r.play.castBy['Test Undoing'] || [0, 0, 0, 0, 0, 0])[1] < 0.2 && (r.play.castBy['Test Undoing'] || [0, 0, 0, 0, 0, 0])[5] > 0.3, (r.play.castBy['Test Undoing'] || []).map(v => v.toFixed(2)).join(','));
 }
 
+// ---------- 引き直しのフラッシュバック（Echo of Eons） ----------
+{
+  const deck = l => l.map(([q, n]) => ({ qty: q, card: typeof n === 'string' ? card(n) : n, cat: /Island/.test(n) ? 'land' : 'x' }));
+  const echo = ManaSim._test.prepare(deck([[4, 'Echo of Eons']]), []).cards[0];
+  check('フラッシュバック', 'Echo of Eons のフラッシュバック {2}{U} を読む', !!echo.flashback && echo.flashback.generic === 2 && echo.flashback.pips.U === 1);
+  // Faithless Looting で捨てた Echo of Eons を、手札が減ったらフラッシュバックで唱える
+  const noFb = Object.assign({}, card('Echo of Eons'), { name: 'Echo Without Flashback', oracle: card('Echo of Eons').oracle.split('\n')[0] });
+  const base = [[8, 'Faithless Looting'], [22, 'Volcanic Island'], [22, 'Lightning Bolt']];
+  const fb = ManaSim.simulate(deck([[8, 'Echo of Eons'], ...base]), { iters: 400 });
+  const nofb = ManaSim.simulate(deck([[8, noFb], ...base]), { iters: 400 });
+  const at = (r, n) => (r.play.castBy[n] || [0, 0, 0, 0, 0, 0])[5];
+  check('フラッシュバック', '捨てた Echo of Eons をフラッシュバックで唱える', at(fb, 'Echo of Eons') > at(nofb, 'Echo Without Flashback') + 0.05, `${at(nofb, 'Echo Without Flashback').toFixed(2)} → ${at(fb, 'Echo of Eons').toFixed(2)}`);
+}
+
 // ---------- 結果 ----------
 for (const r of results) console.log(r);
 console.log(`\n${pass} passed, ${fail} failed` + (todoFail + todoPass ? `, todo ${todoFail}（通るようになった todo: ${todoPass}）` : ''));
