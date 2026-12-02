@@ -369,29 +369,39 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   check('ストームの使われ方2', 'Radstorm は毒カウンターがなければ普通に唱える', !sim([[4, 'Radstorm'], [32, 'Ponder'], [24, 'Island']]).hasStorm);
 }
 
-// ---------- メカニズムの洗い出し（2026-12-03）で見つかった読み落とし（todo） ----------
+// ---------- メカニズムの洗い出し（2026-12-03）で見つかった読み落とし ----------
 {
   const prep = n => ManaSim._test.prepare([{ qty: 4, card: card(n), cat: 'x' }, { qty: 4, card: card('Island'), cat: 'land' }], []).cards.find(c => c.name === n);
   const hasAlt = n => (prep(n).alts || []).some(a => a.kind === 'alt');
   // ピッチ・代替コスト: 島を戻す・土地を生け贄・2枚追放・捨てる・手札を公開する
-  check('代替コスト', 'Daze（島を1つ戻す）', hasAlt('Daze'), '', true);
-  check('代替コスト', 'Gush（島を2つ戻す）', hasAlt('Gush'), '', true);
-  check('代替コスト', 'Thwart（島を3つ戻す）', hasAlt('Thwart'), '', true);
-  check('代替コスト', 'Fireblast（山を2つ生け贄）', hasAlt('Fireblast'), '', true);
-  check('代替コスト', 'Commandeer（青いカードを2枚追放）', hasAlt('Commandeer'), '', true);
-  check('代替コスト', 'Soul Spike（黒いカードを2枚追放）', hasAlt('Soul Spike'), '', true);
-  check('代替コスト', 'Allosaurus Rider（緑のカードを2枚追放）', hasAlt('Allosaurus Rider'), '', true);
-  check('代替コスト', 'Disrupting Shoal（MV X の青いカードを追放）', hasAlt('Disrupting Shoal'), '', true);
-  check('代替コスト', 'Foil（島と別のカードを捨てる）', hasAlt('Foil'), '', true);
-  check('代替コスト', 'Land Grant（土地がなければ手札を公開）', hasAlt('Land Grant'), '', true);
-  check('代替コスト', 'Flare of Malice（黒いクリーチャーを生け贄）', hasAlt('Flare of Malice'), '', true);
+  check('代替コスト', 'Daze（島を1つ戻す）', hasAlt('Daze'), '');
+  check('代替コスト', 'Gush（島を2つ戻す）', hasAlt('Gush'), '');
+  check('代替コスト', 'Thwart（島を3つ戻す）', hasAlt('Thwart'), '');
+  check('代替コスト', 'Fireblast（山を2つ生け贄）', hasAlt('Fireblast'), '');
+  check('代替コスト', 'Commandeer（青いカードを2枚追放）', hasAlt('Commandeer'), '');
+  check('代替コスト', 'Soul Spike（黒いカードを2枚追放）', hasAlt('Soul Spike'), '');
+  check('代替コスト', 'Allosaurus Rider（緑のカードを2枚追放）', hasAlt('Allosaurus Rider'), '');
+  check('代替コスト', 'Disrupting Shoal（MV X の青いカードを追放）', hasAlt('Disrupting Shoal'), '');
+  check('代替コスト', 'Foil（島と別のカードを捨てる）', hasAlt('Foil'), '');
+  check('代替コスト', 'Land Grant（土地がなければ手札を公開）', hasAlt('Land Grant'), '');
+  check('代替コスト', 'Flare of Malice（黒いクリーチャーを生け贄）', hasAlt('Flare of Malice'), '');
   // 親和: アーティファクト以外
-  check('コスト軽減', 'Salt Road Packbeast（クリーチャーへの親和）', (prep('Salt Road Packbeast').selfRed || []).some(r => r.kind === 'affinity' && r.per === 'creature'), '', true);
+  check('コスト軽減', 'Salt Road Packbeast（クリーチャーへの親和）', (prep('Salt Road Packbeast').selfRed || []).some(r => r.kind === 'affinity' && r.per === 'creature'), '');
   // サイクリング: 土地を生け贄にするコスト
-  check('サイクリング', 'Edge of Autumn（サイクリング—土地を生け贄）', !!prep('Edge of Autumn').cyc, '', true);
+  check('サイクリング', 'Edge of Autumn（サイクリング—土地を生け贄）', !!prep('Edge of Autumn').cyc, '');
   // 追加の支払いつきの疾駆・出現
-  check('代替コスト', 'Tenacious Underdog（威迫—{2}{B}{B}、2点）', (prep('Tenacious Underdog').alts || []).some(a => a.kind === 'blitz'), '', true);
-  check('代替コスト', 'Crabomination（アーティファクトからの出現）', (prep('Crabomination').alts || []).some(a => a.kind === 'emerge'), '', true);
+  check('代替コスト', 'Tenacious Underdog（威迫—{2}{B}{B}、2点）', (prep('Tenacious Underdog').alts || []).some(a => a.kind === 'blitz'), '');
+  check('代替コスト', 'Crabomination（アーティファクトからの出現）', (prep('Crabomination').alts || []).some(a => a.kind === 'emerge'), '');
+  // 一人回しでの使い方
+  const deck = l => l.map(([q, n]) => ({ qty: q, card: card(n), cat: /^(Island|Mountain|Forest|Swamp)$/.test(n) ? 'land' : /^(Daze|Thwart)$/.test(n) ? 'disrupt' : 'x' }));
+  const daze = ManaSim.simulate(deck([[4, 'Daze'], [20, 'Ponder'], [36, 'Island']]), { iters: 300 });
+  check('代替コスト', 'Daze は島が1つあれば1ターン目から構えられる', daze.play.held[0] > daze.play.inHand[0] - 0.05, daze.play.held.slice(0, 2).map(v => v.toFixed(2)).join(','));
+  const thwart = ManaSim.simulate(deck([[4, 'Thwart'], [20, 'Ponder'], [36, 'Island']]), { iters: 300 });
+  check('代替コスト', 'Thwart は島が3つになるまで構えられない', thwart.play.held[1] === 0 && thwart.play.held[2] > 0.6, thwart.play.held.slice(0, 3).map(v => v.toFixed(2)).join(','));
+  const gush = ManaSim.simulate(deck([[4, 'Gush'], [20, 'Ponder'], [36, 'Island']]), { iters: 300 });
+  check('代替コスト', 'Gush は島を2つ戻して一人回しでも唱える', gush.play.castBy.Gush[1] > 0.4, gush.play.castBy.Gush.slice(0, 3).map(v => v.toFixed(2)).join(','));
+  const fb = ManaSim.simulate(deck([[4, 'Fireblast'], [20, 'Ponder'], [36, 'Mountain']]), { iters: 300 });
+  check('代替コスト', 'Fireblast（妨害でない）は山を生け贄にして一人回しでは唱えない', !(fb.play.castBy.Fireblast || [0, 0, 0, 0])[3], (fb.play.castBy.Fireblast || []).slice(0, 4).join(','));
 }
 
 // ---------- 結果 ----------
