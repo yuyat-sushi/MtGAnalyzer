@@ -665,6 +665,7 @@
       ${r.play.spells ? row('唱えた呪文（回）', t => r.play.spells.avg[t].toFixed(1)) : ''}
       ${r.hasStorm ? row('ストームを撃てた率', t => pctTxt(r.play.storm[t].can)) + row('撃てたときのストーム', t => r.play.storm[t].avg == null ? '-' : r.play.storm[t].avg.toFixed(1)) +
         [4, 6, 8, 10].map(k => row(`ストーム${k}以上`, t => pctTxt(r.play.storm[t][k]))).join('') : ''}
+      ${r.hasStorm && r.play.breachLoop ? row('Breach のループが成立', t => pctTxt(r.play.breachLoop[t])) : ''}
       ${r.hasStorm && r.play.stormGW ? (() => {
         const g = r.play.stormGW, nm = g.names.join('・'), p = v => v == null ? '-' : pctTxt(v);
         return row(`${nm}を素引き（${pctTxt(g.share)}）: 撃てた率`, t => p(g.nat[t].can)) + row(`${nm}を素引き: ストーム8以上`, t => p(g.nat[t][8])) +
@@ -682,7 +683,7 @@
       if (r.play.inHand[2] < 0.5) tips.push({ level: 'warn', text: `3ターン目までに妨害を手札に持てていない率が${pctTxt(1 - r.play.inHand[2])}。相手の動きを止めたいなら、妨害の枚数か、引きにいくカードを見直してみて。` });
     } else tips.push({ level: 'info', text: '妨害（大カテゴリが【妨害】のカード）が入っていないよ。相手の動きに干渉しない、速さ勝負のデッキとして回した結果だよ。' });
 
-    if (r.hasStorm) html += `<p class="hint">ストームは、儀式・Lotus Petal・サーチ・唱え直し（Past in Flames・Beseech the Mirror から Gaea's Will）を普段は溜めておき、そのターンに決めに行ったら撃てるか・ストームはいくつかを見積もっています（ターンごとに別々の見積もりで、実際には撃ちません）。キャントリップで引くカードは数えないので、少し低めに出るよ。${r.play.stormGW ? `「素引き」の行は、${r.play.stormGW.names.join('・')}を最初の手札に持っていたゲームだけの率です（マリガンしなかった場合の参考）。` : ''}${(r.stormNoBlock || []).length ? `${r.stormNoBlock.join('・')}のコピーが効くのは、相手のブロッカーの数までです。` : ''}</p>`;
+    if (r.hasStorm) html += `<p class="hint">ストームは、儀式・Lotus Petal・サーチ・唱え直し（Past in Flames・Beseech the Mirror から Gaea's Will）を普段は溜めておき、そのターンに決めに行ったら撃てるか・ストームはいくつかを見積もっています（ターンごとに別々の見積もりで、実際には撃ちません）。キャントリップで引くカードは数えないので、少し低めに出るよ。${r.play.stormGW ? `「素引き」の行は、${r.play.stormGW.names.join('・')}を最初の手札に持っていたゲームだけの率です（マリガンしなかった場合の参考）。` : ''}${r.play.breachLoop ? '「Breach のループ」は、Underworld Breach と自分を削れる勝ち手段（Brain Freeze）と、脱出するたびにそのコスト以上のマナが出るカード（Black Lotus・儀式）がそろって、墓地を補充しながら脱出を続けられる率です（ストームは実質無限なので、ストームの表とは分けています）。' : ''}${(r.stormNoBlock || []).length ? `${r.stormNoBlock.join('・')}のコピーが効くのは、相手のブロッカーの数までです。` : ''}</p>`;
     html += `<p class="hint">相手が何もしない前提で、マリガンなし・7枚キープで${r.iters.toLocaleString()}回一人回しした結果。妨害のインスタント・ソーサリーは唱えずに構えたものとして数え（妨害のパーマネントは唱えて盤面に置きます）、効果を読み取れないカードは「唱えた」ことだけを記録しています。カードの使い方は簡単なルールで決めているので、上手な人が回すより少し低めに出ることがあるよ。</p>`;
     box.innerHTML = html;
     return tips;
@@ -1107,6 +1108,7 @@
         ${actRows(m.sim, brow)}
         ${m.sim.play.spells ? brow('唱えた呪文（回）', (s, i) => m.sim[s].spells[i + 2] || 0) : ''}
         ${m.sim.play.storm ? brow('ストームを撃てた率', (s, i) => m.sim[s].storm[i].can, pct) : ''}
+        ${m.sim.play.breachLoop ? brow('Breach のループが成立', (s, i) => m.sim[s].breachLoop[i], pct) : ''}
         ${m.sim.hasDisrupt ? brow('妨害を構える', (s, i) => m.sim[s].held[i], pct) : ''}
         ${m.sim.combos && m.sim.combos.length ? brow('コンボがそろう', (s, i) => m.sim[s].combo[i], pct) : ''}
         </table></div>`;

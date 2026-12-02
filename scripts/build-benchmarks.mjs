@@ -345,6 +345,7 @@ function simOf(ds) {
     spells: r2(s.spells.avg),
     // ストームのカードを持つデッキ: 3・4・5ターン目にストームのカードを撃てた率とストームの平均
     ...(s.storm.some(o => o.can > 0) ? { storm: [3, 4, 5].map(t => ({ can: +s.storm[t - 1].can.toFixed(2), avg: s.storm[t - 1].avg == null ? null : +s.storm[t - 1].avg.toFixed(1) })) } : {}),
+    ...(s.breachLoop && s.breachLoop.some(v => v > 0) ? { breachLoop: [3, 4, 5].map(t => +s.breachLoop[t - 1].toFixed(2)) } : {}),
     // 3・4・5ターン目に色ごとに出せるマナ（その色だけを出すとしたとき。Nykthos は信心の多い色）
     colorMana: [3, 4, 5].map(t => r2o(s.colorMana[t - 1])),
     // カーブどおりに唱えられる率（枚数で重み付け）と、払えなかった内訳
