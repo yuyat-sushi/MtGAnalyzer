@@ -430,6 +430,28 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   check('アンタップ', 'Snap は自分のクリーチャーがいなければ唱えない', !(sn.play.castBy.Snap || [0, 0, 0, 0, 0, 0])[5]);
 }
 
+// ---------- ストームの大量ドロー（2026-12-03 合意） ----------
+{
+  const deck = l => l.map(([q, n]) => ({ qty: q, card: card(n), cat: /^(Island|Mountain|Forest|Swamp)$/.test(n) ? 'land' : 'x' }));
+  const prep = n => ManaSim._test.prepare(deck([[4, n], [4, 'Island']]), []).cards.find(c => c.name === n);
+  check('大量ドロー', 'Ad Nauseam を読む', prep('Ad Nauseam').adNaus);
+  check('大量ドロー', 'Echo of Eons は引き直し', prep('Echo of Eons').wheel && !prep('Echo of Eons').untapLands);
+  check('大量ドロー', 'Time Spiral は引き直し＋土地を6つアンタップ', prep('Time Spiral').wheel && prep('Time Spiral').untapLands === 6);
+  check('大量ドロー', 'Necrodominance を読む', prep('Necrodominance').necro);
+  const at = (r, t) => r.play.storm[t];
+  // Ad Nauseam: 決めに行くターンに引いた儀式・勝ち手段を使える
+  const base = [[12, 'Dark Ritual'], [4, 'Lotus Petal'], [2, 'Tendrils of Agony'], [18, 'Ponder'], [20, 'Swamp']];
+  const ad = ManaSim.simulate(deck([...base, [4, 'Ad Nauseam']]), { iters: 500 });
+  const noAd = ManaSim.simulate(deck([...base, [4, 'Ponder']]), { iters: 500 });
+  check('大量ドロー', 'Ad Nauseam があると撃てる率とストームが上がる', at(ad, 4).can > at(noAd, 4).can + 0.05 && at(ad, 4).avg > at(noAd, 4).avg, `${at(noAd, 4).can.toFixed(2)}/${at(noAd, 4).avg.toFixed(1)} → ${at(ad, 4).can.toFixed(2)}/${at(ad, 4).avg.toFixed(1)}`);
+  // Necrodominance: ドロー・ステップを飛ばし、終了ステップに手札5枚まで引く
+  const nd = ManaSim.simulate(deck([[12, 'Necrodominance'], [24, 'Ponder'], [24, 'Swamp']]), { iters: 300 });
+  check('大量ドロー', 'Necrodominance を唱える', nd.play.castBy.Necrodominance[3] > 0.5);
+  // 引き直し: 手札が多いうちは唱えない
+  const ec = ManaSim.simulate(deck([[20, 'Echo of Eons'], [40, 'Island']]), { iters: 300 });
+  check('大量ドロー', 'Echo of Eons は手札が多いうちは唱えない（6ターン目までほぼ唱えない）', (ec.play.castBy['Echo of Eons'] || [0, 0, 0, 0, 0, 0])[5] < 0.2, (ec.play.castBy['Echo of Eons'] || []).join(','));
+}
+
 // ---------- 結果 ----------
 for (const r of results) console.log(r);
 console.log(`\n${pass} passed, ${fail} failed` + (todoFail + todoPass ? `, todo ${todoFail}（通るようになった todo: ${todoPass}）` : ''));
