@@ -432,6 +432,15 @@
     if (isLandCard(card)) return [];
     const t = frontOracle(card).toLowerCase(), out = [];
     if (/\baffinity for artifacts\b/.test(t)) out.push({ per: 'artifact', n: 1, kind: 'affinity' });
+    // アーティファクト以外への親和（クリーチャー・アーティファクト・クリーチャー・エンチャント・装備品（アーティファクトとして数える）・トークン・土地タイプ）。部族タイプは数えない
+    else {
+      const af = t.match(/\baffinity for (creatures|artifact creatures|enchantments|equipment|tokens|plains|islands|swamps|mountains|forests)\b/);
+      if (af) {
+        const w = af[1];
+        const LT = { plains: 'Plains', islands: 'Island', swamps: 'Swamp', mountains: 'Mountain', forests: 'Forest' };
+        out.push(LT[w] ? { per: 'landType', type: LT[w], n: 1, kind: 'affinity' } : { per: { creatures: 'creature', 'artifact creatures': 'artifactCreature', enchantments: 'enchantment', equipment: 'artifact', tokens: 'token' }[w], n: 1, kind: 'affinity' });
+      }
+    }
     if (/(^|\n|,)\s*improvise\b/.test(t)) out.push({ per: 'artifact', n: 1, kind: 'improvise' });
     if (/(^|\n|,)\s*convoke\b/.test(t)) out.push({ per: 'creature', n: 1, kind: 'convoke' });
     if (/(^|\n|,)\s*delve\b/.test(t)) out.push({ per: 'gy', n: 1, kind: 'delve' });
@@ -574,8 +583,10 @@
   function cyclingOf(card) {
     if (isLandCard(card)) return null;
     for (const line of frontOracle(card).split('\n')) {
-      const m = line.match(/^\s*(?:(Basic land|Land|Plains|Island|Swamp|Mountain|Forest|[A-Z][a-z]+)\s?)?cycling\s*(?:((?:\{[^}]+\})+)|[—-]\s*Pay (\d+) life)/i);
+      const m = line.match(/^\s*(?:(Basic land|Land|Plains|Island|Swamp|Mountain|Forest|[A-Z][a-z]+)\s?)?cycling\s*(?:((?:\{[^}]+\})+)|[—-]\s*Pay (\d+) life|[—-]\s*(Sacrifice a land))/i);
       if (!m) continue;
+      // 「Cycling—Sacrifice a land.」（Edge of Autumn）: 土地を1つ生け贄にして引く。土地が5つ以上あるときだけ使う
+      if (m[4]) return { cost: GENERIC(0), life: 0, spec: null, mv: 0, sacLand: true };
       const cost = m[2] ? costOf({ manaCost: m[2], cmc: symCount(m[2]) }) : GENERIC(0);
       const kind = (m[1] || '').toLowerCase();
       let spec = null;
@@ -598,10 +609,13 @@
     const text = frontOracle(card);
     for (const line of text.split('\n')) {
       let m;
-      if ((m = line.match(/^\s*(Evoke|Dash|Blitz|Surge|Emerge)\s*((?:\{[^}]+\})+)/i))) {
+      // 「Blitz—{2}{B}{B}, Pay 2 life.」（追加でライフを払う。手札を捨てるものは読まない）、「Emerge from artifact {5}{B}{B}」
+      if ((m = line.match(/^\s*(Evoke|Dash|Blitz|Surge|Emerge)(?: from (artifact))?\s*[—-]?\s*((?:\{[^}]+\})+)(?:,\s*Pay (\d+) life)?(,\s*Discard)?/i)) && !m[5]) {
         const kind = m[1].toLowerCase();
-        out.push({ kind, cost: costOf({ manaCost: m[2], cmc: symCount(m[2]) }), stays: !['evoke', 'dash', 'blitz'].includes(kind),
-          needSpell: kind === 'surge', needCreature: kind === 'emerge' });
+        const o = { kind, cost: costOf({ manaCost: m[3], cmc: symCount(m[3]) }), stays: !['evoke', 'dash', 'blitz'].includes(kind),
+          needSpell: kind === 'surge', needCreature: kind === 'emerge' && !m[2], needArtifact: kind === 'emerge' && !!m[2] };
+        if (m[4]) o.life = +m[4];
+        out.push(o);
         continue;
       }
       if ((m = line.match(/^\s*Evoke\s*[—-]\s*Exile an? (white|blue|black|red|green) card from your hand/i))) {
@@ -611,8 +625,21 @@
       // 「rather than pay this spell's mana cost」「cast this spell without paying its mana cost」
       if (/rather than pay this spell's mana cost|cast this spell without paying its mana cost/i.test(line)) {
         const o = { kind: 'alt', stays: true };
-        const ex = line.match(/exile an? (white|blue|black|red|green)?\s*(?:nonland )?card from your hand/i);
-        if (ex) o.pitch = ex[1] ? COLOR_WORDS[ex[1].toLowerCase()] : 'any';
+        const pre = line.split(/rather than|without paying/i)[0];
+        const NW = w => NUM[w.toLowerCase()] || 1;
+        // 手札から追放（Force of Will: 1枚、Commandeer: 同じ色を2枚、Disrupting Shoal: MV X の1枚。X は気にしない）
+        const ex = line.match(/exile (an?|two|three) (white|blue|black|red|green)?\s*(?:nonland )?cards?(?: with mana value X)? from your hand/i);
+        if (ex) { o.pitch = ex[2] ? COLOR_WORDS[ex[2].toLowerCase()] : 'any'; if (NW(ex[1]) > 1) o.pitchN = NW(ex[1]); }
+        let mm;
+        // 土地を戻す（Daze・Gush・Thwart）／土地を生け贄（Fireblast）
+        if ((mm = pre.match(/return (an?|one|two|three) ([A-Z][a-z]+?)s? you control to (?:its|their) owner's hand/))) o.bounce = { type: mm[2], n: NW(mm[1]) };
+        if ((mm = pre.match(/sacrifice (an?|one|two|three) ([A-Z][a-z]+?)s?\b(?! creature)/)) && LAND_TYPES.includes(mm[2])) o.sacLand = { type: mm[2], n: NW(mm[1]) };
+        // クリーチャーを生け贄（Flare of Malice: その色のトークンでないクリーチャー、Dark Triumph: 何でも）
+        if ((mm = pre.match(/sacrifice an? (nontoken )?(?:(white|blue|black|red|green) )?creature\b/i))) o.sacCreature = { color: mm[2] ? COLOR_WORDS[mm[2].toLowerCase()] : null, nontoken: !!mm[1] };
+        // 捨てる（Foil: 島のカードと別のカード、Abolish: 平地のカード）
+        if ((mm = pre.match(/discard an? ([A-Z][a-z]+) card( and another card)?/))) o.discard = { type: mm[1], n: mm[2] ? 2 : 1 };
+        // 手札に土地がなければ公開（Land Grant）
+        if (/if you have no land cards in hand, you may reveal your hand/i.test(pre)) o.noLandInHand = true;
         const lf = line.match(/pay (\d+) life/i);
         if (lf) o.life = +lf[1];
         const ct = line.match(/If you control an? ([A-Z][a-z]+)\b/);
@@ -621,8 +648,8 @@
         const mc = line.match(/(?:pay|paying) ((?:\{[^}]+\})+) rather than/i);
         if (mc) o.cost = costOf({ manaCost: mc[1], cmc: symCount(mc[1]) });
         // 読めない追加の支払い（生け贄・タップ・土地を戻すなど）があれば使わない
-        if (/sacrifice|tap an untapped|return (?:a|an|two|three) [^.]*? to (?:its|their) owner's hand|discard/i.test(line.split(/rather than|without paying/i)[0])) continue;
-        if (o.pitch || o.life || o.needType || o.cost || o.notMyTurn || /without paying/i.test(line)) out.push(o);
+        if ((/sacrifice/i.test(pre) && !o.sacLand && !o.sacCreature) || /\btap (?:an untapped|three|four|two)\b/i.test(pre) || (/to (?:its|their) owner's hand/i.test(pre) && !o.bounce) || (/discard/i.test(pre) && !o.discard)) continue;
+        if (o.pitch || o.life || o.needType || o.cost || o.notMyTurn || o.bounce || o.sacLand || o.sacCreature || o.discard || o.noLandInHand || /without paying/i.test(line)) out.push(o);
       }
     }
     return out;
@@ -984,6 +1011,10 @@
     const countFor = (per, type) => {
       if (per === 'artifact') return board.artifact + board.creatures.filter(x => x.artifact).length + bf.filter(l => /\bArtifact\b/.test(l.p.typeStr)).length;
       if (per === 'creature') return board.creatures.length;
+      if (per === 'artifactCreature') return board.creatures.filter(x => x.artifact).length;
+      if (per === 'enchantment') return board.enchantment;
+      if (per === 'token') return board.creatures.filter(x => x.token).length;
+      if (per === 'landType') return bf.filter(l => l.p.every || l.p.typeStr.includes(type)).length;
       if (per === 'gy') return gy.n;
       if (per === 'gyIS') return gy.is;
       if (per === 'domain') return BASIC_TYPES.filter(x => bf.some(l => l.p.every || l.p.typeStr.includes(x))).length;
@@ -1058,9 +1089,9 @@
       (pm.reduce || []).forEach(r => reducers.push(r));
       const front = String(c.name).split(' // ')[0];
       const tokName = t => `${t.power}/${t.toughness} トークン（${front}）`;
-      pm.etbTokens.forEach(t => board.creatures.push({ ...t, name: tokName(t) }));
+      pm.etbTokens.forEach(t => board.creatures.push({ ...t, name: tokName(t), token: true }));
       if (!pm.types.length) return;
-      if (pm.types.includes('creature')) board.creatures.push({ power: pm.power, toughness: pm.toughness, name: front, artifact: pm.types.includes('artifact') });
+      if (pm.types.includes('creature')) board.creatures.push({ power: pm.power, toughness: pm.toughness, name: front, artifact: pm.types.includes('artifact'), colors: c.card.colors || [] });
       ['artifact', 'enchantment', 'planeswalker', 'battle'].forEach(t => {
         if (pm.types.includes(t) && !pm.types.includes('creature')) { board[t]++; if (board.names[t]) board.names[t].push(front); }
       });
@@ -1283,16 +1314,27 @@
     };
     // 代替コストで唱えられるなら、その支払い方を返す。opts.held: 構える妨害として（相手のターンに唱える）見るとき
     // ピッチ（手札の同じ色のカードを追放）は、ほかに追放できるカードが手札にあるときだけ
-    const pitchFor = (c, color) => hand.find(x => x !== c && !x.land && (color === 'any' || (x.card.colors || []).includes(color)));
+    const pitchList = (c, color) => hand.filter(x => x !== c && !x.land && (color === 'any' || (x.card.colors || []).includes(color)));
+    const pitchFor = (c, color) => pitchList(c, color)[0];
+    // その土地タイプの土地（使い終わったものから）
+    const landsOfType = type => bf.filter(l => l.p.every || l.p.typeStr.includes(type)).sort((a, b) => b.used - a.used);
+    const creatureOk = (x, sc) => !(sc.nontoken && x.token) && (!sc.color || (x.colors || []).includes(sc.color));
     const altOpt = (c, opts = {}) => {
       for (const o of c.alts || []) {
         if (o.notMyTurn && !opts.held) continue;
         if (o.needSpell && !castThisTurn) continue;
         if (o.needCreature && !board.creatures.length) continue;
+        if (o.needArtifact && !countFor('artifact')) continue;
         if (o.needType && !hasType(bf, o.needType)) continue;
-        if (o.pitch && !pitchFor(c, o.pitch)) continue;
+        if (o.pitch && pitchList(c, o.pitch).length < (o.pitchN || 1)) continue;
+        if (o.bounce && landsOfType(o.bounce.type).length < o.bounce.n) continue;
+        if (o.sacLand && landsOfType(o.sacLand.type).length < o.sacLand.n) continue;
+        if (o.sacCreature && !board.creatures.some(x => creatureOk(x, o.sacCreature))) continue;
+        if (o.discard && !(hand.some(x => x !== c && x.land && x.p.typeStr.includes(o.discard.type)) && hand.filter(x => x !== c).length >= o.discard.n)) continue;
+        if (o.noLandInHand && hand.some(x => x.land)) continue;
         if (o.cost && !canPay(o.cost)) continue;
-        if (!opts.pitchOk && o.pitch && !c.disrupt) continue; // 2枚使うピッチは、妨害以外では一人回しで使わない
+        // 2枚使うピッチ・土地やクリーチャーの生け贄・手札を捨てるのは、妨害以外では一人回しで使わない。土地を戻す（Gush）と手札の公開は使う
+        if (!opts.pitchOk && (o.pitch || o.sacLand || o.sacCreature || o.discard) && !c.disrupt) continue;
         return o;
       }
       return null;
@@ -1307,7 +1349,16 @@
     const castFromHand = (c, alt) => {
       if (alt) {
         if (alt.cost && !pay(alt.cost)) return false;
-        if (alt.pitch) { const x = pitchFor(c, alt.pitch); if (!x) return false; hand.splice(hand.indexOf(x), 1); }
+        if (alt.pitch) { const xs = pitchList(c, alt.pitch).slice(0, alt.pitchN || 1); if (xs.length < (alt.pitchN || 1)) return false; xs.forEach(x => hand.splice(hand.indexOf(x), 1)); }
+        // 土地を戻す（手札へ）・生け贄（墓地へ）。使い終わった土地から
+        if (alt.bounce) landsOfType(alt.bounce.type).slice(0, alt.bounce.n).forEach(l => { bf.splice(bf.indexOf(l), 1); hand.push(l.card); });
+        if (alt.sacLand) landsOfType(alt.sacLand.type).slice(0, alt.sacLand.n).forEach(l => { bf.splice(bf.indexOf(l), 1); gy.n++; });
+        if (alt.sacCreature) { const i = board.creatures.findIndex(x => creatureOk(x, alt.sacCreature)); if (i >= 0) { board.creatures.splice(i, 1); gy.n++; } }
+        if (alt.discard) {
+          const l0 = hand.find(x => x !== c && x.land && x.p.typeStr.includes(alt.discard.type));
+          hand.splice(hand.indexOf(l0), 1); gy.n++;
+          if (alt.discard.n > 1) { const o2 = hand.find(x => x !== c && x.land) || hand.find(x => x !== c); if (o2) { hand.splice(hand.indexOf(o2), 1); gy.n++; } }
+        }
       } else {
         const cost = effCost(c);
         if (c.noCost || !pay(cost)) return false;
@@ -1418,6 +1469,7 @@
     // サイクリング: 払って墓地に置き、ランドサイクリングなら土地を手札に、それ以外は1枚引く
     const cycle = c => {
       if (!pay(c.cyc.cost)) return false;
+      if (c.cyc.sacLand) { const l = bf.slice().sort((a, b) => b.used - a.used)[0]; if (!l) return false; bf.splice(bf.indexOf(l), 1); gy.n++; }
       hand.splice(hand.indexOf(c), 1);
       gy.n++;
       castThisTurn++;
@@ -1663,7 +1715,7 @@
       }
       // 7. そのターンに唱えられるものがもう何もなければ、唱えられないカードをサイクリング（構える妨害は残す）
       if (lateCantrips) {
-        const cc = hand.find(c => c.cyc && !c.disrupt && !canPay(effCost(c)) && !altOpt(c) && canPay(c.cyc.cost));
+        const cc = hand.find(c => c.cyc && !c.disrupt && (c.cyc.sacLand ? bf.length >= 5 : !canPay(effCost(c)) && !altOpt(c) && canPay(c.cyc.cost)));
         if (cc) return cycle(cc);
       }
       return false;
