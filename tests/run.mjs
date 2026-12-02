@@ -404,6 +404,29 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   check('代替コスト', 'Fireblast（妨害でない）は山を生け贄にして一人回しでは唱えない', !(fb.play.castBy.Fireblast || [0, 0, 0, 0])[3], (fb.play.castBy.Fireblast || []).slice(0, 4).join(','));
 }
 
+// ---------- 引く・めくる・アンタップ（2026-12-03 合意） ----------
+{
+  const deck = l => l.map(([q, n]) => ({ qty: q, card: card(n), cat: /^(Island|Mountain|Forest|Swamp)$/.test(n) ? 'land' : 'x' }));
+  const prep = n => ManaSim._test.prepare(deck([[4, n], [4, 'Island']]), []).cards.find(c => c.name === n);
+  eq('引く', 'Deep Analysis（Target player draws two cards）は2枚引く', (prep('Deep Analysis').dig || {}).draw, 2);
+  eq('引く', 'Faithless Looting は2枚引いて2枚捨てる', (prep('Faithless Looting').dig || {}).discard, 2);
+  eq('めくる', 'Reckless Impulse は2枚を次のターンの終わりまで', JSON.stringify((prep('Reckless Impulse').dig || {}).impulse), JSON.stringify({ n: 2, next: true }));
+  eq('めくる', 'Glimpse the Impossible は3枚をこのターン', JSON.stringify((prep('Glimpse the Impossible').dig || {}).impulse), JSON.stringify({ n: 3, next: false }));
+  eq('アンタップ', 'Frantic Search は土地を3つアンタップ', prep('Frantic Search').untapLands, 3);
+  eq('アンタップ', 'Turnabout は土地をすべてアンタップ', prep('Turnabout').untapLands, 99);
+  check('アンタップ', 'Snap は戻す自分のクリーチャーが要る', prep('Snap').untapLands === 2 && prep('Snap').needOwnCreature);
+  // 重いドロー（4マナ）も唱える
+  const da = ManaSim.simulate(deck([[8, 'Deep Analysis'], [24, 'Ponder'], [28, 'Island']]), { iters: 300 });
+  check('引く', 'Deep Analysis（4マナ）を一人回しで唱える', da.play.castBy['Deep Analysis'][4] > 0.5, da.play.castBy['Deep Analysis'].slice(0, 5).map(v => v.toFixed(2)).join(','));
+  // めくったカードもプレイできる
+  const imp = ManaSim.simulate(deck([[16, 'Reckless Impulse'], [4, 'Lightning Bolt'], [16, 'Daze'], [24, 'Mountain']]), { iters: 600 });
+  const noImp = ManaSim.simulate(deck([[16, 'Daze'], [4, 'Lightning Bolt'], [16, 'Daze'], [24, 'Mountain']]), { iters: 600 });
+  check('めくる', 'めくったカードもプレイできる（Lightning Bolt を唱える率が上がる）', imp.play.castBy['Lightning Bolt'][3] > noImp.play.castBy['Lightning Bolt'][3] + 0.03, `${noImp.play.castBy['Lightning Bolt'][3].toFixed(2)} → ${imp.play.castBy['Lightning Bolt'][3].toFixed(2)}`);
+  // Snap: 自分のクリーチャーがいなければ唱えない
+  const sn = ManaSim.simulate(deck([[8, 'Snap'], [24, 'Ponder'], [28, 'Island']]), { iters: 200 });
+  check('アンタップ', 'Snap は自分のクリーチャーがいなければ唱えない', !(sn.play.castBy.Snap || [0, 0, 0, 0, 0, 0])[5]);
+}
+
 // ---------- 結果 ----------
 for (const r of results) console.log(r);
 console.log(`\n${pass} passed, ${fail} failed` + (todoFail + todoPass ? `, todo ${todoFail}（通るようになった todo: ${todoPass}）` : ''));
