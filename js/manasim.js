@@ -296,6 +296,8 @@
   // treasure: 唱えたとき・出たときに出る宝物・落とし子の数、combat: 攻撃・戦闘ダメージで毎ターン出る宝物の数
   // 撃てばストームがいくつかを出すストームのカードの使われ方（勝ち手段・コンボの始動役・エンジン）
   const STORM_SHOT = ['finish', 'combo', 'engine'];
+  // 色・種類つきのサーチ（tutorFind）で探せるカードか
+  const findOk = (f, x) => (!f.color || (x.card.colors || []).includes(f.color)) && new RegExp(`\\b${f.type}\\b`).test(frontType(x.card));
   function fastSpec(c) {
     if (!Tags || isLandCard(c)) return null;
     const name = String(c.name || '').split(' // ')[0].toLowerCase();
@@ -757,6 +759,11 @@
       info.recast = land ? null : /\bcast spells from your graveyard\b/i.test(frontOracle(c)) ? 'all' : /\binstant and sorcery cards? in your graveyard gains? flashback\b/i.test(frontOracle(c)) ? 'is' : null;
       // tutorHand: 好きなカードを手札に持ってくる（Demonic Tutor・Infernal Tutor の暗黒）
       info.tutorHand = !land && !info.tutorCast && /\bsearch your library for a card, (?:reveal it, )?put (?:that card|it) into your hand\b/i.test(frontOracle(c));
+      // tutorFind: 色・種類つきで手札に持ってくるサーチ（Merchant Scroll: 青いインスタント）。{ color, type }
+      const tf = !land && !info.tutorCast && !info.tutorHand && frontOracle(c).match(/\bsearch your library for an? (?:(white|blue|black|red|green) )?(instant|sorcery|artifact|creature|enchantment|planeswalker) card, (?:reveal (?:it|that card), )?put (?:that card|it) into your hand\b/i);
+      info.tutorFind = tf ? { color: tf[1] ? COLOR_WORDS[tf[1].toLowerCase()] : null, type: tf[2][0].toUpperCase() + tf[2].slice(1).toLowerCase() } : null;
+      // Gifts Ungiven: 違う名前のカードを4枚探し、相手が2枚を手札に、残りを墓地に（Breach があれば墓地の2枚も脱出で使える）
+      info.gifts = !land && /\bsearch your library for up to four cards with different names\b/i.test(frontOracle(c));
       // manaNeutral: 唱えてもマナが増えも減りもしない儀式（Manamorphose）。ストームは1つ増える
       info.manaNeutral = !land && !(info.fast && info.fast.hand) && /\b(Instant|Sorcery)\b/.test(frontType(c)) && /(?:^|\n)Add (?:\{[^}]+\}|one|two|three)/.test(frontOracle(c));
       // led: 手札を捨ててマナを出す（Lion's Eye Diamond）。最後にストームのカードを払うときだけ使える
@@ -1838,13 +1845,45 @@
       // Brain Freeze で自分を削って墓地を補充しながら続けられる（ストームは実質無限）。成立した率を別に出す
       const gyObjs = () => [...used.filter(c => !(c.fast && c.fast.hand && c.fast.hand.kind === 'exile') && !c.led), ...gyList];
       const gain = c => { const fh = c.fast && c.fast.hand; if (fh && fh.kind === 'petal') return fh.amt; if (fh && fh.kind === 'ritual') return fh.amt; if (c.manaNeutral) return 0; return -costN(c); };
+      // ループのパーツ（Breach・Brain Freeze・マナが出るカード）が手札にも墓地にもなければ、サーチで探す。
+      // なんでも探せるサーチ（Demonic Tutor）は1枚、色・種類つき（Merchant Scroll）は合うものを1枚、Gifts Ungiven は Breach を唱えたあとなら残りのパーツを全部
+      // （Breach がないときの Gifts は、相手が Breach を墓地に送るのでループは成立しない扱い）
+      const loopCheck = () => {
+        const tutors = h.filter(c => (c.tutorHand || c.tutorFind || c.gifts) && okCol(c));
+        const usedT = new Set();
+        let R = st.R;
+        const fetch = (pred, gifts) => {
+          const x = lib.find(pred);
+          if (!x) return null;
+          const t = byCost(tutors.filter(t => !usedT.has(t) && (t.tutorHand || (t.tutorFind && findOk(t.tutorFind, x)) || (gifts && t.gifts))))[0];
+          if (!t) return null;
+          usedT.add(t); R -= costN(t); return x;
+        };
+        const pool = [...h, ...gyObjs()];
+        let brc = h.find(c => c.breach) || fetch(c => c.breach, false);
+        if (!brc) return false;
+        R -= costN(brc);
+        let mill = pool.find(c => c.stormRole === 'finish' && c.selfMill);
+        const millCost = mill ? costN(mill) : Math.min(99, ...lib.filter(c => c.stormRole === 'finish' && c.selfMill).map(costN));
+        const isEngine = c => isFuel(c) && !c.led && gain(c) >= millCost;
+        let engine = [...gyObjs(), ...h].find(isEngine);
+        // 両方ないときは、Gifts 1枚で両方
+        if (!mill && !engine) {
+          const g = tutors.find(t => t.gifts && !usedT.has(t));
+          const m = lib.find(c => c.stormRole === 'finish' && c.selfMill), e = lib.find(isEngine);
+          if (g && m && e) { usedT.add(g); R -= costN(g); mill = m; engine = e; }
+        }
+        if (!mill) mill = fetch(c => c.stormRole === 'finish' && c.selfMill, true);
+        if (!engine) engine = fetch(isEngine, true);
+        if (!mill || !engine) return false;
+        return R >= costN(mill) && (h.includes(mill) || gy.n + used.length + usedT.size >= 4);
+      };
       const br = h.find(c => c.breach && st.R >= costN(c) && okCol(c));
       let breachOn = false;
+      if (!br && h.some(c => c.tutorHand) && loopCheck()) breachLoop = true; // Breach もサーチで持ってくる
       if (br) {
         const R1 = st.R - costN(br);
-        const mill = [...h, ...gyObjs()].find(c => c.stormRole === 'finish' && c.selfMill);
-        const engines = [...gyObjs(), ...h.filter(c => isFuel(c) && !c.led)];
-        const loop = !!mill && engines.some(c => gain(c) >= costN(mill)) && R1 >= costN(mill) && (h.includes(mill) || gy.n + used.length >= 4);
+        const loop = loopCheck();
         // 唱えるのは、ループが成立するか、脱出に使える墓地（3枚以上の追放＋脱出するカード）があるときだけ
         if (loop || gy.n + used.length >= 4) { st.R = R1; st.n++; h.splice(h.indexOf(br), 1); breachOn = true; breachLoop = loop; }
       }
@@ -1869,6 +1908,8 @@
       const lf = byCost(libShots)[0];
       if (lf) {
         h.filter(c => c.tutorHand).forEach(t => routes.push({ need: costN(t) + costN(lf), pips: [...colPips(t), ...colPips(lf)], add: 1, by: t }));
+        // 色・種類つきのサーチ（Merchant Scroll で Brain Freeze）
+        h.filter(c => c.tutorFind).forEach(t => { const x = byCost(libShots.filter(y => findOk(t.tutorFind, y)))[0]; if (x) routes.push({ need: costN(t) + costN(x), pips: [...colPips(t), ...colPips(x)], add: 1, by: t }); });
         h.filter(c => c.tutorCast).forEach(t => {
           const free = libShots.some(x => Math.round(x.cmc) <= t.tutorCast.mvMax) ? bargainCost(t) : null;
           routes.push(free != null ? { need: costN(t) + free, pips: colPips(t), add: 1, by: t } : { need: costN(t) + costN(lf), pips: [...colPips(t), ...colPips(lf)], add: 1, by: t });
@@ -2311,7 +2352,7 @@
     deck.sideShots = deck.cards.some(c => c.wish) ? sideCards.filter(x => deck.cards.some(c => c.wish && wishOk(c.wish, x))) : [];
     deck.wishOk = wishOk;
     deck.stormDeck = deck.cards.some(c => STORM_SHOT.includes(c.stormRole)) || deck.sideShots.length > 0;
-    deck.cards.forEach(c => { c.stormHold = deck.stormDeck && !c.land && !!((c.fast && c.fast.hand) || c.tutorCast || c.tutorHand || (c.recast && !c.noCost) || c.manaNeutral || c.tide || c.untapLands || c.adNaus || c.wheel || c.breach || (c.wish && deck.sideShots.length)); });
+    deck.cards.forEach(c => { c.stormHold = deck.stormDeck && !c.land && !!((c.fast && c.fast.hand) || c.tutorCast || c.tutorHand || (c.recast && !c.noCost) || c.manaNeutral || c.tide || c.untapLands || c.adNaus || c.wheel || c.breach || c.tutorFind || c.gifts || (c.wish && deck.sideShots.length)); });
     deck.hasBreach = deck.stormDeck && deck.cards.some(c => c.breach);
     // 墓地から唱え直すカード（Gaea's Will）を素引きした手札かどうかで、ストームの結果を分けて出す
     deck.gwNames = deck.stormDeck ? [...new Set(deck.cards.filter(c => c.recast && c.noCost).map(c => c.name))] : [];

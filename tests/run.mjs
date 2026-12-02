@@ -466,6 +466,22 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   check('Breach', '脱出でストームが増える（唱えられない埋め草と比べて）', br.play.storm[4].avg > noBr.play.storm[4].avg, `${noBr.play.storm[4].avg.toFixed(1)} → ${br.play.storm[4].avg.toFixed(1)}`);
 }
 
+// ---------- Breach のループのパーツをサーチで探す（2026-12-03 合意） ----------
+{
+  const deck = l => l.map(([q, n]) => ({ qty: q, card: card(n), cat: /^(Island|Volcanic Island)$/.test(n) ? 'land' : 'x' }));
+  const prep = n => ManaSim._test.prepare(deck([[4, n], [4, 'Island']]), []).cards.find(c => c.name === n);
+  eq('サーチ', 'Merchant Scroll は青いインスタントを探す', JSON.stringify(prep('Merchant Scroll').tutorFind), JSON.stringify({ color: 'U', type: 'Instant' }));
+  check('サーチ', 'Gifts Ungiven を読む', prep('Gifts Ungiven').gifts);
+  const base = [[1, 'Brain Freeze'], [1, 'Black Lotus'], [2, 'Underworld Breach'], [8, 'Ponder'], [8, 'Brainstorm'], [8, 'Dark Ritual'], [20, 'Volcanic Island']];
+  const tut = ManaSim.simulate(deck([...base, [4, 'Demonic Tutor'], [4, 'Merchant Scroll'], [4, 'Gifts Ungiven']]), { iters: 600 });
+  const noTut = ManaSim.simulate(deck([...base, [12, 'Fireblast']]), { iters: 600 });
+  check('サーチ', 'サーチでループのパーツを探すとループの率が上がる', tut.play.breachLoop[4] > noTut.play.breachLoop[4] + 0.05, `${noTut.play.breachLoop[4].toFixed(2)} → ${tut.play.breachLoop[4].toFixed(2)}`);
+  // Merchant Scroll で Brain Freeze を持ってきて撃つ（ループでない普段の撃ち方）
+  const ms = ManaSim.simulate(deck([[1, 'Brain Freeze'], [8, 'Merchant Scroll'], [12, 'Dark Ritual'], [19, 'Ponder'], [20, 'Volcanic Island']]), { iters: 600 });
+  const noMs = ManaSim.simulate(deck([[1, 'Brain Freeze'], [8, 'Fireblast'], [12, 'Dark Ritual'], [19, 'Ponder'], [20, 'Volcanic Island']]), { iters: 600 });
+  check('サーチ', 'Merchant Scroll で Brain Freeze を持ってきて撃てる', ms.play.storm[3].can > noMs.play.storm[3].can + 0.2, `${noMs.play.storm[3].can.toFixed(2)} → ${ms.play.storm[3].can.toFixed(2)}`);
+}
+
 // ---------- 結果 ----------
 for (const r of results) console.log(r);
 console.log(`\n${pass} passed, ${fail} failed` + (todoFail + todoPass ? `, todo ${todoFail}（通るようになった todo: ${todoPass}）` : ''));
