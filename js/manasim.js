@@ -1700,7 +1700,8 @@
       const rc = hand.find(c => c.rock && canPay(effCost(c)));
       if (rc) { castFromHand(rc); rocks.push({ amt: rc.rock.amt, colors: rc.rock.colors, sick: rc.rock.creature, used: 0 }); return true; }
       // 4. 土地がないときの占術・キャントリップ
-      const digs = hand.filter(c => c.dig && !c.search && !c.stormHold && !c.disrupt && (c.dig.draw || c.dig.scry || c.dig.dig || c.dig.impulse) && !(c.needOwnCreature && !board.creatures.length) && (canPay(effCost(c)) || altOpt(c)));
+      // 妨害のドローは、軽いもの（2マナ以下: Prismari Charm など）は今までどおりキャントリップとして唱え、重いものは構える
+      const digs = hand.filter(c => c.dig && !c.search && !c.stormHold && !(c.disrupt && costN(c) > 2) && (c.dig.draw || c.dig.scry || c.dig.dig || c.dig.impulse) && !(c.needOwnCreature && !board.creatures.length) && (canPay(effCost(c)) || altOpt(c)));
       const castDig = c => {
         castFromHand(c, canPay(effCost(c)) ? null : altOpt(c));
         const d = c.dig;
