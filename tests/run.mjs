@@ -482,6 +482,27 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   check('サーチ', 'Merchant Scroll で Brain Freeze を持ってきて撃てる', ms.play.storm[3].can > noMs.play.storm[3].can + 0.2, `${noMs.play.storm[3].can.toFixed(2)} → ${ms.play.storm[3].can.toFixed(2)}`);
 }
 
+// ---------- 土地のないデッキ・両面カードの土地（2026-12-03 合意） ----------
+{
+  // テスト用の架空のカード（両面の裏が土地）
+  const mdfc = { name: 'Test Flood // Test Cove', faceNames: ['Test Flood', 'Test Cove'], typeLine: 'Sorcery // Land', oracle: 'Draw seven cards.\n//\n{T}: Add {U}.', manaCost: '{6}{U} // ', cmc: 7, colors: ['U'], producedMana: ['U'], layout: 'modal_dfc' };
+  const deck = l => l.map(([q, n]) => ({ qty: q, card: typeof n === 'string' ? card(n) : n, cat: n === 'Island' ? 'land' : 'x' }));
+  const md = ManaSim._test.prepare(deck([[4, mdfc]]), []).cards[0];
+  check('両面の土地', '裏が土地の両面カードを読む', !!md.mdfc && md.mdfc.p.colors.includes('U') && !md.land);
+  // 土地0枚・両面カードだけのデッキも一人回しする
+  const r = ManaSim.simulate(deck([[20, mdfc], [20, 'Ponder'], [20, 'Lotus Petal']]), { iters: 300 });
+  check('両面の土地', '土地が0枚のデッキも一人回しする', !!r);
+  check('両面の土地', '手札に土地がなければ両面カードを土地として置く', r && r.play.avg[2] >= 2, r && r.play.avg.slice(0, 3).map(v => v.toFixed(2)).join(','));
+  // 土地があれば両面カードは土地として置かない（土地を優先）
+  const r2 = ManaSim.simulate(deck([[4, mdfc], [24, 'Island'], [32, 'Ponder']]), { iters: 300 });
+  const r3 = ManaSim.simulate(deck([[4, 'Fireblast'], [24, 'Island'], [32, 'Ponder']]), { iters: 300 });
+  check('両面の土地', '土地が足りるデッキではマナはほとんど変わらない', Math.abs(r2.play.avg[2] - r3.play.avg[2]) < 0.15, `${r3.play.avg[2].toFixed(2)} → ${r2.play.avg[2].toFixed(2)}`);
+  // キープ: 両面カードを土地として数える
+  const hand = ManaSim._test.prepare(deck([[1, mdfc], [1, 'Island'], [5, 'Ponder']]), []).cards;
+  const hand2 = ManaSim._test.prepare(deck([[2, mdfc], [5, 'Ponder']]), []).cards;
+  check('両面の土地', '両面カードの土地でもキープできる', ManaSim._test.keepable(hand2, { cards: hand2, lands: [] }) === true);
+}
+
 // ---------- 結果 ----------
 for (const r of results) console.log(r);
 console.log(`\n${pass} passed, ${fail} failed` + (todoFail + todoPass ? `, todo ${todoFail}（通るようになった todo: ${todoPass}）` : ''));
