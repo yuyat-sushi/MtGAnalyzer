@@ -1114,7 +1114,7 @@
       if (!pm) return;
       if (pm.amulet) untapFx.amulet++;
       if (pm.landsUntapped) untapFx.lands = true;
-      if (c.necro) necroOn = true;
+      if (c.necro) { necroOn = true; if (!necroSnap) necroSnap = { n: gy.n, is: gy.is, len: gyList.length }; }
       if (pm.extraDrops) { extraDrops += pm.extraDrops; landsLeft += pm.extraDrops; landDrop = landsLeft > 0; }
       if (pm.putLand) {
         // 手札の土地を1枚戦場に出す（土地プレイは使わない）。置く土地の選び方は土地プレイと同じ
@@ -1220,6 +1220,8 @@
     // めくってプレイしたカードの期限（このターンの終わりに消える: ターン番号）
     const impulse = new Map();
     let necroOn = false; // Necrodominance が戦場にある
+    let necroSnap = null; // Necrodominance が出たときの墓地（そのあと墓地に行くカードは追放される）
+    const necroExile = () => { if (necroSnap) { gy.n = necroSnap.n; gy.is = necroSnap.is; gyList.length = Math.min(gyList.length, necroSnap.len); } };
     let turnEnded = false; // Day's Undoing でターンを終えた
     // 引いたあとに捨てる: 置ききれない土地（2枚目以降）から、なければ重い呪文から
     // 引き直し: 手札と墓地のインスタント・ソーサリーをライブラリーに戻して切り直し、7枚引く
@@ -1632,6 +1634,7 @@
     };
     // 1回分の行動。何かしたら true
     const step = (lateCantrips) => {
+      necroExile(); // Necrodominance: 墓地に行くカードは追放
       if (turnEnded) return false;
       // 1. 戦場にあるサーチの起動（Expedition Map など）
       const pi = perms.findIndex(x => x.ready && useful(x.spec) && canPay(GENERIC(x.spec.ability.cost)));
@@ -1829,6 +1832,7 @@
     let breachLoop = false; // 直前の goOff で Breach のループが成立したか
     const goOff = () => {
       breachLoop = false;
+      necroExile();
       const srcs = sources();
       const st = { R: srcs.reduce((s, x) => s + x.amt, 0), led: 0, n: spellsNow, cols: new Set(srcs.flatMap(x => x.colors)) };
       const addCols = cs => cs.forEach(k => st.cols.add(k));
@@ -2075,6 +2079,9 @@
       for (const [x, until] of impulse) { if (until <= turn) { impulse.delete(x); const i = hand.indexOf(x); if (i >= 0) hand.splice(i, 1); } }
       // Necrodominance: 終了ステップに手札が5枚になるまで引く（そのぶんライフを払う）
       if (necroOn && hand.length < 5) draw(5 - hand.length);
+      // Necrodominance: 手札の上限は5枚（クリンナップで多い分を捨てる。捨てたカードは追放）
+      if (necroOn && hand.length > 5) discardN(hand.length - 5);
+      necroExile();
       g.oppCast.push(oppCastTotal);
       // 集計: 出せるマナ（使った分も含む）、何もできなかったか、使い残し、妨害を構えられたか
       const total = manaOf(bf) + rocks.reduce((s, r) => s + (r.sick ? 0 : r.amt), 0) + (floated ? floated.amt : 0);

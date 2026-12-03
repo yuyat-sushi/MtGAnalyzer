@@ -529,6 +529,15 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   check('フラッシュバック', '捨てた Echo of Eons をフラッシュバックで唱える', at(fb, 'Echo of Eons') > at(nofb, 'Echo Without Flashback') + 0.05, `${at(nofb, 'Echo Without Flashback').toFixed(2)} → ${at(fb, 'Echo of Eons').toFixed(2)}`);
 }
 
+// ---------- Necrodominance の手札の上限 ----------
+{
+  const deck = l => l.map(([q, n]) => ({ qty: q, card: card(n), cat: /Swamp|Island/.test(n) ? 'land' : 'x' }));
+  const r = ManaSim.simulate(deck([[12, 'Necrodominance'], [12, 'Brainstorm'], [12, 'Dark Ritual'], [12, 'Swamp'], [12, 'Volcanic Island']]), { iters: 200, trace: 20 });
+  let over = 0, turns = 0;
+  r.play.traces.forEach(g => { let on = false; g.forEach(t => { if ((t.cast || []).includes('Necrodominance')) on = true; else if (on) { turns++; if (t.hand.length > 5) over++; } }); });
+  check('Necrodominance', 'Necrodominance が出たあとは手札が5枚を超えない', turns > 10 && over === 0, `${over}/${turns}`);
+}
+
 // ---------- 結果 ----------
 for (const r of results) console.log(r);
 console.log(`\n${pass} passed, ${fail} failed` + (todoFail + todoPass ? `, todo ${todoFail}（通るようになった todo: ${todoPass}）` : ''));
