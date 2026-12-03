@@ -791,6 +791,9 @@
       info.wheel = !land && /\bshuffles? (?:their|your) hand and graveyard into (?:their|your) library, then draws? seven cards\b/i.test(frontOracle(c));
       // 「If it's your turn, end the turn.」（Day's Undoing）: 唱えたらそのターンはもう何もしない
       info.endTurn = !land && /\bif it's your turn, end the turn\b/i.test(frontOracle(c));
+      // フラッシュバック（マナだけのもの）: 墓地から唱えるコスト
+      const fb = !land && frontOracle(c).match(/(?:^|\n)Flashback ((?:\{[^}]+\})+)/);
+      info.flashback = fb ? costOf({ manaCost: fb[1], cmc: symCount(fb[1]) }) : null;
       info.necro = !land && /\bskip your draw step\b/i.test(frontOracle(c)) && /\bat the beginning of your end step, you may pay any amount of life\. If you do, draw that many cards\b/i.test(frontOracle(c));
       // Underworld Breach: 墓地の土地以外のカードが脱出を持つ（マナ・コスト＋墓地のほかのカード3枚を追放）
       info.breach = !land && /\beach nonland card in your graveyard has escape\b/i.test(frontOracle(c));
@@ -1219,12 +1222,18 @@
     let necroOn = false; // Necrodominance が戦場にある
     let turnEnded = false; // Day's Undoing でターンを終えた
     // 引いたあとに捨てる: 置ききれない土地（2枚目以降）から、なければ重い呪文から
+    // 引き直し: 手札と墓地のインスタント・ソーサリーをライブラリーに戻して切り直し、7枚引く
+    const doWheel = () => {
+      hand.splice(0).forEach(x => { impulse.delete(x); lib.push(x); });
+      lib.push(...gyList.splice(0)); gy.n = 0; gy.is = 0;
+      shuffle(lib, rng); draw(7);
+    };
     const discardN = n => {
       for (let i = 0; i < n && hand.length; i++) {
         const lands = hand.filter(x => x.land);
         const pick = lands.length > 1 ? lands[lands.length - 1] : hand.filter(x => !x.land).sort((a, b) => b.cmc - a.cmc)[0] || hand[hand.length - 1];
         hand.splice(hand.indexOf(pick), 1); gy.n++;
-        if (!pick.land && /\b(Instant|Sorcery)\b/.test(frontType(pick.card))) gy.is++;
+        if (!pick.land && /\b(Instant|Sorcery)\b/.test(frontType(pick.card))) { gy.is++; gyList.push(pick); } // 墓地から唱え直す・フラッシュバックできる
       }
     };
     const dig = (n, landOk) => {
@@ -1434,11 +1443,7 @@
         if (c.needOwnCreature && board.creatures.length) { const i = board.creatures.reduce((bi, x, k, a) => (x.power < a[bi].power ? k : bi), 0); board.creatures.splice(i, 1); }
       }
       // 引き直し（Echo of Eons・Time Spiral）: 手札と墓地のインスタント・ソーサリーをライブラリーに戻して切り直し、7枚引く
-      if (c.wheel) {
-        hand.splice(0).forEach(x => { impulse.delete(x); lib.push(x); });
-        lib.push(...gyList.splice(0)); gy.n = 0; gy.is = 0;
-        shuffle(lib, rng); draw(7);
-      }
+      if (c.wheel) doWheel();
       if (c.ld) { if (c.ld.always) ev.ld++; if (!alt && c.ld.kicker && payKicker(c.ld.kicker)) ev.ld++; }
       if (c.oppGy) pendingOppGy += c.oppGy;
       if (!(c.name in g.cast)) g.via[c.name] = alt ? 'alt' : 'hard';
@@ -1781,6 +1786,11 @@
         const du = hand.find(c => c.endTurn && c.wheel && hand.length - 1 <= 2 && !c.stormHold && canPay(effCost(c)) && !digs.some(d => d !== c && canPay(effCost(d))));
         if (du) { castFromHand(du); turnEnded = true; return true; }
       }
+      // 5c. 引き直しのフラッシュバック（Echo of Eons）: 手札が2枚以下で、ほかに唱えるものがなくなってから、墓地から唱える（そのあと追放）
+      if (lateCantrips && hand.length <= 2 && !digs.some(d => canPay(effCost(d)))) {
+        const ef = gyList.find(c => c.wheel && c.flashback && !c.endTurn && !c.stormHold && canPay(c.flashback));
+        if (ef) { pay(ef.flashback); gyList.splice(gyList.indexOf(ef), 1); gy.n--; gy.is--; record(ef); doWheel(); return true; }
+      }
       // 6. 余ったマナで占術・キャントリップ
       if (lateCantrips && digs.length) return castDig(digs.slice().sort((a, b) => costN(b) - costN(a))[0]);
       // 6b. Urza's Saga の2章（出た次のターン）: 呪文を優先し、余った土地・マナ・アーティファクトのマナ（即席マナは使わない）で構築物を出す
@@ -1916,9 +1926,14 @@
         if (loop || gy.n + used.length >= 4) { st.R = R1; st.n++; h.splice(h.indexOf(br), 1); breachOn = true; breachLoop = loop; }
       }
       // 引き直し（Echo of Eons・Time Spiral）: 手札に撃ち方がないときだけ。手札を戻して7枚引く（Time Spiral は土地を6つアンタップ）
-      const wh = !h.some(c => STORM_SHOT.includes(c.stormRole) || c.tutorHand || c.tutorCast || c.wish) && h.find(c => c.wheel && !c.endTurn && st.R >= costN(c) && okCol(c));
+      const noShot = !h.some(c => STORM_SHOT.includes(c.stormRole) || c.tutorHand || c.tutorCast || c.wish);
+      // 墓地の引き直しはフラッシュバックで（Echo of Eons）
+      const fbCost = c => { const k = c.flashback; return k.generic + Object.values(k.pips).reduce((a, b) => a + b, 0); };
+      const whHand = noShot && h.find(c => c.wheel && !c.endTurn && st.R >= costN(c) && okCol(c));
+      const whGy = noShot && !whHand && gyList.find(c => c.wheel && c.flashback && !c.endTurn && st.R >= fbCost(c));
+      const wh = whHand || whGy;
       if (wh) {
-        st.R -= costN(wh); st.n++;
+        st.R -= whHand ? costN(wh) : fbCost(wh); st.n++;
         if (wh.untapLands) st.R += Math.min(wh.untapLands, bf.filter(l => !l.sick).length);
         h.length = 0;
         const got = [];
