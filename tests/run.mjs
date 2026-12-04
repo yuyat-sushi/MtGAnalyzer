@@ -166,6 +166,29 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   check('土地の役割', '土地の数は役割があっても土地のまま', a.lands === 25, a.lands);
 }
 
+// ---------- 土地の性質タグ（2026-12-04 合意） ----------
+{
+  const lp = n => Roles.landProps(card(n));
+  const same = (n, want) => eq('土地の性質', n, JSON.stringify(lp(n)), JSON.stringify(want));
+  same('Volcanic Island', ['t:Mountain', 't:Island']); // 基本土地タイプを色より優先
+  same('Sacred Foundry', ['t:Mountain', 't:Plains', 'cond']); // ショックは条件付き
+  same('Glacial Fortress', ['c:U', 'c:W', 'cond']); // チェックランド
+  same('Indatha Triome', ['t:Plains', 't:Forest', 't:Swamp', 'tapped']);
+  same('Simic Growth Chamber', ['c:G', 'c:U', 'tapped']); // バウンスランド
+  same('Arid Mesa', ['fetch']);
+  same('Mutavault', ['c:C']);
+  same('Lightning Bolt', []);
+  const fabled = { name: 'Test Fabled Fetch', typeLine: 'Land', oracle: '{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.', producedMana: [], layout: 'normal' };
+  eq('土地の性質', 'タップインで出すフェッチは確定タップインも付く', JSON.stringify(Roles.landProps(fabled)), JSON.stringify(['tapped', 'fetch']));
+  const ents = [['Volcanic Island', 4], ['Sacred Foundry', 2], ['Arid Mesa', 4], ['Lightning Bolt', 4]].map(([n, q]) => {
+    const r = Roles.inspect(card(n)).roles; return { qty: q, card: card(n), roles: r, cat: Roles.categoryOf(r) };
+  });
+  const a = Roles.analyze(ents, 'modern');
+  eq('土地の性質', '内訳: 山', a.landPropCount['t:Mountain'], 6);
+  eq('土地の性質', '内訳: フェッチ', a.landPropCount.fetch, 4);
+  eq('土地の性質', '内訳: 条件付き', a.landPropCount.cond, 2);
+}
+
 // ---------- 一人回し（ManaSim.simulate） ----------
 {
   const deck = list => list.map(([qty, n, cat]) => ({ qty, card: card(n), cat }));
@@ -582,6 +605,24 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   const fb = ManaSim.simulate(deck([[8, 'Deep Analysis'], [30, 'Island'], [22, 'Fireblast']]), { iters: 300 });
   const nofb = ManaSim.simulate(deck([[8, noFb], [30, 'Island'], [22, 'Fireblast']]), { iters: 300 });
   check('フラッシュバック', '余ったマナで墓地の Deep Analysis をフラッシュバックする', fb.play.spells.avg[5] > nofb.play.spells.avg[5] + 0.3, `${nofb.play.spells.avg[5].toFixed(2)} → ${fb.play.spells.avg[5].toFixed(2)}`);
+}
+
+// ---------- 土地のサイクリング（2026-12-04 合意） ----------
+{
+  const ent = l => l.map(([q, c]) => ({ qty: q, card: typeof c === 'string' ? card(c) : c, cat: /Land/.test((typeof c === 'string' ? card(c) : c).typeLine) ? 'land' : 'x' }));
+  const lc = (r, n) => r.play.landCycled[n];
+  // A: 戦場の土地がいちばん重い呪文のマナ総量に届いたら、余った Triome をサイクリングする
+  const rA = ManaSim.simulate(ent([[8, 'Indatha Triome'], [16, 'Plains'], [36, 'Lightning Bolt']]), { iters: 300 });
+  check('土地のサイクリング', '1マナの呪文だけのデッキでは余った Triome をサイクリングする', lc(rA, 'Indatha Triome') > 0.5, lc(rA, 'Indatha Triome'));
+  const big = { name: 'Test Big Spell', typeLine: 'Sorcery', oracle: 'You gain 1 life.', manaCost: '{6}', cmc: 6, colors: [], layout: 'normal' };
+  const rA2 = ManaSim.simulate(ent([[8, 'Indatha Triome'], [16, 'Plains'], [36, big]]), { iters: 300 });
+  check('土地のサイクリング', '6マナの呪文があるデッキでは6つ目の土地まで置く（ほぼサイクリングしない）', lc(rA2, 'Indatha Triome') < lc(rA, 'Indatha Triome') / 3, `${lc(rA2, 'Indatha Triome')} vs ${lc(rA, 'Indatha Triome')}`);
+  // B: 足りない色があれば Ash Barrens で基本土地を探す。足りていれば土地として置く
+  const bear = { name: 'Test Blue Bear', typeLine: 'Creature — Bear', oracle: '', manaCost: '{1}{U}', cmc: 2, colors: ['U'], power: '2', toughness: '2', layout: 'normal' };
+  const rB = ManaSim.simulate(ent([[4, 'Ash Barrens'], [16, 'Mountain'], [4, 'Island'], [36, bear]]), { iters: 300 });
+  check('土地のサイクリング', '青が足りないときは Ash Barrens で島を探す', lc(rB, 'Ash Barrens') > 0.2, lc(rB, 'Ash Barrens'));
+  const rB2 = ManaSim.simulate(ent([[4, 'Ash Barrens'], [20, 'Island'], [36, bear]]), { iters: 300 });
+  check('土地のサイクリング', '色が足りていれば Ash Barrens は土地として置く', lc(rB2, 'Ash Barrens') < 0.05, lc(rB2, 'Ash Barrens'));
 }
 
 // ---------- 結果 ----------
