@@ -142,6 +142,30 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   check('役割', 'The Blackstaff of Waterdeep はアンタップではない（アンタップしないことを選べるだけ）', !roles('The Blackstaff of Waterdeep').includes('untap'), JSON.stringify(roles('The Blackstaff of Waterdeep')));
 }
 
+// ---------- 土地の役割（2026-12-04 合意） ----------
+{
+  const roles = n => Roles.inspect(card(n)).roles;
+  const has = (n, r, want, why) => check('土地の役割', `${n} は${want ? '' : '「'+r+'」ではない：'}${want ? r : ''}${why ? '（' + why + '）' : ''}`, roles(n).includes(r) === want, JSON.stringify(roles(n)));
+  has('Mutavault', 'beater', true);
+  has("Urza's Saga", 'tutor', true); has("Urza's Saga", 'tokens', true);
+  has('Bazaar of Baghdad', 'draw', true); has('Fiery Islet', 'draw', true);
+  has('Valakut, the Molten Pinnacle', 'reach', true);
+  has('Indatha Triome', 'draw', false, 'サイクリングはおまけ');
+  has('Forbidden Orchard', 'tokens', false, '相手がトークンを得る');
+  has('Raucous Theater', 'topmanip', false, 'ETBで1回だけ');
+  has('Arid Mesa', 'tutor', false, 'フェッチは数えない');
+  for (const n of ['Mutavault', "Urza's Saga", 'Bazaar of Baghdad']) check('土地の役割', `${n} の大カテゴリは土地（マナ）のまま`, Roles.primary(roles(n)) === 'land' && Roles.categoryOf(roles(n)) === 'mana');
+  // 役割の枚数には土地も含め、うち土地の枚数を別に持つ
+  const ents = [['Otawara, Soaring City', 1], ['Lightning Bolt', 4], ['Mutavault', 4], ['Island', 20]].map(([n, q]) => {
+    const r = Roles.inspect(card(n)).roles; return { qty: q, card: card(n), roles: r, cat: Roles.categoryOf(r) };
+  });
+  const a = Roles.analyze(ents, 'modern');
+  eq('土地の役割', '除去は土地も含めて数える', a.roleCount.removal, 5);
+  eq('土地の役割', 'うち土地の除去', a.landRoleCount.removal, 1);
+  eq('土地の役割', 'うち土地の打点', a.landRoleCount.beater, 4);
+  check('土地の役割', '土地の数は役割があっても土地のまま', a.lands === 25, a.lands);
+}
+
 // ---------- 一人回し（ManaSim.simulate） ----------
 {
   const deck = list => list.map(([qty, n, cat]) => ({ qty, card: card(n), cat }));
