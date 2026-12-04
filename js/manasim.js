@@ -593,8 +593,8 @@
   // ---------- サイクリング ----------
   // { cost, life, spec }。spec があればランドサイクリング（その土地を探して手札に加える）、なければ1枚引く
   // 「Swampcycling」「Basic landcycling」「Landcycling」「Cycling—Pay 2 life.」。土地以外のタイプサイクリング（Wizardcycling など）は引く扱い
-  function cyclingOf(card) {
-    if (isLandCard(card)) return null;
+  function cyclingOf(card, allowLand) {
+    if (isLandCard(card) && !allowLand) return null;
     for (const line of frontOracle(card).split('\n')) {
       const m = line.match(/^\s*(?:(Basic land|Land|Plains|Island|Swamp|Mountain|Forest|[A-Z][a-z]+)\s?)?cycling\s*(?:((?:\{[^}]+\})+)|[—-]\s*Pay (\d+) life|[—-]\s*(Sacrifice a land))/i);
       if (!m) continue;
@@ -700,6 +700,8 @@
       info.alts = land ? [] : altCostsOf(c);
       info.selfRed = land ? [] : selfReduceOf(c);
       info.cyc = land ? null : cyclingOf(c);
+      // 土地のサイクリング（Triome・Lonely Sandbar の引くもの、Ash Barrens の基本土地サイクリング）
+      info.landCyc = land ? cyclingOf(c, true) : null;
       // 目標のクリーチャー: 出たときに土地を2枚以上戦場に出すクリーチャー（Primeval Titan）
       info.goal = !land && info.creature && !!info.search && info.search.dest === 'battlefield' && (info.search.n || 1) >= 2;
       info.attackSearch = info.goal && /enters or attacks/i.test(frontOracle(c));
@@ -837,7 +839,9 @@
     // Nihilith 型の待機カードがあるデッキでは、相手の墓地に送る妨害（手札破壊・切削）は構えずに唱えて時間カウンターを減らす
     if (cards.some(x => x.selfTime === 'oppGy')) cards.forEach(x => { if (x.oppGy > 0 && x.disrupt) x.disrupt = false; });
     const directCast = cards.some(x => x.cascade || x.discover || x.tutorCast) && cards.some(x => x.noCost && x.susp);
-    return { cards, lands, ratio, tronTypes, timeEnabler, directCast, oppGyCards };
+    // 余った土地をサイクリングしてよい土地の数: メインの呪文でいちばん重いマナ総量（6まで）
+    const needLands = Math.min(6, Math.max(1, ...spells.map(x => x.cmc || 0)));
+    return { cards, lands, ratio, tronTypes, timeEnabler, directCast, oppGyCards, needLands };
   }
   // 盤面に残るパーマネントの情報（クリーチャーのパワー・タフネス、出たときと毎ターンのトークン）
   const nk = n => String(n || '').split(' // ')[0].toLowerCase();
@@ -1338,6 +1342,16 @@
         landDrop = landsLeft > 0;
         return true;
       }
+      // 基本土地サイクリングの土地（Ash Barrens）: 手札の呪文に足りない色があって、それを出せる基本土地を探せるならサイクリングしてから置く
+      const bc = ls.find(c => c.landCyc && c.landCyc.spec && canPay(c.landCyc.cost));
+      if (bc) {
+        const have = new Set(bf.flatMap(l => l.p.colors || []).concat(ls.filter(x => x !== bc).flatMap(x => x.p.colors || [])));
+        const need = new Set(hand.filter(x => !x.land).flatMap(x => Object.keys((x.cost && x.cost.pips) || {})).filter(k => k !== 'C' && !have.has(k)));
+        if (need.size && lib.some(x => matches(bc.landCyc.spec, x) && (x.p.colors || []).some(k => need.has(k))) && cycle(bc)) {
+          castThisTurn--; // サイクリングは呪文ではない
+          ls = hand.filter(c => c.land);
+        }
+      }
       let best = ls[0], bs = -Infinity;
       ls.forEach(c => { const s = scoreLand(c); if (s > bs) { bs = s; best = c; } });
       hand.splice(hand.indexOf(best), 1);
@@ -1553,13 +1567,14 @@
     };
     // サイクリング: 払って墓地に置き、ランドサイクリングなら土地を手札に、それ以外は1枚引く
     const cycle = c => {
-      if (!pay(c.cyc.cost)) return false;
-      if (c.cyc.sacLand) { const l = bf.slice().sort((a, b) => b.used - a.used)[0]; if (!l) return false; bf.splice(bf.indexOf(l), 1); gy.n++; }
+      const cy = c.cyc || c.landCyc;
+      if (!pay(cy.cost)) return false;
+      if (cy.sacLand) { const l = bf.slice().sort((a, b) => b.used - a.used)[0]; if (!l) return false; bf.splice(bf.indexOf(l), 1); gy.n++; }
       hand.splice(hand.indexOf(c), 1);
       gy.n++;
       castThisTurn++;
       g.cycled[c.name] = (g.cycled[c.name] || 0) + 1;
-      if (c.cyc.spec) { const i = pickTarget(c.cyc.spec, 'hand'); if (i >= 0) { hand.push(takeFromLib(i)); ev.search++; } }
+      if (cy.spec) { const i = pickTarget(cy.spec, 'hand'); if (i >= 0) { hand.push(takeFromLib(i)); ev.search++; } }
       else { draw(1); ev.draw++; }
       return true;
     };
@@ -1797,6 +1812,12 @@
       if (lateCantrips && hand.length <= 2 && !digs.some(d => canPay(effCost(d)))) {
         const ef = gyList.find(c => c.wheel && c.flashback && !c.endTurn && !c.stormHold && canPay(c.flashback));
         if (ef) { pay(ef.flashback); gyList.splice(gyList.indexOf(ef), 1); gy.n--; gy.is--; record(ef); doWheel(); return true; }
+      }
+      // 5d. 余った土地のサイクリング: このターンの土地を置き終えて、戦場の土地がデッキに必要な数（いちばん重い呪文、6まで）に届いていれば、
+      // 手札の引くサイクリングの土地（Triome など）をサイクリングする
+      if (lateCantrips && !landDrop && bf.length >= deck.needLands) {
+        const lc = hand.find(c => c.land && c.landCyc && !c.landCyc.spec && !c.landCyc.sacLand && canPay(c.landCyc.cost));
+        if (lc && cycle(lc)) { castThisTurn--; return true; }
       }
       // 6. 余ったマナで占術・キャントリップ
       if (lateCantrips && digs.length) return castDig(digs.slice().sort((a, b) => costN(b) - costN(a))[0]);
@@ -2360,6 +2381,8 @@
       traces,
       goalAccess: f(accessAgg),
       mull: f(mullAgg), // 7枚・6枚・5枚でキープした率
+      // 土地をサイクリングした回数（1ゲームあたり）: Triome などの余った土地・Ash Barrens の基本土地サイクリング
+      landCycled: Object.fromEntries([...new Set(deck.cards.filter(c => c.land && c.landCyc).map(c => c.name))].map(n => [n, (cycledAgg[n] || 0) / iters])),
       early2: early2N / iters, // 2ターン目までに何か動けた率
       early: deck.cards.filter(c => !c.land && (c.cmc <= 2 && !c.noCost || c.leyline)).length, // 2ターン目までに使える土地以外のカードの枚数
       // 待機を持つカード・マナ・コストを持たないカードを、そのターンまでに唱えた率と手段の内訳（hard: 普通に、alt: 代替コスト、suspend: 待機、cascade: 続唱）

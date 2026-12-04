@@ -607,6 +607,24 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   check('フラッシュバック', '余ったマナで墓地の Deep Analysis をフラッシュバックする', fb.play.spells.avg[5] > nofb.play.spells.avg[5] + 0.3, `${nofb.play.spells.avg[5].toFixed(2)} → ${fb.play.spells.avg[5].toFixed(2)}`);
 }
 
+// ---------- 土地のサイクリング（2026-12-04 合意） ----------
+{
+  const ent = l => l.map(([q, c]) => ({ qty: q, card: typeof c === 'string' ? card(c) : c, cat: /Land/.test((typeof c === 'string' ? card(c) : c).typeLine) ? 'land' : 'x' }));
+  const lc = (r, n) => r.play.landCycled[n];
+  // A: 戦場の土地がいちばん重い呪文のマナ総量に届いたら、余った Triome をサイクリングする
+  const rA = ManaSim.simulate(ent([[8, 'Indatha Triome'], [16, 'Plains'], [36, 'Lightning Bolt']]), { iters: 300 });
+  check('土地のサイクリング', '1マナの呪文だけのデッキでは余った Triome をサイクリングする', lc(rA, 'Indatha Triome') > 0.5, lc(rA, 'Indatha Triome'));
+  const big = { name: 'Test Big Spell', typeLine: 'Sorcery', oracle: 'You gain 1 life.', manaCost: '{6}', cmc: 6, colors: [], layout: 'normal' };
+  const rA2 = ManaSim.simulate(ent([[8, 'Indatha Triome'], [16, 'Plains'], [36, big]]), { iters: 300 });
+  check('土地のサイクリング', '6マナの呪文があるデッキでは6つ目の土地まで置く（ほぼサイクリングしない）', lc(rA2, 'Indatha Triome') < lc(rA, 'Indatha Triome') / 3, `${lc(rA2, 'Indatha Triome')} vs ${lc(rA, 'Indatha Triome')}`);
+  // B: 足りない色があれば Ash Barrens で基本土地を探す。足りていれば土地として置く
+  const bear = { name: 'Test Blue Bear', typeLine: 'Creature — Bear', oracle: '', manaCost: '{1}{U}', cmc: 2, colors: ['U'], power: '2', toughness: '2', layout: 'normal' };
+  const rB = ManaSim.simulate(ent([[4, 'Ash Barrens'], [16, 'Mountain'], [4, 'Island'], [36, bear]]), { iters: 300 });
+  check('土地のサイクリング', '青が足りないときは Ash Barrens で島を探す', lc(rB, 'Ash Barrens') > 0.2, lc(rB, 'Ash Barrens'));
+  const rB2 = ManaSim.simulate(ent([[4, 'Ash Barrens'], [20, 'Island'], [36, bear]]), { iters: 300 });
+  check('土地のサイクリング', '色が足りていれば Ash Barrens は土地として置く', lc(rB2, 'Ash Barrens') < 0.05, lc(rB2, 'Ash Barrens'));
+}
+
 // ---------- 結果 ----------
 for (const r of results) console.log(r);
 console.log(`\n${pass} passed, ${fail} failed` + (todoFail + todoPass ? `, todo ${todoFail}（通るようになった todo: ${todoPass}）` : ''));
