@@ -544,6 +544,22 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   eq('山分け', 'Fact or Fiction は2枚引く扱い', (fof.dig || {}).draw, 2);
 }
 
+// ---------- フラッシュバック（2026-12-04 合意） ----------
+{
+  const deck = l => l.map(([q, n]) => ({ qty: q, card: typeof n === 'string' ? card(n) : n, cat: /Island|Mountain/.test(n) ? 'land' : 'x' }));
+  const fbOf = n => ManaSim._test.prepare(deck([[1, n]]), []).cards[0].flashback;
+  check('フラッシュバック', 'Deep Analysis の「Flashback—{1}{U}, Pay 3 life」を読む（ライフは数えない）', JSON.stringify(fbOf('Deep Analysis')) === JSON.stringify({ generic: 1, pips: { U: 1 } }));
+  check('フラッシュバック', 'Faithless Looting の「Flashback {2}{R}」を読む', JSON.stringify(fbOf('Faithless Looting')) === JSON.stringify({ generic: 2, pips: { R: 1 } }));
+  // テスト用の架空のカード: マナ以外の追加コストのフラッシュバックは読まない
+  const sac = { name: 'Test Sac Flashback', typeLine: 'Sorcery', oracle: 'Draw two cards.\nFlashback—{1}{B}, Sacrifice a creature.', manaCost: '{2}{B}', cmc: 3, colors: ['B'], layout: 'normal' };
+  check('フラッシュバック', '生け贄などの追加コストつきは読まない', fbOf(sac) == null);
+  // ほかに動きがないとき（マナが余ったとき）に墓地からフラッシュバックする
+  const noFb = Object.assign({}, card('Deep Analysis'), { name: 'Deep Analysis Without Flashback', oracle: 'Target player draws two cards.' });
+  const fb = ManaSim.simulate(deck([[8, 'Deep Analysis'], [30, 'Island'], [22, 'Fireblast']]), { iters: 300 });
+  const nofb = ManaSim.simulate(deck([[8, noFb], [30, 'Island'], [22, 'Fireblast']]), { iters: 300 });
+  check('フラッシュバック', '余ったマナで墓地の Deep Analysis をフラッシュバックする', fb.play.spells.avg[5] > nofb.play.spells.avg[5] + 0.3, `${nofb.play.spells.avg[5].toFixed(2)} → ${fb.play.spells.avg[5].toFixed(2)}`);
+}
+
 // ---------- 結果 ----------
 for (const r of results) console.log(r);
 console.log(`\n${pass} passed, ${fail} failed` + (todoFail + todoPass ? `, todo ${todoFail}（通るようになった todo: ${todoPass}）` : ''));

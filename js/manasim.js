@@ -795,7 +795,8 @@
       // 「If it's your turn, end the turn.」（Day's Undoing）: 唱えたらそのターンはもう何もしない
       info.endTurn = !land && /\bif it's your turn, end the turn\b/i.test(frontOracle(c));
       // フラッシュバック（マナだけのもの）: 墓地から唱えるコスト
-      const fb = !land && frontOracle(c).match(/(?:^|\n)Flashback ((?:\{[^}]+\})+)/);
+      // 「Flashback {2}{R}」と「Flashback—{1}{U}, Pay 3 life.」（ライフは数えない）。生け贄・捨てるなどほかの追加コストのものは読まない
+      const fb = !land && frontOracle(c).match(/(?:^|\n)Flashback(?:—| )((?:\{[^}]+\})+)(?:, Pay \d+ life)?(?=\.?\s*(?:\(|\n|$))/);
       info.flashback = fb ? costOf({ manaCost: fb[1], cmc: symCount(fb[1]) }) : null;
       info.necro = !land && /\bskip your draw step\b/i.test(frontOracle(c)) && /\bat the beginning of your end step, you may pay any amount of life\. If you do, draw that many cards\b/i.test(frontOracle(c));
       // Underworld Breach: 墓地の土地以外のカードが脱出を持つ（マナ・コスト＋墓地のほかのカード3枚を追放）
@@ -1759,8 +1760,8 @@
       // 4. 土地がないときの占術・キャントリップ
       // 妨害のドローは、軽いもの（2マナ以下: Prismari Charm など）は今までどおりキャントリップとして唱え、重いものは構える
       const digs = hand.filter(c => c.dig && !c.search && !c.stormHold && !(c.disrupt && costN(c) > 2) && (c.dig.draw || c.dig.scry || c.dig.dig || c.dig.impulse) && !(c.needOwnCreature && !board.creatures.length) && (canPay(effCost(c)) || altOpt(c)));
-      const castDig = c => {
-        castFromHand(c, canPay(effCost(c)) ? null : altOpt(c));
+      const castDig = (c, alt) => {
+        castFromHand(c, alt !== undefined ? alt : canPay(effCost(c)) ? null : altOpt(c));
         const d = c.dig;
         if (d.scryFirst) { scry(d.scry); draw(d.draw); } else { draw(d.draw); if (d.scry) scry(d.scry); }
         if (d.dig) dig(d.dig, d.digLand);
@@ -1799,6 +1800,19 @@
       }
       // 6. 余ったマナで占術・キャントリップ
       if (lateCantrips && digs.length) return castDig(digs.slice().sort((a, b) => costN(b) - costN(a))[0]);
+      // 6a. フラッシュバック: 手札の呪文・キャントリップ・土地をぜんぶ終えてマナが余ったら、墓地のインスタント・ソーサリーを唱える（そのあと追放）。
+      // フラッシュバックは基本的にコストパフォーマンスが悪いので、ほかに動きがないときだけ。妨害は構えるので唱えない
+      if (lateCantrips && !landDrop || lateCantrips && !landsInHand()) {
+        const fbc = gyList.find(c => c.flashback && !c.wheel && !c.disrupt && !c.stormHold && !c.stormRole && !(c.needOwnCreature && !board.creatures.length) && canPay(c.flashback));
+        if (fbc) {
+          gyList.splice(gyList.indexOf(fbc), 1); gy.n--; gy.is--;
+          hand.push(fbc);
+          const alt = { kind: 'flashback', cost: fbc.flashback, stays: true };
+          if (fbc.dig) castDig(fbc, alt); else castFromHand(fbc, alt);
+          const i = gyList.lastIndexOf(fbc); if (i >= 0) { gyList.splice(i, 1); gy.n--; gy.is--; } // 追放
+          return true;
+        }
+      }
       // 6b. Urza's Saga の2章（出た次のターン）: 呪文を優先し、余った土地・マナ・アーティファクトのマナ（即席マナは使わない）で構築物を出す
       if (lateCantrips) {
         const sg = bf.find(l => l.p.construct && turn - l.entered === 1 && !l.sick && l.used === 0);
@@ -2014,6 +2028,12 @@
       for (const c of byCost(h.filter(c => !isFuel(c) && !c.noCost && !STORM_SHOT.includes(c.stormRole) && c !== route.by && !(c.recast && best)))) {
         if (st.R - costN(c) + st.led < route.need || !okCol(c)) continue;
         st.R -= costN(c); st.n++;
+      }
+      // 墓地のフラッシュバック（ストームが1つ増えるので、撃つ分のマナを残して唱える）
+      const fbN = c => { const k = c.flashback; return k.generic + Object.values(k.pips).reduce((a, b) => a + b, 0); };
+      for (const c of gyList.filter(c => c.flashback && !c.wheel && !c.disrupt).sort((a, b) => fbN(a) - fbN(b))) {
+        if (st.R - fbN(c) + st.led < route.need) break;
+        st.R -= fbN(c); st.n++;
       }
       if (st.R + st.led < route.need || !route.pips.every(k => st.cols.has(k))) return null;
       return st.n + route.add;
