@@ -221,6 +221,16 @@
       const set = new Set(['land']);
       addDisruptRoles(set, tags.filter(x => x.detail));
       if (tags.some(x => x.effect === 'gyhate')) set.add('gyhate'); // Bojuka Bog など
+      // リソース・打点になる土地の能力も小カテゴリに付ける（Mutavault・Bazaar・Urza's Saga・Valakut など）
+      // サイクリング・フェッチの土地サーチ・ETBで1回だけの占術/諜報・相手がトークンを得るもの（Forbidden Orchard）はおまけ扱いで枠に数えない
+      const otext = String(card.oracle || '').split('//')[0].toLowerCase();
+      tags.forEach(x => {
+        if (x.effect === 'animate') set.add('beater');
+        else if (x.effect === 'draw' || x.effect === 'tutor' || x.effect === 'recursion') set.add(x.effect);
+        else if (x.effect === 'drain') set.add('reach');
+        else if (x.effect === 'token' && !/\b(target|an|each) opponent creates?\b/.test(otext)) set.add('tokens');
+        else if ((x.effect === 'topmanip' || x.effect === 'selfmill') && x.trigger !== 'etb') set.add(x.effect);
+      });
       roles = PRIORITY.filter(r => set.has(r));
     } else {
       const t = Tags.analyze(card);
@@ -472,6 +482,8 @@
     // フェッチ対象になるデッキ内の土地（土地を戦場に出すカードの色源の計算用）
     const deckLands = entries.filter(e => e.card && /\bLand\b/.test(frontType(e.card))).map(e => e.card);
     const fetchMiss = []; // 探せる土地がデッキにないカード
+    const landRoleCount = {}; // 小カテゴリ → そのうち土地の枚数（「除去 8（うち土地 3）」の注釈用）
+    const landRoleCards = {}; // 小カテゴリ → 土地のカード名（アドバイスの注釈用）
 
     for (const e of entries) {
       const roles = e.roles || ['other'];
@@ -485,6 +497,10 @@
       const keys = new Set(inspect(c).tags.map(t => `${t.effect}:${t.kind || Tags.kindOf(t.trigger)}`)); // 効果:能力の種類（spell/activated/triggered/static）
       keys.forEach(k => { tagCounts[k] = (tagCounts[k] || 0) + e.qty; });
       const isLand = roles.includes('land');
+      if (isLand) roles.filter(r => r !== 'land').forEach(r => {
+        landRoleCount[r] = (landRoleCount[r] || 0) + e.qty;
+        (landRoleCards[r] = landRoleCards[r] || []).push(c.printedName || c.name);
+      });
       // 土地を探して戦場に出すカードは、デッキ内で探せる土地の色も色源にする
       const spec = fetchSpec(c);
       const fetchCols = new Set();
@@ -517,9 +533,9 @@
     const size = FORMATS[format] ? FORMATS[format].size : 60;
 
     return {
-      total, size, roleCount, catCount, curve, pips, sources, lands, nonLand, mdfcLands,
+      total, size, roleCount, landRoleCount, catCount, curve, pips, sources, lands, nonLand, mdfcLands,
       avgMV, recLand, tagCounts, cheapRampDraw, targets: tgt, fetchMiss,
-      advice: buildAdvice({ total, size, roleCount, roleCards, fetchMiss, catCount, lands, recLand, avgMV, tgt, curve, pips, sources, format, nonLand, mdfcLands, bench })
+      advice: buildAdvice({ total, size, roleCount, landRoleCount, landRoleCards, roleCards, fetchMiss, catCount, lands, recLand, avgMV, tgt, curve, pips, sources, format, nonLand, mdfcLands, bench })
     };
   }
 
@@ -585,7 +601,10 @@
         const ov = overInfo(key, max + tol);
         if (ov && !ov.warn) note = `（${ov.multi}は${ov.others}も兼ねている）`;
       }
-      push('info', `${name} ${v} 枚：${range}${v < min ? 'より少なめ' : max === 0 ? '' : 'より多め'}${note}。`);
+      // 土地が担っている分は、土地として置く場面と取り合いになるので添えておく
+      const ln = !isCat && a.landRoleCount ? (a.landRoleCount[key] || 0) : 0;
+      const lnote = ln ? `うち ${ln} 枚は土地（${[...new Set(a.landRoleCards[key])].slice(0, 2).join('・')}${new Set(a.landRoleCards[key]).size > 2 ? ' など' : ''}）。土地として置く場面とは両立しにくいよ。` : '';
+      push('info', `${name} ${v} 枚：${range}${v < min ? 'より少なめ' : max === 0 ? '' : 'より多め'}${note}。${lnote}`);
     }
 
     // カーブの目安も参考扱い（実際に動けるかは一人回しで見る）

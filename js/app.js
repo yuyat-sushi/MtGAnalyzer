@@ -349,6 +349,12 @@
   let extraOpen = false;
   const openArch = new Set();
   /** 小カテゴリの横に添える大事な属性（例: 単体除去 12（追放 4）、呪文干渉 6（継続 2）） */
+  // 小カテゴリのうち土地が担っている枚数（「除去（うち土地 3）」）
+  function landNote(a, id) {
+    const n = (a.landRoleCount || {})[id] || 0;
+    return n ? ` <span class="t">（うち土地 ${n}）</span>` : '';
+  }
+
   function subNote(id) {
     const count = pred => state.main.filter(e => e.card && rolesOf(e).includes(id) && Roles.inspect(e.card).tags.some(pred)).reduce((s, e) => s + e.qty, 0);
     const d = t => t.detail || {};
@@ -385,7 +391,7 @@
     const cats = Roles.CATEGORIES.filter(c => c.id !== 'other' || a.catCount.other).map(c => {
       const subs = Roles.ROLES.filter(r => r.cat === c.id && r.id !== 'other');
       const subRows = subs.filter(r => (a.roleCount[r.id] || 0) || (a.total && tgtFor(r.id) && tgtFor(r.id)[1] > 0)).map(r =>
-        bar(r.label + subNote(r.id), a.roleCount[r.id] || 0, a.total ? tgtFor(r.id) : null, r.color, 'sub')).join('');
+        bar(r.label + subNote(r.id) + landNote(a, r.id), a.roleCount[r.id] || 0, a.total ? tgtFor(r.id) : null, r.color, 'sub')).join('');
       const head = bar(`<b>${c.label}</b>`, a.catCount[c.id] || 0, a.total ? a.targets['cat:' + c.id] : null, c.color, 'cat');
       return subRows
         ? `<details class="cat-detail" data-cat="${c.id}" ${openCats.has(c.id) ? 'open' : ''}><summary>${head}</summary>${subRows}</details>`
@@ -499,7 +505,7 @@
     const combos = window.Combos ? Combos.detect({ main: state.main }, lands).filter(x => x.complete).map(x => ({ name: x.combo.name, pieces: x.combo.pieces })) : [];
     const opSig = (() => { const o = metaOppSpells(); return o ? o.play.join(',') : '-'; })();
     const sideSig = state.side.filter(e => e.card).map(e => `${e.qty}:${e.card.name}`).sort().join('|');
-    const sig = list.map(e => `${e.qty}:${e.card.name}:${catOf(e)}`).sort().join('|') + '#' + sideSig + '#' + combos.map(c => c.name).join('|') + '#' + opSig + '#v14';
+    const sig = list.map(e => `${e.qty}:${e.card.name}:${catOf(e)}`).sort().join('|') + '#' + sideSig + '#' + combos.map(c => c.name).join('|') + '#' + opSig + '#v15';
     if (simCache.sig !== sig) {
       simCache = { sig, result: null, pending: true };
       box.innerHTML = list.length ? '<p class="hint">一人回し中…</p>' : '';
@@ -791,7 +797,7 @@
     };
     const rows = Roles.CATEGORIES.map(c =>
       row('cat:' + c.id, `<b>${c.label}</b>`, a.catCount[c.id] || 0, (group.cats || {})[c.id], 'cat') +
-      Roles.ROLES.filter(r => r.cat === c.id && r.id !== 'other').map(r => row(r.id, r.label, a.roleCount[r.id] || 0, (group.roles || {})[r.id], 'sub')).join('')
+      Roles.ROLES.filter(r => r.cat === c.id && r.id !== 'other').map(r => row(r.id, r.label + landNote(a, r.id), a.roleCount[r.id] || 0, (group.roles || {})[r.id], 'sub')).join('')
     ).join('');
     const keys = group.keyCards ? `<details class="meta-keys"><summary>このアーキタイプでよく使われるカード（役割の判定確認用）</summary>${cardList(group.keyCards)}</details>` : '';
     box.innerHTML = `${det}
