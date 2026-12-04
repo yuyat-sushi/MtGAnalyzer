@@ -204,7 +204,12 @@
     if (!ps.length) return '';
     const all = ['c:R', 'c:G', 'c:U', 'c:W', 'c:B'].every(x => ps.includes(x));
     const shown = all ? ['all'].concat(ps.filter(x => !/^c:[RGUWB]$/.test(x))) : ps;
-    return shown.map(x => `<span class="chip prop ${x.replace(':', '-')}" title="土地の性質（役割の枚数には数えない）">${x === 'all' ? '全色' : Roles.LAND_PROP_MAP[x].label}</span>`).join('');
+    // リストでは名前が隠れないよう出方を短く（「タップイン」「条件付き」）、正式名は title に
+    const SHORT = { tapped: 'タップイン', cond: '条件付き' };
+    return shown.map(x => {
+      const full = x === 'all' ? '全色' : Roles.LAND_PROP_MAP[x].label;
+      return `<span class="chip prop ${x.replace(':', '-')}" title="${full}（土地の性質。役割の枚数には数えない）">${SHORT[x] || full}</span>`;
+    }).join('');
   }
 
   function typeGroup(card) {
