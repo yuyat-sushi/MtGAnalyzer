@@ -166,6 +166,29 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   check('土地の役割', '土地の数は役割があっても土地のまま', a.lands === 25, a.lands);
 }
 
+// ---------- 土地の性質タグ（2026-12-04 合意） ----------
+{
+  const lp = n => Roles.landProps(card(n));
+  const same = (n, want) => eq('土地の性質', n, JSON.stringify(lp(n)), JSON.stringify(want));
+  same('Volcanic Island', ['t:Mountain', 't:Island']); // 基本土地タイプを色より優先
+  same('Sacred Foundry', ['t:Mountain', 't:Plains', 'cond']); // ショックは条件付き
+  same('Glacial Fortress', ['c:U', 'c:W', 'cond']); // チェックランド
+  same('Indatha Triome', ['t:Plains', 't:Forest', 't:Swamp', 'tapped']);
+  same('Simic Growth Chamber', ['c:G', 'c:U', 'tapped']); // バウンスランド
+  same('Arid Mesa', ['fetch']);
+  same('Mutavault', ['c:C']);
+  same('Lightning Bolt', []);
+  const fabled = { name: 'Test Fabled Fetch', typeLine: 'Land', oracle: '{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.', producedMana: [], layout: 'normal' };
+  eq('土地の性質', 'タップインで出すフェッチは確定タップインも付く', JSON.stringify(Roles.landProps(fabled)), JSON.stringify(['tapped', 'fetch']));
+  const ents = [['Volcanic Island', 4], ['Sacred Foundry', 2], ['Arid Mesa', 4], ['Lightning Bolt', 4]].map(([n, q]) => {
+    const r = Roles.inspect(card(n)).roles; return { qty: q, card: card(n), roles: r, cat: Roles.categoryOf(r) };
+  });
+  const a = Roles.analyze(ents, 'modern');
+  eq('土地の性質', '内訳: 山', a.landPropCount['t:Mountain'], 6);
+  eq('土地の性質', '内訳: フェッチ', a.landPropCount.fetch, 4);
+  eq('土地の性質', '内訳: 条件付き', a.landPropCount.cond, 2);
+}
+
 // ---------- 一人回し（ManaSim.simulate） ----------
 {
   const deck = list => list.map(([qty, n, cat]) => ({ qty, card: card(n), cat }));

@@ -196,7 +196,15 @@
     }).join('') : '') + (ult && ult.roles.length ? ult.roles.map(r => {
       const R = Roles.ROLE_MAP[r];
       return `<span class="chip back" title="奥義（出たターンに使えない忠誠度能力。枚数には数えない）">奥義:${R.label}</span>`;
-    }).join('') : '');
+    }).join('') : '') + landPropChips(e.card);
+  }
+  // 土地の性質タグ（色または基本土地タイプ・タップインの出方・フェッチ）。5色すべて出るものは「全色」にまとめる
+  function landPropChips(card) {
+    const ps = card ? Roles.landProps(card) : [];
+    if (!ps.length) return '';
+    const all = ['c:R', 'c:G', 'c:U', 'c:W', 'c:B'].every(x => ps.includes(x));
+    const shown = all ? ['all'].concat(ps.filter(x => !/^c:[RGUWB]$/.test(x))) : ps;
+    return shown.map(x => `<span class="chip prop ${x.replace(':', '-')}" title="土地の性質（役割の枚数には数えない）">${x === 'all' ? '全色' : Roles.LAND_PROP_MAP[x].label}</span>`).join('');
   }
 
   function typeGroup(card) {
@@ -432,6 +440,10 @@
     $('#colors').innerHTML = colorRows
       ? `<div class="legend"><span>■ <span style="color:var(--gold)">色シンボル</span></span><span>■ <span style="color:#6aa0d8">色源（土地＋加速×0.5）</span></span></div>${colorRows}`
       : '<p class="hint">色のあるカードがまだありません</p>';
+    // 土地の内訳（性質タグごとの枚数）
+    const lp = a.landPropCount || {};
+    const lpItems = Roles.LAND_PROPS.filter(x => lp[x.id]).map(x => `<span class="lp-item"><span class="chip prop ${x.id.replace(':', '-')}">${x.label}</span>${lp[x.id]}</span>`).join('');
+    if (lpItems) $('#colors').innerHTML += `<div class="land-props"><div class="lp-title">土地の内訳（${a.lands} 枚）</div>${lpItems}</div>`;
 
     // アドバイス
     // 妨害の内訳と、メタに応じたアドバイス
