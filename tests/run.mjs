@@ -568,6 +568,13 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   eq('誘発', 'The Endstone は呪文を唱えるたび・土地を置くたびに引く', JSON.stringify(prep('The Endstone').trigs), JSON.stringify([{ draw: 1, life: 0, when: 'cast', noncreature: false, land: true }]));
   check('誘発', 'Phlage は出たら生け贄になるので、出たときの分だけ', prep("Phlage, Titan of Fire's Fury").trigs[0].once === true && prep("Phlage, Titan of Fire's Fury").trigs[0].etb === true);
   eq('誘発', 'Orcish Bowmasters（相手が引くたび）は数えない', w('Orcish Bowmasters'), '');
+  // 呪文の種類の条件と「1ターンに1回だけ」（2026-12-07 再集計で Grixis Affinity の Basim を数えすぎていた）
+  const bs = prep('Basim Ibn Ishaq').trigs[0];
+  check('誘発', 'Basim Ibn Ishaq は歴史的な呪文だけ・1ターンに1回', bs.spellType === 'historic' && bs.oncePerTurn === true, JSON.stringify(bs));
+  const ei = prep('Enduring Innocence').trigs[0];
+  check('誘発', 'Enduring Innocence はパワー2以下・1ターンに1回', ei.maxPower === 2 && ei.oncePerTurn === true, JSON.stringify(ei));
+  const ba = ManaSim.simulate(deck([[8, 'Basim Ibn Ishaq'], [16, 'Mox Sapphire'], [20, 'Island'], [16, 'Lightning Bolt']]), { iters: 400 });
+  check('誘発', 'Basim のドローは1ターンに1回まで（同じターンに何枚 Mox を唱えても）', ba.play.acts.every(a => a.draw <= 1.05), ba.play.acts.map(a => a.draw.toFixed(2)).join(','));
   // 一人回しで行動として数える
   const acts = (r, t, k) => r.play.acts[t - 1][k];
   const gs = ManaSim.simulate(deck([[8, 'Guide of Souls'], [12, 'Psychic Frog'], [20, 'City of Brass'], [20, 'Fireblast']]), { iters: 400 });
