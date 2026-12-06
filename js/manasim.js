@@ -262,10 +262,11 @@
     for (const s of syms) {
       const x = s.slice(1, -1);
       if (/^\d+$/.test(x)) out.generic += +x;
-      else if (/^[WUBRG]$/.test(x)) out.pips[x] = (out.pips[x] || 0) + 1;
+      // {C} は無色マナを出すもの（Wastes・Eldrazi Temple・Sol Ring など）でしか払えない（好きな色を出すものでは払えない。2026-12-07 合意）
+      else if (/^[WUBRGC]$/.test(x)) out.pips[x] = (out.pips[x] || 0) + 1;
       else if (/\/P$/.test(x)) continue; // ファイレクシアマナはライフで払う
       else if (x === 'X' || x === 'Y') continue;
-      else out.generic += 1; // 混成・{C}・{S}
+      else out.generic += 1; // 混成・{S}
     }
     return out;
   }
