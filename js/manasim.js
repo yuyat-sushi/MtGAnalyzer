@@ -597,13 +597,22 @@
       const life = /\byou gain (\d+|x|that much) life|\band gain (\d+) life|\bgains? life equal/i.test(body) ? 1 : 0;
       if (!draw && !life) continue;
       const t = { draw, life };
+      if (/triggers only once each turn/i.test(line)) t.oncePerTurn = true;
       if (/^\s*At the beginning of your upkeep/i.test(head)) t.when = 'upkeep';
       else if (/^\s*At the beginning of (?:your|each) end step/i.test(head)) { if (/\bif you/i.test(first)) continue; t.when = 'end'; }
       else if (/^\s*At the beginning of each opponent's draw step/i.test(head)) t.when = 'turn';
       else if (/^\s*Whenever you draw a card/i.test(head)) t.when = 'youDraw';
-      else if (/^\s*Whenever you (?:play a land or )?cast/i.test(head)) { t.when = 'cast'; t.noncreature = /noncreature/i.test(head); t.land = /play a land/i.test(head); }
+      else if (/^\s*Whenever you (?:play a land or )?cast/i.test(head)) {
+        if (/\b(second|third|first) spell\b/i.test(head)) continue; // 「2つ目の呪文」などは数えない
+        t.when = 'cast'; t.noncreature = /noncreature/i.test(head); t.land = /play a land/i.test(head);
+        // 呪文の種類の条件（Basim Ibn Ishaq: 歴史的、インスタント・ソーサリー、クリーチャー、アーティファクト）とマナ総量の条件
+        const ty = head.match(/cast (?:an? )?(historic|instant or sorcery|creature|artifact|enchantment|legendary)\b/i);
+        if (ty) t.spellType = ty[1].toLowerCase();
+        const mv = head.match(/mana value (\d+) or greater/i);
+        if (mv) t.minMv = +mv[1];
+      }
       else if (/\b(attacks|deals combat damage|deals damage)\b/i.test(head)) { t.when = 'combat'; t.etb = /\benters or attacks\b/i.test(head); t.once = sacOnEnter; }
-      else if (/\bcreatures?\b[^,]*\benters?\b/i.test(head)) { t.when = 'creature'; t.another = /\b(another|other)\b/i.test(head); const pm = head.match(/power (\d+) or greater/i); t.minPower = pm ? +pm[1] : 0; }
+      else if (/\bcreatures?\b[^,]*\benters?\b/i.test(head)) { t.when = 'creature'; t.another = /\b(another|other)\b/i.test(head); const pm = head.match(/power (\d+) or greater/i); t.minPower = pm ? +pm[1] : 0; const px = head.match(/power (\d+) or less/i); if (px) t.maxPower = +px[1]; }
       else continue;
       out.push(t);
     }
@@ -1094,11 +1103,30 @@
     const endDiscover = []; // 終了ステップに発見するパーマネント（Chimil）
     const trigs = []; // 戦場にある、誘発でドロー・ライフ回復するもの { t, since, creature }
     let drawnThisTurn = 0; // このターンに自分が引いた枚数（Sheoldred の「引くたび」）
-    const fireTrig = t => { if (t.draw) { draw(t.draw); ev.draw += t.draw; } if (t.life) ev.life += t.life; };
+    const firedTurn = new Map(); // 1ターンに1回だけ誘発するもの → 誘発したターン
+    const fireTrig = (t, key) => {
+      if (t.oncePerTurn) { const k = key || t; if (firedTurn.get(k) === turn) return; firedTurn.set(k, turn); }
+      if (t.draw) { draw(t.draw); ev.draw += t.draw; } if (t.life) ev.life += t.life;
+    };
+    // 唱えた呪文が誘発の条件（呪文の種類・マナ総量）に合うか
+    const castMatches = (t, c) => {
+      const ty = frontType(c.card);
+      if (t.noncreature && /\bCreature\b/.test(ty)) return false;
+      if (t.minMv && Math.round(c.cmc || 0) < t.minMv) return false;
+      switch (t.spellType) {
+        case 'historic': return /\b(Artifact|Legendary|Saga)\b/.test(ty);
+        case 'instant or sorcery': return /\b(Instant|Sorcery)\b/.test(ty);
+        case 'creature': return /\bCreature\b/.test(ty);
+        case 'artifact': return /\bArtifact\b/.test(ty);
+        case 'enchantment': return /\bEnchantment\b/.test(ty);
+        case 'legendary': return /\bLegendary\b/.test(ty);
+        default: return true;
+      }
+    };
     // 自分のクリーチャーが出たとき（self: 出たのが誘発元そのもの）
     const creatureEntered = (power, self) => trigs.forEach(x => {
-      if (x.t.when !== 'creature' || (x.t.another && x.src === self) || (power || 0) < x.t.minPower) return;
-      fireTrig(x.t);
+      if (x.t.when !== 'creature' || (x.t.another && x.src === self) || (power || 0) < x.t.minPower || (x.t.maxPower != null && (power || 0) > x.t.maxPower)) return;
+      fireTrig(x.t, x);
     });
     const dashBack = []; // 疾駆で唱えて、ターンの終わりに手札に戻るカード
     // 精力の護符の枚数と、土地がアンタップで出る効果（Spelunking）。タップ状態で出る土地はアンタップで出る扱い
@@ -1444,7 +1472,7 @@
       ls.forEach(c => { const s = scoreLand(c); if (s > bs) { bs = s; best = c; } });
       hand.splice(hand.indexOf(best), 1);
       putLand(best);
-      trigs.forEach(x => { if (x.t.when === 'cast' && x.t.land) fireTrig(x.t); }); // The Endstone
+      trigs.forEach(x => { if (x.t.when === 'cast' && x.t.land) fireTrig(x.t, x); }); // The Endstone
       landsLeft--;
       landDrop = landsLeft > 0;
       return true;
@@ -1479,7 +1507,7 @@
       } else hand.push(c);
     };
     const record = c => {
-      trigs.forEach(x => { if (x.t.when === 'cast' && !(x.t.noncreature && /\bCreature\b/.test(frontType(c.card)))) fireTrig(x.t); });
+      trigs.forEach(x => { if (x.t.when === 'cast' && castMatches(x.t, c)) fireTrig(x.t, x); });
       castThisTurn++;
       spellsNow++; // 唱えた呪文の数（ストームの数）
       if (g.trace) g.castNames.push(c.name);
@@ -2225,8 +2253,8 @@
       // 相手は何もしない前提なので攻撃は通る。誘発元がクリーチャーでなければ、自分のクリーチャーがいるとき）
       trigs.forEach(x => {
         if (x.since >= turn) return;
-        if (x.t.when === 'upkeep' || x.t.when === 'turn') fireTrig(x.t);
-        else if (x.t.when === 'combat' && (x.creature || board.creatures.length)) fireTrig(x.t);
+        if (x.t.when === 'upkeep' || x.t.when === 'turn') fireTrig(x.t, x);
+        else if (x.t.when === 'combat' && (x.creature || board.creatures.length)) fireTrig(x.t, x);
       });
       pool.n += combatTreasure; // 前のターンまでに出たクリーチャーが攻撃して宝物を出したものとする
       if (!(onPlay && turn === 1) && !necroOn) draw(1); // Necrodominance があればドロー・ステップを飛ばす
@@ -2246,7 +2274,7 @@
       // 終了ステップの発見（Chimil）
       endDiscover.forEach(k => doReveal(k, true, 'discover'));
       // 終了ステップの誘発と、自分が引くたびの誘発（Sheoldred: このターンに引いた枚数ぶん）
-      trigs.forEach(x => { if (x.t.when === 'end') fireTrig(x.t); });
+      trigs.forEach(x => { if (x.t.when === 'end') fireTrig(x.t, x); });
       trigs.forEach(x => { if (x.t.when === 'youDraw') { if (x.t.life) ev.life += x.t.life * drawnThisTurn; } });
       // めくってプレイしたカードのうち、期限が来て使わなかったものは消える
       for (const [x, until] of impulse) { if (until <= turn) { impulse.delete(x); const i = hand.indexOf(x); if (i >= 0) hand.splice(i, 1); } }
