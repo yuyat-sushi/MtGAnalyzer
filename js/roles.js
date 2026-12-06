@@ -46,8 +46,8 @@
     { id: 'protection', cat: 'support',  label: '保護',         color: '#d8b13a' },
     { id: 'lifegain',   cat: 'support',  label: 'ライフゲイン', color: '#c9b458' },
     { id: 'energy',     cat: 'support',  label: 'エネルギー',   color: '#b89a3a' },
-    { id: 'cheatloop',  cat: 'combo',    label: '継続的な踏み倒し', color: '#1f7f7f' },
-    { id: 'cheat',      cat: 'combo',    label: '踏み倒し（1回）', color: '#2f8f8f' },
+    // 1回きり／継続的は2026-12-07に統合（境目が曖昧なため。タイミングはカードのタグで分かる）
+    { id: 'cheat',      cat: 'combo',    label: '踏み倒し', color: '#2f8f8f' },
     { id: 'extraturn',  cat: 'combo',    label: '追加ターン',   color: '#3a9f9a' },
     { id: 'untap',      cat: 'combo',    label: 'アンタップ',   color: '#4aa5a0' },
     { id: 'copy',       cat: 'combo',    label: 'コピー/ストーム', color: '#5ab0a8' },
@@ -64,7 +64,7 @@
    */
   const PRIORITY = ['land',
     'removal', 'wipe', 'spell', 'ability', 'action', 'discard', 'gyhate', 'manalock', 'combat',
-    'cheatloop', 'cheat', 'extraturn', 'untap', 'copy', 'tokens', 'altwin',
+    'cheat', 'extraturn', 'untap', 'copy', 'tokens', 'altwin',
     'draw', 'tutor', 'recursion', 'selfmill', 'topselect', 'topmanip',
     'ramp',
     'reach', 'beater',
@@ -73,7 +73,7 @@
     'other'];
   // 旧バージョンの役割IDの読み替え
   const LEGACY = {
-    threat: 'beater', combo: 'cheat', finisher: 'beater',
+    threat: 'beater', combo: 'cheat', finisher: 'beater', cheatloop: 'cheat',
     // 妨害の小カテゴリを処理別（17個）から干渉する場所別（8個）にまとめたときの読み替え
     rm_exile: 'removal', rm_destroy: 'removal', rm_damage: 'removal', edict: 'removal', bounce: 'removal', steal: 'removal', neutralize: 'removal',
     landdestroy: 'manalock', counter: 'spell', redirect: 'spell', counterlock: 'spell', hate: 'spell', abilitylock: 'ability', attacklock: 'combat'
@@ -238,11 +238,6 @@
       const isCreature = /\bCreature\b/.test(tl);
       t.tags.forEach(x => { if (EFFECT_ROLE[x.effect] && x.effect !== 'mana') set.add(EFFECT_ROLE[x.effect]); });
       addDisruptRoles(set, t.tags);
-      // 踏み倒し：起動型・誘発型・常在型で何度も使えるものは「継続的な踏み倒し」（Aether Vial、Sneak Attack、Omniscience など）
-      if (t.tags.some(x => x.effect === 'cheat' && x.repeat)) {
-        set.add('cheatloop');
-        if (!t.tags.some(x => x.effect === 'cheat' && !x.repeat)) set.delete('cheat');
-      }
       // マナ: 繰り返し使えるもの（{T}で出す・常在）はマナ加速、1回きりのもの（宝物・落とし子、生け贄・手札から追放、儀式）は即席マナ
       fast = fastManaOf(card, t, isCreature);
       if (fast.length) set.add('fastmana');

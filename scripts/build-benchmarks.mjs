@@ -465,7 +465,8 @@ async function main() {
         new Set(info.tags.map(t => `${t.effect}:${t.kind}`)).forEach(k => { tagCounts[k] = (tagCounts[k] || 0) + e.qty; });
         // インスタント速度のコンボパーツ（Goryo's Vengeance のような瞬間リアニメイト、インスタントの踏み倒しなど）
         //   主な採用理由がコンボ/展開・リソースのカードに限る（Flusterstorm のような妨害、Aether Vial のような継続的な展開は除く）
-        const instantCombo = info.speed === 'instant' && (info.cat === 'combo' || info.cat === 'resource') && !r.includes('cheatloop') &&
+        // 何度も使える踏み倒し（Aether Vial など）は除く。小カテゴリを統合したので、タグの「繰り返し使えるか」で見る
+        const instantCombo = info.speed === 'instant' && (info.cat === 'combo' || info.cat === 'resource') && !info.tags.some(t => t.effect === 'cheat' && t.repeat) &&
           info.abilities.some(a => a.effects.some(x => ['cheat', 'extraturn'].includes(x)) ||
             (a.effects.includes('copy') && info.cat === 'combo') ||
             (a.effects.includes('recursion') && /to the battlefield/.test(a.text)));
