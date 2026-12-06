@@ -522,7 +522,7 @@
     const combos = window.Combos ? Combos.detect({ main: state.main }, lands).filter(x => x.complete).map(x => ({ name: x.combo.name, pieces: x.combo.pieces })) : [];
     const opSig = (() => { const o = metaOppSpells(); return o ? o.play.join(',') : '-'; })();
     const sideSig = state.side.filter(e => e.card).map(e => `${e.qty}:${e.card.name}`).sort().join('|');
-    const sig = list.map(e => `${e.qty}:${e.card.name}:${catOf(e)}`).sort().join('|') + '#' + sideSig + '#' + combos.map(c => c.name).join('|') + '#' + opSig + '#v15';
+    const sig = list.map(e => `${e.qty}:${e.card.name}:${catOf(e)}`).sort().join('|') + '#' + sideSig + '#' + combos.map(c => c.name).join('|') + '#' + opSig + '#v16';
     if (simCache.sig !== sig) {
       simCache = { sig, result: null, pending: true };
       box.innerHTML = list.length ? '<p class="hint">一人回し中…</p>' : '';
@@ -586,6 +586,9 @@
       const hasCyc = cv.some(x => x.cyc);
       const eitherOf = side => { const L = r[side].curve.filter(x => x.cyc || x.ok != null); const W1 = L.reduce((s2, x) => s2 + x.qty, 0) || 1; return L.reduce((s2, x) => s2 + x.qty * (x.cyc ? x.cyc.either : x.ok), 0) / W1; };
       tips.push({ ...B, text: `カーブどおりに唱えられる率は先手${pctTxt(rate)}・後手${pctTxt(rateD)}（土地以外のカードを、手札に持っていたゲームでMVと同じターンに払えた率。枚数で重み付け、土地以外のマナと代替コストも込み${altF >= 0.01 ? `。うち代替コストで払えた分${pctTxt(altF)}` : ''}）。払えなかった内訳はマナ不足${pctTxt(manaF)}・色不足${pctTxt(colorF)}${missTop.length ? `（足りない色: ${missTop.join('・')}）` : ''}。` });
+      // 協約: 協約前提かはカードだけでは決められないので、協約に使える手段と、協約できる状態だった率だけ出す（2026-12-07 合意）
+      const bg = r.play.bargain;
+      if (bg) tips.push({ ...B, text: `協約（${bg.cards.join('、')}）に使えるもの：${bg.fodder.length ? bg.fodder.map(x => `${x.name}×${x.qty}`).join('、') : 'なし'}（アーティファクト・エンチャント・トークンを出すカード）。協約できる状態だった率は先手 ${[2, 3, 4].filter(t => t <= r.turns).map(t => `${t}T ${pctTxt(bg.ok[t - 1])}`).join('・')}（そのターンの終わりにトークン・アーティファクト・エンチャントか、手札の Lotus Petal などがあった）。` });
       if (hasCyc) tips.push({ ...B, text: `サイクリング持ち（${cv.filter(x => x.cyc).map(x => x.name).join('、')}）は唱えるかサイクリングできればよいとすると、先手${pctTxt(eitherOf('play'))}・後手${pctTxt(eitherOf('draw'))}（サイクリングはそのコストのMVのターン、0なら1ターン目で見る）。どちらで使うかは戦術次第なので、両方の率を並べています。` });
       if (r.turns >= 4) tips.push({ ...B, text: `2/3/4ターン目に2/3/4マナ出せない率は先手${[2, 3, 4].map(t => pctTxt(1 - (r.play.ge[t - 1][t] || 0))).join('/')}。${r.turns >= 5 ? `5ターン目の使い残しは平均${unused5.toFixed(1)}マナ。` : ''}` });
       // カードごとの成立率（低い順。全部載せて折りたたむ）
