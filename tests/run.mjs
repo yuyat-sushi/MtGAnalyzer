@@ -556,6 +556,27 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   check('サーチ', 'Merchant Scroll で Brain Freeze を持ってきて撃てる', ms.play.storm[3].can > noMs.play.storm[3].can + 0.2, `${noMs.play.storm[3].can.toFixed(2)} → ${ms.play.storm[3].can.toFixed(2)}`);
 }
 
+// ---------- 誘発のドロー・ライフ回復（2026-12-07 合意） ----------
+{
+  const deck = l => l.map(([q, n]) => ({ qty: q, card: card(n), cat: /Land/.test(card(n).typeLine) ? 'land' : 'x' }));
+  const prep = n => ManaSim._test.prepare(deck([[4, n], [4, 'Island']]), []).cards.find(c => c.name === n);
+  const w = n => (prep(n).trigs || []).map(t => t.when).join(',');
+  eq('誘発', 'Guide of Souls はほかのクリーチャーが出るたびにライフ', JSON.stringify(prep('Guide of Souls').trigs[0]), JSON.stringify({ draw: 0, life: 1, when: 'creature', another: true, minPower: 0 }));
+  eq('誘発', 'The Theorist は相手のドロー・ステップに引く', w('The Theorist, Jace Beleren'), 'turn');
+  eq('誘発', 'Psychic Frog は戦闘ダメージで引く', w('Psychic Frog'), 'combat');
+  eq('誘発', 'Sheoldred は自分が引くたびにライフ', w('Sheoldred, the Apocalypse'), 'youDraw');
+  eq('誘発', 'The Endstone は呪文を唱えるたび・土地を置くたびに引く', JSON.stringify(prep('The Endstone').trigs), JSON.stringify([{ draw: 1, life: 0, when: 'cast', noncreature: false, land: true }]));
+  check('誘発', 'Phlage は出たら生け贄になるので、出たときの分だけ', prep("Phlage, Titan of Fire's Fury").trigs[0].once === true && prep("Phlage, Titan of Fire's Fury").trigs[0].etb === true);
+  eq('誘発', 'Orcish Bowmasters（相手が引くたび）は数えない', w('Orcish Bowmasters'), '');
+  // 一人回しで行動として数える
+  const acts = (r, t, k) => r.play.acts[t - 1][k];
+  const gs = ManaSim.simulate(deck([[8, 'Guide of Souls'], [12, 'Psychic Frog'], [20, 'City of Brass'], [20, 'Fireblast']]), { iters: 400 });
+  check('誘発', 'Guide of Souls のライフ回復を数える（3ターン目）', acts(gs, 3, 'life') > 0.1, acts(gs, 3, 'life'));
+  check('誘発', 'Psychic Frog の戦闘ダメージのドローを数える（4ターン目）', acts(gs, 4, 'draw') > 0.3, acts(gs, 4, 'draw'));
+  const sh = ManaSim.simulate(deck([[12, 'Sheoldred, the Apocalypse'], [24, 'Swamp'], [24, 'Fireblast']]), { iters: 400 });
+  check('誘発', 'Sheoldred は引くたびにライフ（6ターン目）', acts(sh, 6, 'life') > 0.5, acts(sh, 6, 'life'));
+}
+
 // ---------- Jeska's Will のモードと Mox の脱出（2026-12-07 合意） ----------
 {
   const deck = l => l.map(([q, n]) => ({ qty: q, card: card(n), cat: /^(Island|Mountain|Volcanic Island)$/.test(n) ? 'land' : 'x' }));

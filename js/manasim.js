@@ -572,6 +572,43 @@
     return m ? { n: m[1] === 'X' ? 1 : +m[1], cost: costOf({ manaCost: m[2], cmc: symCount(m[2]) }) } : null;
   }
   const cascadeOf = card => (frontOracle(card).match(/(?:^|\n|,)\s*cascade\b/gi) || []).length;
+  // 誘発のドロー・ライフ回復（2026-12-07 合意）。「Whenever」「At the beginning」で始まる文のうち、自分が引く・ライフを得るもの
+  // when: upkeep（アップキープ。出た次のターンから）／end（終了ステップ）／turn（相手のドロー・ステップなど毎ターン1回）／
+  //       youDraw（自分が引くたび）／creature（自分のクリーチャーが出るたび。another・minPower）／cast（唱えるたび。noncreature・land）／
+  //       combat（攻撃・戦闘ダメージ。出た次のターンから毎ターン1回）。etb: 「出たとき・攻撃したとき」の出たときの分
+  // 相手次第のもの（相手のサーチ・対象になったとき）と、条件つきの終了ステップ（「ライフを3点以上得ていれば」）は数えない
+  const TRIG_NUM = { a: 1, one: 1, two: 2, three: 3, four: 4, x: 1 };
+  function triggersOf(card) {
+    if (isLandCard(card)) return [];
+    const out = [];
+    // 出たら生け贄になるもの（脱出していない Phlage）は、「出たとき・攻撃したとき」の出たときの分だけ
+    const sacOnEnter = /\benters, sacrifice (it|this \w+|~)/i.test(frontOracle(card));
+    for (const raw of frontOracle(card).split('\n')) {
+      const line = raw.replace(/^\s*[A-Z][^—:{}"]{0,60}—\s*/, '');
+      if (!/^\s*(Whenever|At the beginning)\b/i.test(line)) continue;
+      // 「If」で始まる文の手前までを見る（Unholy Annex の「If you control a Demon, … you gain 2 life」のような条件つきの文は数えない）
+      const first = line.split(/(?<=\.)\s+(?=If\b)/)[0];
+      const head = first.split(',')[0];
+      if (/\bopponents?\b/i.test(head) && !/each opponent's draw step/i.test(head)) continue; // 相手の行動で誘発するもの
+      if (/\bbecomes? (the )?target|becomes tapped|searches\b/i.test(head)) continue;
+      const body = first.slice(head.length);
+      const dm = /(target|each) opponent draws|that player draws|they draw/i.test(body) ? null : body.match(/\b(?:you )?(?:may )?draws? (a|one|two|three|four|x) cards?/i);
+      const draw = dm ? TRIG_NUM[dm[1].toLowerCase()] || 1 : 0;
+      const life = /\byou gain (\d+|x|that much) life|\band gain (\d+) life|\bgains? life equal/i.test(body) ? 1 : 0;
+      if (!draw && !life) continue;
+      const t = { draw, life };
+      if (/^\s*At the beginning of your upkeep/i.test(head)) t.when = 'upkeep';
+      else if (/^\s*At the beginning of (?:your|each) end step/i.test(head)) { if (/\bif you/i.test(first)) continue; t.when = 'end'; }
+      else if (/^\s*At the beginning of each opponent's draw step/i.test(head)) t.when = 'turn';
+      else if (/^\s*Whenever you draw a card/i.test(head)) t.when = 'youDraw';
+      else if (/^\s*Whenever you (?:play a land or )?cast/i.test(head)) { t.when = 'cast'; t.noncreature = /noncreature/i.test(head); t.land = /play a land/i.test(head); }
+      else if (/\b(attacks|deals combat damage|deals damage)\b/i.test(head)) { t.when = 'combat'; t.etb = /\benters or attacks\b/i.test(head); t.once = sacOnEnter; }
+      else if (/\bcreatures?\b[^,]*\benters?\b/i.test(head)) { t.when = 'creature'; t.another = /\b(another|other)\b/i.test(head); const pm = head.match(/power (\d+) or greater/i); t.minPower = pm ? +pm[1] : 0; }
+      else continue;
+      out.push(t);
+    }
+    return out;
+  }
   // 発見 N（2026-12-07 合意）: 呪文の効果・戦場に出たとき（「enters or attacks」も）・PW の忠誠度能力（出たターンに使える）だけ数える。
   // 起動型（Swashbuckler's Whip・Buried Treasure）と、死亡時・攻撃時・ほかの誘発は数えない。X は数えない。
   // 終了ステップの発見（Chimil）は each として毎ターン数える
@@ -761,6 +798,7 @@
       info.cascade = land ? 0 : cascadeOf(c);
       info.discover = land ? 0 : discoverOf(c);
       info.discoverEnd = land ? 0 : discoverInfo(c).each;
+      info.trigs = land ? [] : triggersOf(c);
       info.bargain = land ? null : bargainOf(c);
       // 協約に使えるもの（アーティファクト・エンチャント・トークンを出すカード）。表示用
       info.bargainFodder = !land && (/\b(Artifact|Enchantment)\b/.test(frontType(c)) || /\bcreate[s]? [^.]*\btokens?\b/i.test(frontOracle(c)));
@@ -1054,6 +1092,14 @@
     // そのターンの行動の回数（相手の行動干渉が効くもの）。fetch はフェッチランドの生け贄起動、search は呪文・能力でのサーチ
     let ev = { fetch: 0, search: 0, draw: 0, life: 0, extra: 0, ld: 0, fire: 0 };
     const endDiscover = []; // 終了ステップに発見するパーマネント（Chimil）
+    const trigs = []; // 戦場にある、誘発でドロー・ライフ回復するもの { t, since, creature }
+    let drawnThisTurn = 0; // このターンに自分が引いた枚数（Sheoldred の「引くたび」）
+    const fireTrig = t => { if (t.draw) { draw(t.draw); ev.draw += t.draw; } if (t.life) ev.life += t.life; };
+    // 自分のクリーチャーが出たとき（self: 出たのが誘発元そのもの）
+    const creatureEntered = (power, self) => trigs.forEach(x => {
+      if (x.t.when !== 'creature' || (x.t.another && x.src === self) || (power || 0) < x.t.minPower) return;
+      fireTrig(x.t);
+    });
     const dashBack = []; // 疾駆で唱えて、ターンの終わりに手札に戻るカード
     // 精力の護符の枚数と、土地がアンタップで出る効果（Spelunking）。タップ状態で出る土地はアンタップで出る扱い
     const untapFx = { amulet: 0, lands: false };
@@ -1180,9 +1226,11 @@
       (pm.reduce || []).forEach(r => reducers.push(r));
       const front = String(c.name).split(' // ')[0];
       const tokName = t => `${t.power}/${t.toughness} トークン（${front}）`;
-      pm.etbTokens.forEach(t => board.creatures.push({ ...t, name: tokName(t), token: true }));
+      // 誘発のドロー・ライフ回復を登録（「出たとき・攻撃したとき」の出たときの分はここで1回）
+      (c.trigs || []).forEach(t => { if (!t.once) trigs.push({ t, since: turn, src: c, creature: pm.types.includes('creature') }); if (t.etb) fireTrig(t); });
+      pm.etbTokens.forEach(t => { board.creatures.push({ ...t, name: tokName(t), token: true }); creatureEntered(t.power, null); });
       if (!pm.types.length) return;
-      if (pm.types.includes('creature')) board.creatures.push({ power: pm.power, toughness: pm.toughness, name: front, artifact: pm.types.includes('artifact'), colors: c.card.colors || [] });
+      if (pm.types.includes('creature')) { board.creatures.push({ power: pm.power, toughness: pm.toughness, name: front, artifact: pm.types.includes('artifact'), colors: c.card.colors || [] }); creatureEntered(pm.power, c); }
       ['artifact', 'enchantment', 'planeswalker', 'battle'].forEach(t => {
         if (pm.types.includes(t) && !pm.types.includes('creature')) { board[t]++; if (board.names[t]) board.names[t].push(front); }
       });
@@ -1264,7 +1312,7 @@
       const drop = top.filter(c => value(c) < 0.5);
       lib.unshift(...keep); lib.push(...drop);
     };
-    const draw = n => { for (let i = 0; i < n && lib.length; i++) hand.push(lib.shift()); };
+    const draw = n => { for (let i = 0; i < n && lib.length; i++) { hand.push(lib.shift()); drawnThisTurn++; } };
     // めくってプレイしたカードの期限（このターンの終わりに消える: ターン番号）
     const impulse = new Map();
     let necroOn = false; // Necrodominance が戦場にある
@@ -1396,6 +1444,7 @@
       ls.forEach(c => { const s = scoreLand(c); if (s > bs) { bs = s; best = c; } });
       hand.splice(hand.indexOf(best), 1);
       putLand(best);
+      trigs.forEach(x => { if (x.t.when === 'cast' && x.t.land) fireTrig(x.t); }); // The Endstone
       landsLeft--;
       landDrop = landsLeft > 0;
       return true;
@@ -1430,6 +1479,7 @@
       } else hand.push(c);
     };
     const record = c => {
+      trigs.forEach(x => { if (x.t.when === 'cast' && !(x.t.noncreature && /\bCreature\b/.test(frontType(c.card)))) fireTrig(x.t); });
       castThisTurn++;
       spellsNow++; // 唱えた呪文の数（ストームの数）
       if (g.trace) g.castNames.push(c.name);
@@ -2140,7 +2190,7 @@
       bf.forEach(l => { l.sick = !!l.p.noUntap; l.used = 0; l.condOn = !!(l.p.cond && rng() < deck.ratio(l.p.cond.kw)); });
       rocks.forEach(r => { r.sick = false; r.used = 0; });
       perms.forEach(x => { x.ready = true; });
-      floated = null; landsLeft = 1 + extraDrops; landDrop = true; castThisTurn = 0; otherSpent = 0; spellsNow = 0; recastNow = null; turnEnded = false;
+      floated = null; landsLeft = 1 + extraDrops; landDrop = true; castThisTurn = 0; otherSpent = 0; spellsNow = 0; recastNow = null; turnEnded = false; drawnThisTurn = 0;
       ev = { fetch: 0, search: 0, draw: 0, life: 0, extra: 0, ld: 0, fire: 0 };
       hand.push(...dashBack.splice(0));
       // Urza's Saga の3章: マナ・コストが{0}か{1}のアーティファクトを戦場に出す（精力の護符を優先）。Saga は生け贄
@@ -2170,7 +2220,14 @@
       }
       plusUsers.forEach(x => addActs(x.a, x.src));
       // 毎ターン（攻撃時・終了時など）トークンを出すパーマネントは、1ターンに1回出したものとして近似
-      board.makers.forEach(list => list.forEach(t => board.creatures.push({ ...t })));
+      board.makers.forEach(list => list.forEach(t => { board.creatures.push({ ...t }); creatureEntered(t.power, null); }));
+      // 誘発のドロー・ライフ回復: アップキープ・相手のドロー・ステップ（前のターンまでに出たもの）、攻撃・戦闘ダメージ（出た次のターンから。
+      // 相手は何もしない前提なので攻撃は通る。誘発元がクリーチャーでなければ、自分のクリーチャーがいるとき）
+      trigs.forEach(x => {
+        if (x.since >= turn) return;
+        if (x.t.when === 'upkeep' || x.t.when === 'turn') fireTrig(x.t);
+        else if (x.t.when === 'combat' && (x.creature || board.creatures.length)) fireTrig(x.t);
+      });
       pool.n += combatTreasure; // 前のターンまでに出たクリーチャーが攻撃して宝物を出したものとする
       if (!(onPlay && turn === 1) && !necroOn) draw(1); // Necrodominance があればドロー・ステップを飛ばす
       if (!landsInHand()) act(false); // 土地がなければ先に探す
@@ -2188,6 +2245,9 @@
       g.bargainOk.push(bargainAvail(null));
       // 終了ステップの発見（Chimil）
       endDiscover.forEach(k => doReveal(k, true, 'discover'));
+      // 終了ステップの誘発と、自分が引くたびの誘発（Sheoldred: このターンに引いた枚数ぶん）
+      trigs.forEach(x => { if (x.t.when === 'end') fireTrig(x.t); });
+      trigs.forEach(x => { if (x.t.when === 'youDraw') { if (x.t.life) ev.life += x.t.life * drawnThisTurn; } });
       // めくってプレイしたカードのうち、期限が来て使わなかったものは消える
       for (const [x, until] of impulse) { if (until <= turn) { impulse.delete(x); const i = hand.indexOf(x); if (i >= 0) hand.splice(i, 1); } }
       // Necrodominance: 終了ステップに手札が5枚になるまで引く（そのぶんライフを払う）
