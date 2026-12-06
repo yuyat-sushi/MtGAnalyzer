@@ -175,6 +175,24 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   }
 }
 
+// ---------- {C} は無色マナでしか払えない（2026-12-07 合意） ----------
+{
+  const deck = l => l.map(([q, n]) => ({ qty: q, card: card(n), cat: /Land/.test(card(n).typeLine) ? 'land' : 'x' }));
+  const prep = n => ManaSim._test.prepare(deck([[4, n], [4, 'Island']]), []).cards.find(c => c.name === n);
+  eq('無色', 'Thought-Knot Seer の {C} は無色の支払い', JSON.stringify(prep('Thought-Knot Seer').cost), JSON.stringify({ generic: 3, pips: { C: 1 } }));
+  // 好きな色を出す City of Brass では {C} を払えない
+  const brass = ManaSim.simulate(deck([[8, 'Thought-Knot Seer'], [20, 'City of Brass'], [32, 'Fireblast']]), { iters: 300 });
+  const wastes = ManaSim.simulate(deck([[8, 'Thought-Knot Seer'], [20, 'Wastes'], [32, 'Fireblast']]), { iters: 300 });
+  check('無色', 'City of Brass だけでは Thought-Knot Seer を唱えられない', !(brass.play.castBy['Thought-Knot Seer'] || [0, 0, 0, 0, 0, 0])[5], JSON.stringify(brass.play.castBy['Thought-Knot Seer']));
+  check('無色', 'Wastes なら唱えられる', wastes.play.castBy['Thought-Knot Seer'][5] > 0.3, JSON.stringify(wastes.play.castBy['Thought-Knot Seer']));
+  // 分析: 無色のシンボルと無色マナの源
+  const ents = deck([[8, 'Thought-Knot Seer'], [16, 'City of Brass'], [4, 'Eldrazi Temple']]).map(e => ({ ...e, roles: Roles.inspect(e.card).roles }));
+  const a = Roles.analyze(ents.map(e => ({ ...e, cat: Roles.categoryOf(e.roles) })), 'modern');
+  eq('無色', '無色のシンボルを数える', a.pips.C, 8);
+  eq('無色', '無色マナの源を数える（City of Brass は数えない）', a.sources.C, 4);
+  check('無色', '無色マナの源が足りないと警告', a.advice.some(x => /無色/.test(x.text || x)), JSON.stringify(a.advice.map(x => x.text || x)));
+}
+
 // ---------- 土地の性質タグ（2026-12-04 合意） ----------
 {
   const lp = n => Roles.landProps(card(n));
