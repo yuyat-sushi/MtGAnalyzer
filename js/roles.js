@@ -448,6 +448,41 @@
     }
     return null;
   }
+  // 土地の性質タグ（表示と「土地の内訳」用）: 色または基本土地タイプ、タップインの出方、フェッチ
+  const LAND_COLOR_ORDER = ['R', 'G', 'U', 'W', 'B', 'C'];
+  const LAND_COLOR_JA = { R: '赤', G: '緑', U: '青', W: '白', B: '黒', C: '無' };
+  const LAND_TYPE_ORDER = ['Mountain', 'Island', 'Plains', 'Forest', 'Swamp'];
+  const LAND_PROPS = [
+    ...LAND_COLOR_ORDER.map(c => ({ id: 'c:' + c, label: LAND_COLOR_JA[c] })),
+    ...LAND_TYPE_ORDER.map(t => ({ id: 't:' + t, label: LAND_TYPE_JA[t] })),
+    { id: 'tapped', label: '確定タップイン' }, { id: 'cond', label: '条件付きアンタップイン' }, { id: 'fetch', label: 'フェッチ' }
+  ];
+  const LAND_PROP_MAP = Object.fromEntries(LAND_PROPS.map(p => [p.id, p]));
+  const propCache = new WeakMap();
+  /** 土地 → 性質タグの id の配列（土地でなければ []） */
+  function landProps(card) {
+    if (!card || !/\bLand\b/.test(frontType(card))) return [];
+    if (propCache.has(card)) return propCache.get(card);
+    const out = [];
+    const sub = (frontType(card).split(/—|-/)[1] || '');
+    const types = LAND_TYPE_ORDER.filter(t => new RegExp(`\\b${t}\\b`).test(sub));
+    // 基本土地タイプを持つ土地はタイプを優先して表示する（フェッチ対象かどうかが分かるように）
+    if (types.length) types.forEach(t => out.push('t:' + t));
+    else LAND_COLOR_ORDER.filter(c => (card.producedMana || []).includes(c)).forEach(c => out.push('c:' + c));
+    const text = (Tags.playableOracle(card) || '').replace(/\([^)]*\)/g, '');
+    const spec = fetchSpec(card);
+    // 出方: 「enters tapped」だけ＝確定、unless や「If you don't（ライフを払う・手札を公開する）」つき＝条件付き
+    const sentences = text.split(/\.\s+|\n/);
+    const etb = sentences.findIndex(x => /\benters(?: the battlefield)? tapped\b/i.test(x));
+    if (etb >= 0) {
+      const cond = /\bunless\b/i.test(sentences[etb]) || /^\s*If you don't\b/i.test(sentences[etb]);
+      out.push(cond ? 'cond' : 'tapped');
+    } else if (spec && /onto the battlefield tapped/i.test(text)) out.push('tapped'); // Fabled Passage・Evolving Wilds
+    if (spec) out.push('fetch');
+    propCache.set(card, out);
+    return out;
+  }
+
   // デッキの土地のうち spec で探せるもの
   function fetchTargets(spec, lands) {
     return lands.filter(c => {
@@ -484,6 +519,7 @@
     const fetchMiss = []; // 探せる土地がデッキにないカード
     const landRoleCount = {}; // 小カテゴリ → そのうち土地の枚数（「除去 8（うち土地 3）」の注釈用）
     const landRoleCards = {}; // 小カテゴリ → 土地のカード名（アドバイスの注釈用）
+    const landPropCount = {}; // 土地の性質タグ → 枚数（土地の内訳）
 
     for (const e of entries) {
       const roles = e.roles || ['other'];
@@ -511,6 +547,7 @@
       }
       if (isLand) {
         lands += e.qty;
+        landProps(c).forEach(p => { landPropCount[p] = (landPropCount[p] || 0) + e.qty; });
         new Set([...(c.producedMana || []), ...fetchCols]).forEach(col => { if (sources[col] != null) sources[col] += e.qty; });
       } else {
         nonLand += e.qty;
@@ -533,7 +570,7 @@
     const size = FORMATS[format] ? FORMATS[format].size : 60;
 
     return {
-      total, size, roleCount, landRoleCount, catCount, curve, pips, sources, lands, nonLand, mdfcLands,
+      total, size, roleCount, landRoleCount, landPropCount, catCount, curve, pips, sources, lands, nonLand, mdfcLands,
       avgMV, recLand, tagCounts, cheapRampDraw, targets: tgt, fetchMiss,
       advice: buildAdvice({ total, size, roleCount, landRoleCount, landRoleCards, roleCards, fetchMiss, catCount, lands, recLand, avgMV, tgt, curve, pips, sources, format, nonLand, mdfcLands, bench })
     };
@@ -723,7 +760,7 @@
 
   const COLOR_JA = { W: '白', U: '青', B: '黒', R: '赤', G: '緑' };
 
-  const api = { answerOf, answerWhy, deadAgainst, CATEGORIES, CAT_MAP, ROLES, ROLE_MAP, PRIORITY, DISRUPT_LABELS, disruptProfile, metaAdvice, inspect, normalizeRoles, categoryOf, setOverrides, overrideOf, FORMATS, COLOR_JA, classify, primary, analyze, targets };
+  const api = { answerOf, answerWhy, deadAgainst, CATEGORIES, CAT_MAP, ROLES, ROLE_MAP, PRIORITY, DISRUPT_LABELS, disruptProfile, metaAdvice, inspect, normalizeRoles, categoryOf, landProps, LAND_PROPS, LAND_PROP_MAP, setOverrides, overrideOf, FORMATS, COLOR_JA, classify, primary, analyze, targets };
   // ブラウザでは window.Roles、Node.js（集計スクリプト）では require で使う
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else global.Roles = api;

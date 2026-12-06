@@ -443,3 +443,16 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 @media (pointer: coarse) { .map-type { padding: 4px 0; } .map-reset { padding: 6px 12px; } }
 .legal-warn { border: 1px solid var(--warn); border-radius: 8px; padding: 8px 10px; margin: 8px 0; font-size: 13px; color: var(--warn); }
 .legal-warn .hint { margin: 4px 0 0; }
+
+/* 土地の性質タグ（色・基本土地タイプ・タップイン・フェッチ） */
+.chip.prop { background: transparent; border: 1px solid var(--muted); color: var(--text, inherit); }
+.chip.prop.c-R, .chip.prop.t-Mountain { border-color: #d3202a; }
+.chip.prop.c-G, .chip.prop.t-Forest { border-color: #00733e; }
+.chip.prop.c-U, .chip.prop.t-Island { border-color: #0e68ab; }
+.chip.prop.c-W, .chip.prop.t-Plains { border-color: #e8dfb5; }
+.chip.prop.c-B, .chip.prop.t-Swamp { border-color: #8a7f86; }
+.chip.prop.tapped { border-style: dashed; }
+.chip.prop.cond { border-style: dotted; }
+.land-props { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 12px; }
+.land-props .lp-title { width: 100%; color: var(--muted); }
+.land-props .lp-item { display: inline-flex; gap: 4px; align-items: center; }
