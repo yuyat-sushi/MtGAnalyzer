@@ -150,9 +150,10 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   has("Urza's Saga", 'tutor', true); has("Urza's Saga", 'tokens', true);
   has('Bazaar of Baghdad', 'draw', true); has('Fiery Islet', 'draw', true);
   has('Valakut, the Molten Pinnacle', 'reach', true);
-  has('Indatha Triome', 'draw', false, 'サイクリングはおまけ');
+  has('Indatha Triome', 'draw', true, 'サイクリングも数える（2026-12-06）');
   has('Forbidden Orchard', 'tokens', false, '相手がトークンを得る');
-  has('Raucous Theater', 'topmanip', false, 'ETBで1回だけ');
+  has('Raucous Theater', 'topmanip', true, 'ETBの諜報も数える（2026-12-06）'); has('Raucous Theater', 'selfmill', true);
+  has('Ash Barrens', 'tutor', false, '基本土地サイクリングは土地サーチ');
   has('Arid Mesa', 'tutor', false, 'フェッチは数えない');
   for (const n of ['Mutavault', "Urza's Saga", 'Bazaar of Baghdad']) check('土地の役割', `${n} の大カテゴリは土地（マナ）のまま`, Roles.primary(roles(n)) === 'land' && Roles.categoryOf(roles(n)) === 'mana');
   // 役割の枚数には土地も含め、うち土地の枚数を別に持つ
