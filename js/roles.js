@@ -508,8 +508,9 @@
     const roleCount = Object.fromEntries(ROLES.map(r => [r.id, 0]));
     const catCount = Object.fromEntries(CATEGORIES.map(c => [c.id, 0]));
     const curve = [0, 0, 0, 0, 0, 0, 0, 0]; // 0..6, 7+
-    const pips = { W: 0, U: 0, B: 0, R: 0, G: 0 };
-    const sources = { W: 0, U: 0, B: 0, R: 0, G: 0 };
+    // C: マナ・コストの {C}（無色マナでしか払えない）と、無色マナを出せる土地等（2026-12-07）
+    const pips = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
+    const sources = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
     let nonLand = 0, mvSum = 0, cheapRampDraw = 0, lands = 0, mdfcLands = 0;
     const tagCounts = {}; // "effect:kind"（kind は呪文 spell / 起動型 activated / 誘発型 triggered / 常在型 static）→ 枚数
     const roleCards = {}; // 小カテゴリ → [{name, qty, others}]（アドバイスで兼任カードを見分ける用）
@@ -560,6 +561,7 @@
       const front = String(c.manaCost || '').split('//')[0];
       (front.match(/\{[^}]+\}/g) || []).forEach(sym => {
         COLORS.forEach(col => { if (sym.includes(col)) pips[col] += e.qty; });
+        if (sym === '{C}') pips.C += e.qty;
       });
     }
 
@@ -658,10 +660,12 @@
     (a.fetchMiss || []).forEach(f => push('warn', `${f.name}で探せる土地がデッキにないよ（${f.need}が必要）。`));
 
     // 色
-    const totalPips = COLORS.reduce((s, c) => s + a.pips[c], 0);
-    const totalSrc = COLORS.reduce((s, c) => s + a.sources[c], 0);
+    // {C} を要求するカードがあるときだけ、無色も色と同じように比べる（好きな色を出す土地では払えない）
+    const COLS = a.pips.C ? [...COLORS, 'C'] : COLORS;
+    const totalPips = COLS.reduce((s, c) => s + a.pips[c], 0);
+    const totalSrc = COLS.reduce((s, c) => s + a.sources[c], 0);
     if (totalPips && totalSrc) {
-      COLORS.forEach(c => {
+      COLS.forEach(c => {
         if (!a.pips[c]) return;
         const pipShare = a.pips[c] / totalPips;
         const srcShare = a.sources[c] / totalSrc;
@@ -757,7 +761,7 @@
     return true;
   }
 
-  const COLOR_JA = { W: '白', U: '青', B: '黒', R: '赤', G: '緑' };
+  const COLOR_JA = { W: '白', U: '青', B: '黒', R: '赤', G: '緑', C: '無色' };
 
   const api = { answerOf, answerWhy, deadAgainst, CATEGORIES, CAT_MAP, ROLES, ROLE_MAP, PRIORITY, DISRUPT_LABELS, disruptProfile, metaAdvice, inspect, normalizeRoles, categoryOf, landProps, LAND_PROPS, LAND_PROP_MAP, setOverrides, overrideOf, FORMATS, COLOR_JA, classify, primary, analyze, targets };
   // ブラウザでは window.Roles、Node.js（集計スクリプト）では require で使う

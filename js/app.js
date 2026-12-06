@@ -431,9 +431,11 @@
     const simTips = renderManaSim(a);
 
     // 色
-    const totalPips = Object.values(a.pips).reduce((s, x) => s + x, 0);
-    const totalSrc = Object.values(a.sources).reduce((s, x) => s + x, 0);
-    const colorRows = ['W', 'U', 'B', 'R', 'G'].filter(c => a.pips[c] || a.sources[c]).map(c => {
+    // 無色（{C}）は、{C} を要求するカードがあるときだけ並べる
+    const COLS = ['W', 'U', 'B', 'R', 'G'].concat(a.pips.C ? ['C'] : []);
+    const totalPips = COLS.reduce((s, c) => s + (a.pips[c] || 0), 0);
+    const totalSrc = COLS.reduce((s, c) => s + (a.sources[c] || 0), 0);
+    const colorRows = COLS.filter(c => a.pips[c] || a.sources[c]).map(c => {
       const p = totalPips ? a.pips[c] / totalPips * 100 : 0;
       const s = totalSrc ? a.sources[c] / totalSrc * 100 : 0;
       return `<div class="crow">
@@ -522,7 +524,7 @@
     const combos = window.Combos ? Combos.detect({ main: state.main }, lands).filter(x => x.complete).map(x => ({ name: x.combo.name, pieces: x.combo.pieces })) : [];
     const opSig = (() => { const o = metaOppSpells(); return o ? o.play.join(',') : '-'; })();
     const sideSig = state.side.filter(e => e.card).map(e => `${e.qty}:${e.card.name}`).sort().join('|');
-    const sig = list.map(e => `${e.qty}:${e.card.name}:${catOf(e)}`).sort().join('|') + '#' + sideSig + '#' + combos.map(c => c.name).join('|') + '#' + opSig + '#v16';
+    const sig = list.map(e => `${e.qty}:${e.card.name}:${catOf(e)}`).sort().join('|') + '#' + sideSig + '#' + combos.map(c => c.name).join('|') + '#' + opSig + '#v17';
     if (simCache.sig !== sig) {
       simCache = { sig, result: null, pending: true };
       box.innerHTML = list.length ? '<p class="hint">一人回し中…</p>' : '';
