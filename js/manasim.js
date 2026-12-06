@@ -583,17 +583,19 @@
     for (const raw of frontOracle(card).split('\n')) {
       const line = raw.replace(/^\s*[A-Z][^—:{}"]{0,60}—\s*/, '');
       if (!/^\s*(Whenever|At the beginning)\b/i.test(line)) continue;
-      const head = line.split(',')[0];
+      // 「If」で始まる文の手前までを見る（Unholy Annex の「If you control a Demon, … you gain 2 life」のような条件つきの文は数えない）
+      const first = line.split(/(?<=\.)\s+(?=If\b)/)[0];
+      const head = first.split(',')[0];
       if (/\bopponents?\b/i.test(head) && !/each opponent's draw step/i.test(head)) continue; // 相手の行動で誘発するもの
       if (/\bbecomes? (the )?target|becomes tapped|searches\b/i.test(head)) continue;
-      const body = line.slice(head.length);
+      const body = first.slice(head.length);
       const dm = /(target|each) opponent draws|that player draws|they draw/i.test(body) ? null : body.match(/\b(?:you )?(?:may )?draws? (a|one|two|three|four|x) cards?/i);
       const draw = dm ? TRIG_NUM[dm[1].toLowerCase()] || 1 : 0;
       const life = /\byou gain (\d+|x|that much) life|\band gain (\d+) life|\bgains? life equal/i.test(body) ? 1 : 0;
       if (!draw && !life) continue;
       const t = { draw, life };
       if (/^\s*At the beginning of your upkeep/i.test(head)) t.when = 'upkeep';
-      else if (/^\s*At the beginning of (?:your|each) end step/i.test(head)) { if (/\bif you('ve| have)? (gained|lost|cast|control)/i.test(line)) continue; t.when = 'end'; }
+      else if (/^\s*At the beginning of (?:your|each) end step/i.test(head)) { if (/\bif you/i.test(first)) continue; t.when = 'end'; }
       else if (/^\s*At the beginning of each opponent's draw step/i.test(head)) t.when = 'turn';
       else if (/^\s*Whenever you draw a card/i.test(head)) t.when = 'youDraw';
       else if (/^\s*Whenever you (?:play a land or )?cast/i.test(head)) { t.when = 'cast'; t.noncreature = /noncreature/i.test(head); t.land = /play a land/i.test(head); }
