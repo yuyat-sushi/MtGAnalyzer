@@ -524,7 +524,7 @@
     const combos = window.Combos ? Combos.detect({ main: state.main }, lands).filter(x => x.complete).map(x => ({ name: x.combo.name, pieces: x.combo.pieces })) : [];
     const opSig = (() => { const o = metaOppSpells(); return o ? o.play.join(',') : '-'; })();
     const sideSig = state.side.filter(e => e.card).map(e => `${e.qty}:${e.card.name}`).sort().join('|');
-    const sig = list.map(e => `${e.qty}:${e.card.name}:${catOf(e)}`).sort().join('|') + '#' + sideSig + '#' + combos.map(c => c.name).join('|') + '#' + opSig + '#v17';
+    const sig = list.map(e => `${e.qty}:${e.card.name}:${catOf(e)}`).sort().join('|') + '#' + sideSig + '#' + combos.map(c => c.name).join('|') + '#' + opSig + '#v18';
     if (simCache.sig !== sig) {
       simCache = { sig, result: null, pending: true };
       box.innerHTML = list.length ? '<p class="hint">一人回し中…</p>' : '';

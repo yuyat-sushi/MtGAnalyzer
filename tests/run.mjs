@@ -606,11 +606,19 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
 // ---------- 発見は踏み倒し（2026-12-07 合意） ----------
 {
   const roles = n => Roles.inspect(card(n)).roles;
-  check('発見の役割', 'Trumpeting Carnosaur（出たときに発見）は踏み倒し（1回）', roles('Trumpeting Carnosaur').includes('cheat'), JSON.stringify(roles('Trumpeting Carnosaur')));
-  check('発見の役割', 'Primordial Gnawer（死亡時に発見）は踏み倒し（1回）', roles('Primordial Gnawer').includes('cheat'), JSON.stringify(roles('Primordial Gnawer')));
-  check('発見の役割', 'Chimil（毎ターン発見）は継続的な踏み倒し', roles('Chimil, the Inner Sun').includes('cheatloop'), JSON.stringify(roles('Chimil, the Inner Sun')));
-  check('発見の役割', 'U.S.S. Discovery（出たとき・攻撃したとき）は継続的な踏み倒し', roles('U.S.S. Discovery, at Black Alert').includes('cheatloop'), JSON.stringify(roles('U.S.S. Discovery, at Black Alert')));
-  check('発見の役割', '続唱は今までどおり踏み倒し（1回）', roles('Shardless Agent').includes('cheat'), JSON.stringify(roles('Shardless Agent')));
+  check('発見の役割', 'Trumpeting Carnosaur（出たときに発見）は踏み倒し', roles('Trumpeting Carnosaur').includes('cheat'), JSON.stringify(roles('Trumpeting Carnosaur')));
+  check('発見の役割', 'Primordial Gnawer（死亡時に発見）は踏み倒し', roles('Primordial Gnawer').includes('cheat'), JSON.stringify(roles('Primordial Gnawer')));
+  check('発見の役割', 'Chimil（毎ターン発見）は踏み倒し', roles('Chimil, the Inner Sun').includes('cheat'), JSON.stringify(roles('Chimil, the Inner Sun')));
+  check('発見の役割', 'U.S.S. Discovery（出たとき・攻撃したとき）は踏み倒し', roles('U.S.S. Discovery, at Black Alert').includes('cheat'), JSON.stringify(roles('U.S.S. Discovery, at Black Alert')));
+  check('発見の役割', '続唱も踏み倒し', roles('Shardless Agent').includes('cheat'), JSON.stringify(roles('Shardless Agent')));
+}
+
+// ---------- 踏み倒しの統合（2026-12-07 合意） ----------
+{
+  check('踏み倒し', '小カテゴリは「踏み倒し」の1つ', !Roles.ROLES.some(r => r.id === 'cheatloop') && Roles.ROLES.find(r => r.id === 'cheat').label === '踏み倒し');
+  eq('踏み倒し', '保存済みの「継続的な踏み倒し」は「踏み倒し」に読み替える', JSON.stringify(Roles.normalizeRoles(['cheatloop', 'tutor'])), JSON.stringify(['cheat', 'tutor']));
+  const r = Roles.inspect(card('U.S.S. Discovery, at Black Alert')).roles;
+  check('踏み倒し', '1回きりと繰り返しの両方を持つカードも1つとして数える', r.filter(x => x === 'cheat').length === 1 && !r.includes('cheatloop'), JSON.stringify(r));
 }
 
 // ---------- 発見の読み方と協約（2026-12-07 合意） ----------
