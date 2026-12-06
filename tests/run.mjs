@@ -603,6 +603,16 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   check('Breach', '削った Mox を脱出してマナにする（ストームが増える）', mox.play.storm[3].avg > noMox.play.storm[3].avg, `${noMox.play.storm[3].avg.toFixed(1)} → ${mox.play.storm[3].avg.toFixed(1)}`);
 }
 
+// ---------- 発見は踏み倒し（2026-12-07 合意） ----------
+{
+  const roles = n => Roles.inspect(card(n)).roles;
+  check('発見の役割', 'Trumpeting Carnosaur（出たときに発見）は踏み倒し（1回）', roles('Trumpeting Carnosaur').includes('cheat'), JSON.stringify(roles('Trumpeting Carnosaur')));
+  check('発見の役割', 'Primordial Gnawer（死亡時に発見）は踏み倒し（1回）', roles('Primordial Gnawer').includes('cheat'), JSON.stringify(roles('Primordial Gnawer')));
+  check('発見の役割', 'Chimil（毎ターン発見）は継続的な踏み倒し', roles('Chimil, the Inner Sun').includes('cheatloop'), JSON.stringify(roles('Chimil, the Inner Sun')));
+  check('発見の役割', 'U.S.S. Discovery（出たとき・攻撃したとき）は継続的な踏み倒し', roles('U.S.S. Discovery, at Black Alert').includes('cheatloop'), JSON.stringify(roles('U.S.S. Discovery, at Black Alert')));
+  check('発見の役割', '続唱は今までどおり踏み倒し（1回）', roles('Shardless Agent').includes('cheat'), JSON.stringify(roles('Shardless Agent')));
+}
+
 // ---------- 発見の読み方と協約（2026-12-07 合意） ----------
 {
   const deck = l => l.map(([q, n]) => ({ qty: q, card: card(n), cat: /^(Island|Forest|Mountain)$/.test(n) ? 'land' : 'x' }));
