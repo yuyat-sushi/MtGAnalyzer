@@ -557,6 +557,27 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   check('Breach', '削った Mox を脱出してマナにする（ストームが増える）', mox.play.storm[3].avg > noMox.play.storm[3].avg, `${noMox.play.storm[3].avg.toFixed(1)} → ${mox.play.storm[3].avg.toFixed(1)}`);
 }
 
+// ---------- 発見の読み方と協約（2026-12-07 合意） ----------
+{
+  const deck = l => l.map(([q, n]) => ({ qty: q, card: card(n), cat: /^(Island|Forest|Mountain)$/.test(n) ? 'land' : 'x' }));
+  const prep = n => ManaSim._test.prepare(deck([[4, n], [4, 'Island']]), []).cards.find(c => c.name === n);
+  eq('発見', 'Trumpeting Carnosaur は出たときに発見5', prep('Trumpeting Carnosaur').discover, 5);
+  eq('発見', 'U.S.S. Discovery は「出たとき・攻撃したとき」の出たときで発見5', prep('U.S.S. Discovery, at Black Alert').discover, 5);
+  eq('発見', 'Quintorius Kand は忠誠度能力の発見4（出たターンに使える）', prep('Quintorius Kand').discover, 4);
+  eq('発見', "Swashbuckler's Whip の起動型の発見10は数えない", prep("Swashbuckler's Whip").discover, 0);
+  eq('発見', 'Primordial Gnawer の死亡時の発見は数えない', prep('Primordial Gnawer').discover, 0);
+  eq('発見', 'Chimil は終了ステップに毎ターン発見5', prep('Chimil, the Inner Sun').discoverEnd, 5);
+  eq('協約', 'Hamlet Glutton は協約で2軽くなる', JSON.stringify(prep('Hamlet Glutton').bargain), JSON.stringify({ red: 2, mana: 0 }));
+  eq('協約', 'Ice Out は協約で1軽くなる', (prep('Ice Out').bargain || {}).red, 1);
+  eq('協約', 'Realm-Scorcher Hellkite は協約で4マナ出る', (prep('Realm-Scorcher Hellkite').bargain || {}).mana, 4);
+  // Mox（戦場のアーティファクト）を協約に使って Hamlet Glutton を軽く唱える
+  const gl = ManaSim.simulate(deck([[8, 'Hamlet Glutton'], [8, 'Mox Sapphire'], [20, 'Forest'], [24, 'Fireblast']]), { iters: 600 });
+  check('協約', 'アーティファクトを協約に使って Hamlet Glutton を早く唱える（6ターン目に4割以上）', gl.play.castBy['Hamlet Glutton'][5] > 0.4, gl.play.castBy['Hamlet Glutton'].join(','));
+  check('協約', '協約に使える手段を出す', gl.play.bargain && gl.play.bargain.fodder.some(x => x.name === 'Mox Sapphire' && x.qty === 8) && gl.play.bargain.ok[2] > 0.5, JSON.stringify(gl.play.bargain && gl.play.bargain.ok));
+  const noBg = ManaSim.simulate(deck([[8, 'Fireblast'], [20, 'Forest'], [32, 'Fireblast']]), { iters: 100 });
+  check('協約', '協約のカードがなければ出さない', noBg.play.bargain == null);
+}
+
 // ---------- 土地のないデッキ・両面カードの土地（2026-12-03 合意） ----------
 {
   // テスト用の架空のカード（両面の裏が土地）

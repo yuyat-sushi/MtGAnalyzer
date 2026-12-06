@@ -571,8 +571,35 @@
     return m ? { n: m[1] === 'X' ? 1 : +m[1], cost: costOf({ manaCost: m[2], cmc: symCount(m[2]) }) } : null;
   }
   const cascadeOf = card => (frontOracle(card).match(/(?:^|\n|,)\s*cascade\b/gi) || []).length;
-  // 発見 N（唱えたとき・戦場に出たとき）。X は数えない
-  const discoverOf = card => { const m = frontOracle(card).match(/\bdiscover (\d+)\b/i); return m ? +m[1] : 0; };
+  // 発見 N（2026-12-07 合意）: 呪文の効果・戦場に出たとき（「enters or attacks」も）・PW の忠誠度能力（出たターンに使える）だけ数える。
+  // 起動型（Swashbuckler's Whip・Buried Treasure）と、死亡時・攻撃時・ほかの誘発は数えない。X は数えない。
+  // 終了ステップの発見（Chimil）は each として毎ターン数える
+  const discoverInfo = card => {
+    let n = 0, each = 0;
+    for (const raw of frontOracle(card).split('\n')) {
+      const m = raw.match(/\bdiscover (\d+)\b/i);
+      if (!m) continue;
+      const k = +m[1];
+      const line = raw.replace(/^\s*[A-Z][^—:{}"]{0,60}—\s*/, ''); // 能力語（Seek out — など）を外す
+      if (/^\s*At the beginning of your end step\b/i.test(line)) { each = Math.max(each, k); continue; }
+      if (/^\s*[+−-]?\d+\s*:/.test(line)) { n = Math.max(n, k); continue; } // PW の忠誠度能力
+      if (/^\s*(?:When|Whenever)\b[^,]*\benters\b/i.test(line)) { n = Math.max(n, k); continue; } // 戦場に出たとき
+      if (/:/.test(line.split(/\bdiscover\b/i)[0])) continue; // 起動型
+      if (/^\s*(?:When|Whenever|At)\b/i.test(line)) continue; // ほかの誘発
+      n = Math.max(n, k); // 呪文の効果
+    }
+    return { n, each };
+  };
+  const discoverOf = card => discoverInfo(card).n;
+  // 協約（2026-12-07 合意）: 協約するとコストが軽くなる（Ice Out・Johann's Stopgap・Hamlet Glutton）、マナが出る（Realm-Scorcher Hellkite）
+  const bargainOf = card => {
+    const t = frontOracle(card);
+    if (!/^\s*Bargain\b/im.test(t)) return null;
+    const red = t.match(/costs \{(\d+)\} less to cast if it's bargained/i);
+    const mana = t.match(/if it was bargained, add (one|two|three|four|five|\d+) mana/i);
+    const num = w => ({ one: 1, two: 2, three: 3, four: 4, five: 5 })[w.toLowerCase()] || +w;
+    return { red: red ? +red[1] : 0, mana: mana ? num(mana[1]) : 0 };
+  };
   // ライブラリーから探して、マナ・コストを支払わずに唱える（Beseech the Mirror など）。{ mvMax, bargain }
   function tutorCastOf(card) {
     const t = frontOracle(card).replace(/\n/g, ' ');
@@ -732,6 +759,10 @@
       info.susp = land ? null : suspendOf(c);
       info.cascade = land ? 0 : cascadeOf(c);
       info.discover = land ? 0 : discoverOf(c);
+      info.discoverEnd = land ? 0 : discoverInfo(c).each;
+      info.bargain = land ? null : bargainOf(c);
+      // 協約に使えるもの（アーティファクト・エンチャント・トークンを出すカード）。表示用
+      info.bargainFodder = !land && (/\b(Artifact|Enchantment)\b/.test(frontType(c)) || /\bcreate[s]? [^.]*\btokens?\b/i.test(frontOracle(c)));
       info.tutorCast = land ? null : tutorCastOf(c);
       info.enabler = land ? null : suspendEnabler(c);
       // 自分の時間カウンターが減る手段（selfTimeOf）: 'activated'（Greater Gargadon の起動型能力）／'oppGy'（Nihilith。相手の墓地にカードが置かれたら）
@@ -1014,13 +1045,14 @@
     const rocks = []; // マナを出すパーマネント {amt, colors, sick, used}
     const perms = []; // 起動型のサーチを持つパーマネント（Expedition Map など）
     const tron = deck.tronTypes;
-    const g = { selfTime: [], sacable: [], oppGy: [], storm: [], breach: [], spells: [], oppCast: [], mana: [], idle: [], unused: [], held: [], inHand: [], cast: {}, seen: {}, board: [], combo: [], names: [], lands: [], groups: [], acts: [], colorMana: [], curve: {}, alt: {}, cycled: {}, via: {}, haste: {}, lost: 0, mull };
+    const g = { selfTime: [], sacable: [], oppGy: [], storm: [], breach: [], spells: [], oppCast: [], mana: [], idle: [], unused: [], held: [], inHand: [], cast: {}, seen: {}, board: [], combo: [], names: [], lands: [], groups: [], acts: [], colorMana: [], curve: {}, alt: {}, cycled: {}, bargained: {}, bargainOk: [], via: {}, haste: {}, lost: 0, mull };
     if (doTrace) { g.trace = []; g.castNames = []; }
     // 墓地から唱え直すカード（Gaea's Will）を最初の手札に持っていたか
     g.gwNat = !!(deck.gwNames && deck.gwNames.length && hand.some(c => deck.gwNames.includes(c.name)));
     const dev = { W: 0, U: 0, B: 0, R: 0, G: 0 }; // 信心（戦場のパーマネントの色マナ・シンボルの数）
     // そのターンの行動の回数（相手の行動干渉が効くもの）。fetch はフェッチランドの生け贄起動、search は呪文・能力でのサーチ
     let ev = { fetch: 0, search: 0, draw: 0, life: 0, extra: 0, ld: 0, fire: 0 };
+    const endDiscover = []; // 終了ステップに発見するパーマネント（Chimil）
     const dashBack = []; // 疾駆で唱えて、ターンの終わりに手札に戻るカード
     // 精力の護符の枚数と、土地がアンタップで出る効果（Spelunking）。タップ状態で出る土地はアンタップで出る扱い
     const untapFx = { amulet: 0, lands: false };
@@ -1087,6 +1119,11 @@
       return { less: Math.min(less, generic), delve };
     };
     const effCost = c => {
+      const b0 = effCost1(c);
+      if (!c.bargain || !c.bargain.red || !bargainAvail(c)) return b0;
+      return { ...b0, generic: Math.max(0, b0.generic - c.bargain.red) };
+    };
+    const effCost1 = c => {
       const base = effCost0(c);
       if (!c.selfRed || !c.selfRed.length) return base;
       const { less, delve } = selfLess(c, base.generic);
@@ -1455,7 +1492,12 @@
         }
       } else {
         const cost = effCost(c);
+        const bargained = !!(c.bargain && (c.bargain.red || c.bargain.mana) && bargainAvail(c));
         if (c.noCost || !pay(cost)) return false;
+        if (bargained && useBargain(c)) {
+          g.bargained[c.name] = (g.bargained[c.name] || 0) + 1;
+          if (c.bargain.mana) floated = { amt: (floated ? floated.amt - floated.used : 0) + c.bargain.mana, used: 0 }; // Realm-Scorcher Hellkite
+        }
         if (cost.delve) { const fromIS = Math.max(0, cost.delve - (gy.n - gy.is)); gy.n -= cost.delve; gy.is -= fromIS; } // 探査で墓地を追放
       }
       hand.splice(hand.indexOf(c), 1);
@@ -1529,6 +1571,7 @@
     };
     // 唱えたあとの、ライブラリーからタダで唱える効果（続唱・発見・Beseech the Mirror 型）
     const afterCast = c => {
+      if (c.discoverEnd) endDiscover.push(c.discoverEnd);
       if (c.cascade) for (let k = 0; k < c.cascade; k++) doReveal(Math.round(c.cmc), false, 'cascade');
       if (c.discover) doReveal(c.discover, true, 'discover');
       if (c.tutorCast) doTutorCast(c);
@@ -1541,21 +1584,23 @@
       lib.push(...shuffle(out, rng));
       if (hit) castFree(hit, via);
     };
+    // 協約（交換）に使えるもの: 宝物・落とし子、アーティファクト、エンチャント、手札の Lotus Petal・Lion's Eye Diamond など
+    // （出して生け贄にする。そのマナは使えなくなる）。except: 唱えようとしているカード自身
+    const bargainPetal = except => hand.find(x => x !== except && x.fast && x.fast.hand && /\bArtifact\b/.test(frontType(x.card)));
+    const bargainAvail = except => pool.n > pool.used || board.artifact > 0 || board.enchantment > 0 || !!bargainPetal(except);
+    const useBargain = except => {
+      if (pool.n > pool.used) { pool.n--; return true; }
+      if (board.artifact > 0) { board.artifact--; return true; }
+      if (board.enchantment > 0) { board.enchantment--; return true; }
+      const pt = bargainPetal(except);
+      if (pt) { hand.splice(hand.indexOf(pt), 1); return true; }
+      return false;
+    };
     // Beseech the Mirror 型: 交換（アーティファクト・エンチャント・トークンの生け贄）できればMVの上限以下をタダで唱え、できなければ手札に入れる
     // 探すのは、待機・マナ・コストを持たないカード → 主力 → MVの高いカードの順
     const doTutorCast = src => {
       const tc = src.tutorCast;
-      let canBargain = !tc.bargain;
-      if (tc.bargain) {
-        if (pool.n > pool.used) { pool.n--; canBargain = true; }
-        else if (board.artifact > 0) { board.artifact--; canBargain = true; }
-        else if (board.enchantment > 0) { board.enchantment--; canBargain = true; }
-        else {
-          // 手札の Lotus Petal・Lion's Eye Diamond など（出して生け贄にする。そのマナは使えなくなる）
-          const pt = hand.find(x => x.fast && x.fast.hand && /\bArtifact\b/.test(frontType(x.card)));
-          if (pt) { hand.splice(hand.indexOf(pt), 1); canBargain = true; }
-        }
-      }
+      const canBargain = !tc.bargain || useBargain(src);
       const score = x => (x.susp || x.noCost ? 1000 : 0) + (x.key ? 100 : 0) + Math.round(x.cmc);
       let bi = -1, bv = -Infinity;
       lib.forEach((x, i) => {
@@ -2139,6 +2184,9 @@
       // 土地を置いた直後と、ほかの呪文を唱えたあとの、よいほう
       { const post = deck.stormDeck ? goOff() : null; g.storm.push(post == null ? stormPre : stormPre == null ? post : Math.max(stormPre, post)); g.breach.push(breachPre || breachLoop); }
       g.spells.push(spellsNow);
+      g.bargainOk.push(bargainAvail(null));
+      // 終了ステップの発見（Chimil）
+      endDiscover.forEach(k => doReveal(k, true, 'discover'));
       // めくってプレイしたカードのうち、期限が来て使わなかったものは消える
       for (const [x, until] of impulse) { if (until <= turn) { impulse.delete(x); const i = hand.indexOf(x); if (i >= 0) hand.splice(i, 1); } }
       // Necrodominance: 終了ステップに手札が5枚になるまで引く（そのぶんライフを払う）
@@ -2278,6 +2326,7 @@
     const selfTimeAgg = {}; // カード名 → { sus: 待機中だったゲーム数, left: 残りの時間カウンターの合計 }（ターンごと）
     const sacAgg = Array(turns).fill(0), oppGyAgg = Array(turns).fill(0), oppCastAgg = Array(turns).fill(0);
     const SK = [2, 4, 6, 8, 10];
+    const bargainAgg = Array(turns).fill(0), bargainedAgg = {};
     const spellsAgg = Array(turns).fill(0), spellsGe = Array.from({ length: turns }, () => Object.fromEntries(SK.map(k => [k, 0])));
     const stormAgg = Array.from({ length: turns }, () => Object.assign({ can: 0, sum: 0 }, Object.fromEntries(SK.map(k => [k, 0]))));
     // Gaea's Will を素引きした手札（nat）とそうでない手札（other）に分けたストーム
@@ -2310,6 +2359,8 @@
       r.sacable.forEach((n, t) => { sacAgg[t] += n; });
       r.oppGy.forEach((n, t) => { oppGyAgg[t] += n; });
       r.oppCast.forEach((n, t) => { oppCastAgg[t] += n; });
+      r.bargainOk.forEach((ok, t) => { if (ok) bargainAgg[t]++; });
+      for (const [name, n] of Object.entries(r.bargained)) bargainedAgg[name] = (bargainedAgg[name] || 0) + n;
       r.spells.forEach((n, t) => { spellsAgg[t] += n; SK.forEach(k => { if (n >= k) spellsGe[t][k]++; }); });
       r.storm.forEach((v, t) => { if (v == null) return; const o = stormAgg[t]; o.can++; o.sum += v; SK.forEach(k => { if (v >= k) o[k]++; }); });
       (r.breach || []).forEach((v, t) => { if (v) breachAgg[t]++; });
@@ -2402,6 +2453,13 @@
       goalAccess: f(accessAgg),
       mull: f(mullAgg), // 7枚・6枚・5枚でキープした率
       // 土地をサイクリングした回数（1ゲームあたり）: Triome などの余った土地・Ash Barrens の基本土地サイクリング
+      // 協約（2026-12-07 合意）: 協約前提かはカードだけでは決められないので、協約に使える手段と、協約できる状態だった率だけ出す
+      bargain: deck.cards.some(c => c.bargain || (c.tutorCast && c.tutorCast.bargain)) ? {
+        cards: [...new Set(deck.cards.filter(c => c.bargain || (c.tutorCast && c.tutorCast.bargain)).map(c => c.name))],
+        fodder: Object.entries(deck.cards.filter(c => c.bargainFodder).reduce((o, c) => { o[c.name] = (o[c.name] || 0) + 1; return o; }, {})).map(([name, qty]) => ({ name, qty })),
+        ok: bargainAgg.map(v => v / iters),
+        used: Object.fromEntries(Object.entries(bargainedAgg).map(([k, v]) => [k, v / iters]))
+      } : null,
       landCycled: Object.fromEntries([...new Set(deck.cards.filter(c => c.land && c.landCyc).map(c => c.name))].map(n => [n, (cycledAgg[n] || 0) / iters])),
       early2: early2N / iters, // 2ターン目までに何か動けた率
       early: deck.cards.filter(c => !c.land && (c.cmc <= 2 && !c.noCost || c.leyline)).length, // 2ターン目までに使える土地以外のカードの枚数
