@@ -221,15 +221,14 @@
       const set = new Set(['land']);
       addDisruptRoles(set, tags.filter(x => x.detail));
       if (tags.some(x => x.effect === 'gyhate')) set.add('gyhate'); // Bojuka Bog など
-      // リソース・打点になる土地の能力も小カテゴリに付ける（Mutavault・Bazaar・Urza's Saga・Valakut など）
-      // サイクリング・フェッチの土地サーチ・ETBで1回だけの占術/諜報・相手がトークンを得るもの（Forbidden Orchard）はおまけ扱いで枠に数えない
+      // マナ以外の能力も呪文と同じく小カテゴリに付ける（2026-12-06 合意: おまけと本筋は区別しない。サイクリング・ETB の占術/諜報・重い起動も数える）
+      // 外すのは性質が違うものだけ: フェッチ・基本土地サイクリングの土地サーチ（マナを整える働きそのもの。EFFECT_ROLE にない）と、
+      // 相手がトークンを得るもの（Forbidden Orchard。自分のトークン生成ではなく代償）
       const otext = String(card.oracle || '').split('//')[0].toLowerCase();
       tags.forEach(x => {
         if (x.effect === 'animate') set.add('beater');
-        else if (x.effect === 'draw' || x.effect === 'tutor' || x.effect === 'recursion') set.add(x.effect);
-        else if (x.effect === 'drain') set.add('reach');
-        else if (x.effect === 'token' && !/\b(target|an|each) opponent creates?\b/.test(otext)) set.add('tokens');
-        else if ((x.effect === 'topmanip' || x.effect === 'selfmill') && x.trigger !== 'etb') set.add(x.effect);
+        else if (x.effect === 'token') { if (!/\b(target|an|each) opponent creates?\b/.test(otext)) set.add('tokens'); }
+        else if (EFFECT_ROLE[x.effect] && x.effect !== 'extraland') set.add(EFFECT_ROLE[x.effect]);
       });
       roles = PRIORITY.filter(r => set.has(r));
     } else {
