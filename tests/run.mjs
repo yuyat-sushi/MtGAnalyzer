@@ -167,6 +167,14 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   check('土地の役割', '土地の数は役割があっても土地のまま', a.lands === 25, a.lands);
 }
 
+// ---------- 呪禁を消す土地は保護ではない（2026-12-06） ----------
+{
+  for (const n of ['Arcane Lighthouse', 'Detection Tower']) {
+    const r = Roles.inspect(card(n)).roles;
+    check('保護の判定', `${n} は保護ではない（相手の呪禁を消す）`, !r.includes('protection'), JSON.stringify(r));
+  }
+}
+
 // ---------- 土地の性質タグ（2026-12-04 合意） ----------
 {
   const lp = n => Roles.landProps(card(n));

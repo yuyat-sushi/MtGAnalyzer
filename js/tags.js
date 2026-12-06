@@ -105,7 +105,7 @@
     { id: 'extraturn', label: '追加ターン',   re: [/take an extra turn/] },
     { id: 'untap',     label: 'アンタップ',   re: [/\buntap (target|all|up to \w+ target|another target|up to \w+) (artifacts?|lands?|nonland permanents?)\b/, /\buntap (this artifact|another target permanent|target permanent|target creature)\b/, /^(\{[^}]+\})+: untap (this|~|[a-z' ,-]+)\.$/] },
     { id: 'copy',      label: 'コピー/ストーム', re: [/(^|, )storm\b(?!-)/, /copy (target|that|the exiled|it)[^.]*?(instant|sorcery|spell|card)/] },
-    { id: 'protection', label: '保護',        re: [/(gains?|have|has) (hexproof|indestructible|shroud|protection from)/, /phases? out/, /\bregenerate\b/,
+    { id: 'protection', label: '保護',        re: [/(?<!(?:can't|cannot|didn't|don't|doesn't) )(gains?|have|has) (hexproof|indestructible|shroud|protection from)/, /phases? out/, /\bregenerate\b/,
                                                  /exile [^.]*?(target|any number of target) [^.]*?(creature|permanent|nonland)[^.]*?(you control|you own)[\s\S]{0,60}?return (it|that card|them|those cards)/, /return one or two target creatures and\/or enchantments you own to your hand/] },
     // ---- 以下は表示・集計用のタグ（役割にはつながないものが多い）----
     { id: 'landetb',    label: '土地の出方',   re: [/\benters tapped\b/, /as (this land|~) enters, you may pay \d+ life/, /(this land|~) is the chosen type/, /each land is an? [a-z]+ in addition to its other land types/, /return a land you control to its owner's hand/, /lands you control enter untapped/, /lands you control are every basic land type/, /(this land|~) is every nonbasic land type/, /enter tapped as a copy of any land/, /this land becomes a copy of target (land|permanent card)/] },
