@@ -538,6 +538,25 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   check('サーチ', 'Merchant Scroll で Brain Freeze を持ってきて撃てる', ms.play.storm[3].can > noMs.play.storm[3].can + 0.2, `${noMs.play.storm[3].can.toFixed(2)} → ${ms.play.storm[3].can.toFixed(2)}`);
 }
 
+// ---------- Jeska's Will のモードと Mox の脱出（2026-12-07 合意） ----------
+{
+  const deck = l => l.map(([q, n]) => ({ qty: q, card: card(n), cat: /^(Island|Mountain|Volcanic Island)$/.test(n) ? 'land' : 'x' }));
+  const prep = n => ManaSim._test.prepare(deck([[4, n], [4, 'Island']]), []).cards.find(c => c.name === n);
+  check('Jeska', "Jeska's Will のマナのモードを読む", prep("Jeska's Will").jeska);
+  check('Jeska', "Jeska's Will のめくるモードも残す", prep("Jeska's Will").dig && prep("Jeska's Will").dig.impulse && prep("Jeska's Will").dig.impulse.n === 3);
+  // 相手の手札（自分の1ターン目7枚、毎ターン1枚ずつ減る）の分だけマナが出るので、決めに行くときのストームが増える
+  const base = [[4, 'Grapeshot'], [8, 'Dark Ritual'], [4, 'Lotus Petal'], [16, 'Ponder'], [8, 'Brainstorm'], [20, 'Volcanic Island']];
+  const jw = ManaSim.simulate(deck([...base, [8, "Jeska's Will"]]), { iters: 500 });
+  const noJw = ManaSim.simulate(deck([...base, [8, 'Fireblast']]), { iters: 500 });
+  check('Jeska', "Jeska's Will のマナでストームが増える（3ターン目。相手の手札5枚で+2）", jw.play.storm[2].avg > noJw.play.storm[2].avg + 1, `${noJw.play.storm[2].avg.toFixed(1)} → ${jw.play.storm[2].avg.toFixed(1)}`);
+  check('Jeska', "相手の手札が3枚以下になったら、めくるモードで使う（6ターン目もストームが落ちない）", jw.play.storm[5].avg > noJw.play.storm[5].avg, `${noJw.play.storm[5].avg.toFixed(1)} → ${jw.play.storm[5].avg.toFixed(1)}`);
+  // Breach: Brain Freeze で自分を削り、削った Mox を脱出してマナにする
+  const bb = [[4, 'Brain Freeze'], [8, 'Underworld Breach'], [8, 'Dark Ritual'], [12, 'Ponder'], [8, 'Brainstorm'], [20, 'Volcanic Island']];
+  const mox = ManaSim.simulate(deck([...bb, [12, 'Mox Sapphire']]), { iters: 600 });
+  const noMox = ManaSim.simulate(deck([...bb, [12, 'Fireblast']]), { iters: 600 });
+  check('Breach', '削った Mox を脱出してマナにする（ストームが増える）', mox.play.storm[3].avg > noMox.play.storm[3].avg, `${noMox.play.storm[3].avg.toFixed(1)} → ${mox.play.storm[3].avg.toFixed(1)}`);
+}
+
 // ---------- 土地のないデッキ・両面カードの土地（2026-12-03 合意） ----------
 {
   // テスト用の架空のカード（両面の裏が土地）

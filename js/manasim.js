@@ -792,6 +792,8 @@
       info.needOwnCreature = !!info.untapLands && /\breturn target creature\b/i.test(frontOracle(c));
       // 大量ドロー: Ad Nauseam（上から手札に加え続ける）、引き直し（Echo of Eons・Time Spiral: 手札と墓地をライブラリーに戻して7枚引く）、
       // Necrodominance（ドロー・ステップを飛ばし、終了ステップに手札5枚まで引く）
+      // Jeska's Will: 相手の手札の枚数だけ {R} を出すモード（もう一方は上3枚をめくって唱える impulse）
+      info.jeska = !land && /add \{R\} for each card in target opponent's hand/i.test(frontOracle(c));
       info.adNaus = !land && /put that card into your hand\. You lose life equal to its mana value\. You may repeat this process/i.test(frontOracle(c));
       info.wheel = !land && /\bshuffles? (?:their|your) hand and graveyard into (?:their|your) library, then draws? seven cards\b/i.test(frontOracle(c));
       // 「If it's your turn, end the turn.」（Day's Undoing）: 唱えたらそのターンはもう何もしない
@@ -1774,7 +1776,7 @@
       if (rc) { castFromHand(rc); rocks.push({ amt: rc.rock.amt, colors: rc.rock.colors, sick: rc.rock.creature, used: 0 }); return true; }
       // 4. 土地がないときの占術・キャントリップ
       // 妨害のドローは、軽いもの（2マナ以下: Prismari Charm など）は今までどおりキャントリップとして唱え、重いものは構える
-      const digs = hand.filter(c => c.dig && !c.search && !c.stormHold && !(c.disrupt && costN(c) > 2) && (c.dig.draw || c.dig.scry || c.dig.dig || c.dig.impulse) && !(c.needOwnCreature && !board.creatures.length) && (canPay(effCost(c)) || altOpt(c)));
+      const digs = hand.filter(c => c.dig && !c.search && (!c.stormHold || (c.jeska && oppHand() <= costN(c))) && !(c.disrupt && costN(c) > 2) && (c.dig.draw || c.dig.scry || c.dig.dig || c.dig.impulse) && !(c.needOwnCreature && !board.creatures.length) && (canPay(effCost(c)) || altOpt(c)));
       const castDig = (c, alt) => {
         castFromHand(c, alt !== undefined ? alt : canPay(effCost(c)) ? null : altOpt(c));
         const d = c.dig;
@@ -1864,7 +1866,9 @@
     // 手札・残りのマナ・墓地から計算するだけで、ゲームは進めない（撃つかどうかは決めない）。色はおおまかに（出せる色の集合で）見る
     const costN = c => { const k = effCost(c); return k.generic + Object.values(k.pips).reduce((a, b) => a + b, 0); };
     const colPips = c => Object.keys(effCost(c).pips).filter(k => k !== 'C');
-    const isFuel = c => !!((c.fast && c.fast.hand) || c.manaNeutral || c.tide || c.untapLands);
+    const isFuel = c => !!((c.fast && c.fast.hand) || c.manaNeutral || c.tide || c.untapLands || c.jeska);
+    // 相手の手札の枚数の見積もり: 自分の1ターン目に7枚、そこから毎ターン1枚ずつ減る（土地と呪文を1枚ずつ使い、ドローで1枚戻る。2026-12-07 合意）
+    const oppHand = () => Math.max(0, 8 - turn);
     const isIS = c => /\b(Instant|Sorcery)\b/.test(frontType(c.card));
     const byCost = list => list.slice().sort((a, b) => costN(a) - costN(b));
     let breachLoop = false; // 直前の goOff で Breach のループが成立したか
@@ -1884,6 +1888,10 @@
         if (fh && fh.kind === 'exile') return { R: R + fh.amt, n: 0 };
         if (fh && fh.kind === 'petal') return { R: R + fh.amt, n: 1 };
         if (R < costN(c) || !okCol(c)) return null;
+        // Jeska's Will: 出るマナが唱えるコストより多いとき（相手の手札4枚以上）だけマナのモードで使う
+        if (c.jeska) { const m = oppHand(); return m > costN(c) ? { R: R - costN(c) + m, n: 1 } : null; }
+        // 脱出したマナ・アーティファクト（Mox・Sol Ring）: 出たターンからタップできるので、出るマナからコストを引いた分だけ増える（1回きり）
+        if (c.rock && !fh) return { R: R - costN(c) + c.rock.amt, n: 1 };
         // High Tide: アンタップの島1つにつき1つ増える（自分を払うために先にタップする島の分を引く）
         if (c.tide) return { R: R - costN(c) + Math.max(0, bf.filter(l => !l.sick && !l.used && (l.p.every || l.p.typeStr.includes(c.tide))).length - 1), n: 1 };
         // 土地のアンタップ（Frantic Search・Snap・Turnabout）: 戻る土地の数だけ増える（Snap は自分のクリーチャーが要る）
@@ -1898,7 +1906,7 @@
             const r = fuel(c, st.R);
             if (!r) continue;
             st.R = r.R; st.n += r.n; st.led += r.led || 0;
-            addCols(c.fast && c.fast.hand ? c.fast.hand.colors : c.tide ? ['U'] : ['W', 'U', 'B', 'R', 'G']);
+            addCols(c.fast && c.fast.hand ? c.fast.hand.colors : c.tide ? ['U'] : c.jeska ? ['R'] : ['W', 'U', 'B', 'R', 'G']);
             pend.splice(pend.indexOf(c), 1); onUse(c); progress = true;
           }
         }
@@ -2033,11 +2041,23 @@
       // 脱出（Underworld Breach）: 追放するのは土地・役に立たないカードから。マナが増える・減らないもの（Black Lotus・Petal・儀式）、
       // 勝ち手段、軽い呪文（2マナ以下）は残して脱出に使う。マナが増えるものから脱出し、そのあと撃つ分を残して軽い呪文でストームを稼ぐ
       if (breachOn) {
-        const objs = gyObjs();
+        // Brain Freeze を自分に撃って墓地を増やす（2026-12-07 合意）: 撃ったあとも、決めに行く分と Brain Freeze を脱出で撃ち直す分のマナが残るときだけ。
+        // 削ったカードは脱出のコスト（追放）にも、脱出して唱えるもの（Mox・Lotus・儀式）にもなる
+        let milled = [];
+        const fz = h.find(c => c.selfMill && c.stormRole === 'finish' && okCol(c));
+        if (fz && st.R - 2 * costN(fz) + st.led >= route.need) {
+          st.R -= costN(fz); st.n++; h.splice(h.indexOf(fz), 1);
+          milled = lib.slice(li, li + 3 * st.n).concat([fz]);
+        }
+        const objs = gyObjs().concat(milled.filter(c => !c.land));
         const keepFuel = objs.filter(c => isFuel(c) && gain(c) >= 0);
-        const keepSpell = objs.filter(c => !isFuel(c) && !c.noCost && costN(c) <= 2 && !STORM_SHOT.includes(c.stormRole));
-        let fodder = gy.n + used.length - keepFuel.length - keepSpell.length - objs.filter(c => STORM_SHOT.includes(c.stormRole)).length;
+        // 墓地のマナ・アーティファクト（Brain Freeze で削った Mox など）: 脱出すると戦場に残ってマナが出る（1回きり）
+        const keepRock = objs.filter(c => c.rock && !c.rock.creature && !(c.fast && c.fast.hand) && c.rock.amt >= costN(c));
+        const keepSpell = objs.filter(c => !isFuel(c) && !keepRock.includes(c) && !c.noCost && costN(c) <= 2 && !STORM_SHOT.includes(c.stormRole));
+        let fodder = gy.n + used.length + milled.length - keepFuel.length - keepRock.length - keepSpell.length - objs.filter(c => STORM_SHOT.includes(c.stormRole)).length;
         for (let guard = 0; guard < 40 && fodder >= 3; guard++) {
+          const rk = byCost(keepRock).find(c => st.R >= costN(c));
+          if (rk) { const r = fuel(rk, st.R); st.R = r.R; st.n++; addCols(rk.rock.colors); keepRock.splice(keepRock.indexOf(rk), 1); fodder -= 3; continue; }
           const fe = byCost(keepFuel).find(c => { const r = fuel(c, st.R); return r && r.R >= st.R; });
           if (fe) { const r = fuel(fe, st.R); st.R = r.R; st.n++; fodder -= 3; continue; }
           const sp = byCost(keepSpell).find(c => st.R - costN(c) + st.led >= route.need && okCol(c));
@@ -2448,7 +2468,7 @@
     deck.sideShots = deck.cards.some(c => c.wish) ? sideCards.filter(x => deck.cards.some(c => c.wish && wishOk(c.wish, x))) : [];
     deck.wishOk = wishOk;
     deck.stormDeck = deck.cards.some(c => STORM_SHOT.includes(c.stormRole)) || deck.sideShots.length > 0;
-    deck.cards.forEach(c => { c.stormHold = deck.stormDeck && !c.land && !!((c.fast && c.fast.hand) || c.tutorCast || c.tutorHand || (c.recast && !c.noCost) || c.manaNeutral || c.tide || c.untapLands || c.adNaus || c.wheel || c.breach || c.tutorFind || c.gifts || (c.wish && deck.sideShots.length)); });
+    deck.cards.forEach(c => { c.stormHold = deck.stormDeck && !c.land && !!((c.fast && c.fast.hand) || c.tutorCast || c.tutorHand || (c.recast && !c.noCost) || c.manaNeutral || c.tide || c.untapLands || c.jeska || c.adNaus || c.wheel || c.breach || c.tutorFind || c.gifts || (c.wish && deck.sideShots.length)); });
     deck.hasBreach = deck.stormDeck && deck.cards.some(c => c.breach);
     // 墓地から唱え直すカード（Gaea's Will）を素引きした手札かどうかで、ストームの結果を分けて出す
     deck.gwNames = deck.stormDeck ? [...new Set(deck.cards.filter(c => c.recast && c.noCost).map(c => c.name))] : [];
