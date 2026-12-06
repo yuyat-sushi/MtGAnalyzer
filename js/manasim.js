@@ -580,6 +580,8 @@
   function triggersOf(card) {
     if (isLandCard(card)) return [];
     const out = [];
+    // 出たら生け贄になるもの（脱出していない Phlage）は、「出たとき・攻撃したとき」の出たときの分だけ
+    const sacOnEnter = /\benters, sacrifice (it|this \w+|~)/i.test(frontOracle(card));
     for (const raw of frontOracle(card).split('\n')) {
       const line = raw.replace(/^\s*[A-Z][^—:{}"]{0,60}—\s*/, '');
       if (!/^\s*(Whenever|At the beginning)\b/i.test(line)) continue;
@@ -599,7 +601,7 @@
       else if (/^\s*At the beginning of each opponent's draw step/i.test(head)) t.when = 'turn';
       else if (/^\s*Whenever you draw a card/i.test(head)) t.when = 'youDraw';
       else if (/^\s*Whenever you (?:play a land or )?cast/i.test(head)) { t.when = 'cast'; t.noncreature = /noncreature/i.test(head); t.land = /play a land/i.test(head); }
-      else if (/\b(attacks|deals combat damage|deals damage)\b/i.test(head)) { t.when = 'combat'; t.etb = /\benters or attacks\b/i.test(head); }
+      else if (/\b(attacks|deals combat damage|deals damage)\b/i.test(head)) { t.when = 'combat'; t.etb = /\benters or attacks\b/i.test(head); t.once = sacOnEnter; }
       else if (/\bcreatures?\b[^,]*\benters?\b/i.test(head)) { t.when = 'creature'; t.another = /\b(another|other)\b/i.test(head); const pm = head.match(/power (\d+) or greater/i); t.minPower = pm ? +pm[1] : 0; }
       else continue;
       out.push(t);
@@ -1224,7 +1226,7 @@
       const front = String(c.name).split(' // ')[0];
       const tokName = t => `${t.power}/${t.toughness} トークン（${front}）`;
       // 誘発のドロー・ライフ回復を登録（「出たとき・攻撃したとき」の出たときの分はここで1回）
-      (c.trigs || []).forEach(t => { trigs.push({ t, since: turn, src: c, creature: pm.types.includes('creature') }); if (t.etb) fireTrig(t); });
+      (c.trigs || []).forEach(t => { if (!t.once) trigs.push({ t, since: turn, src: c, creature: pm.types.includes('creature') }); if (t.etb) fireTrig(t); });
       pm.etbTokens.forEach(t => { board.creatures.push({ ...t, name: tokName(t), token: true }); creatureEntered(t.power, null); });
       if (!pm.types.length) return;
       if (pm.types.includes('creature')) { board.creatures.push({ power: pm.power, toughness: pm.toughness, name: front, artifact: pm.types.includes('artifact'), colors: c.card.colors || [] }); creatureEntered(pm.power, c); }
