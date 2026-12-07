@@ -1852,6 +1852,7 @@
       // 速攻を与える土地（Hanweir Battlements）はタイタンの攻撃に使うので、マナには数えない
       const after = fl + pool.n - pool.used + picks.reduce((s2, x) => s2 + (x.c.p.haste ? 0 : landYield(x.c.p)), 0);
       const titan = goalInHand || lib.find(c => c.goal);
+      if (!titan) return null; // Pact だけ手札にあって、探せる目標がライブラリーに残っていない（もう唱えた・引き切った）
       const need = Math.round(titan.cmc) + (viaTW ? lib[tw].transmute.cost.generic + Object.values(lib[tw].transmute.cost.pips).reduce((a, b) => a + b, 0) : 0);
       return after >= need ? { picks, viaTW } : null;
     };
