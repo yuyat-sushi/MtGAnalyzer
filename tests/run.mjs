@@ -835,6 +835,20 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   check('Scapeshift', 'Pact だけ手札にあり、目標のタイタンがライブラリーにないときも落ちない', !err, err);
 }
 
+// ---------- ゲームログ（2026-12-08 合意の「一人回しの精査」C） ----------
+{
+  const deck = l => l.map(([q, n]) => { const c = card(n); return { qty: q, card: c, cat: /Land/.test(c.typeLine) ? 'land' : 'x' }; });
+  const list = [[8, 'Brainstorm'], [4, 'Lightning Bolt'], [8, 'Fireblast'], [20, 'Volcanic Island'], [20, 'Island']];
+  const plain = ManaSim.simulate(deck(list), { iters: 100, seed: 2 });
+  const lg = ManaSim.simulate(deck(list), { iters: 100, seed: 2, log: 2 });
+  eq('ゲームログ', 'ログを取っても一人回しの数字は変わらない', lg.play.avg, plain.play.avg);
+  eq('ゲームログ', 'ログは先手の最初の2ゲーム', lg.play.logs.length, 2);
+  const lines = ManaSim.formatLog(lg.play.logs[0]);
+  check('ゲームログ', '初手と6ターン分の行がある', /^初手: /.test(lines[0]) && lines.length === 7 && /^6T: /.test(lines[6]), lines.join('\n'));
+  const all = lg.play.logs.concat(ManaSim.simulate(deck(list), { iters: 100, seed: 5, log: 20 }).play.logs).flatMap(l => ManaSim.formatLog(l)).join('\n');
+  check('ゲームログ', 'Brainstorm で引いたカードと戻したカードが書かれる', /Brainstorm で引く [^｜]+｜/.test(all) && /戻す: /.test(all), all.slice(0, 600));
+}
+
 // ---------- 結果 ----------
 for (const r of results) console.log(r);
 console.log(`\n${pass} passed, ${fail} failed` + (todoFail + todoPass ? `, todo ${todoFail}（通るようになった todo: ${todoPass}）` : ''));

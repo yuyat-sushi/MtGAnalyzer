@@ -63,6 +63,7 @@ const DAYS = Number(args.days || 60);
 const AUDIT = args.audit ? path.resolve(String(args.audit)) : null;
 const AUDIT_GAMES = 300; // 監査するゲーム数（先手・後手それぞれ）
 let auditRows = []; // 今のフォーマットの監査結果
+let auditLogs = {}; // 今のフォーマットのゲームログ（アーキタイプ名 → 3ゲーム分の文）
 let auditCards = new Map(); // 今のフォーマットの代表リストのカード（読み取り表用）: 名前 → { card, cat, decks, seen, cast }
 const today = args.today ? new Date(args.today) : new Date();
 const cutoff = new Date(today.getTime() - DAYS * 86400000);
@@ -340,6 +341,9 @@ function simOf(ds, archName) {
   if (!r) return null;
   if (AUDIT) {
     auditRows.push({ archetype: archName, play: r.play.audit, draw: r.draw.audit });
+    // ゲームログは乱数を固定した別の3ゲーム（ベンチマークの数字には影響しない）
+    const lr = ManaSim.simulate(rep.cards.map(c => ({ qty: c.qty, card: c.card, cat: c.cat })), { iters: 3, combos, mulligan: true, side: rep.sideStorm || [], log: 3, seed: 1 });
+    auditLogs[archName] = ((lr && lr.play.logs) || []).map(l => ManaSim.formatLog(l));
     // 読み取り表: 代表リストのカードと、6ターン目までに引いた・唱えた率（先手）
     rep.cards.filter(c => c.card).forEach(c => {
       const name = String(c.card.name);
@@ -597,7 +601,8 @@ async function main() {
       }).sort((a, b) => b.decks.length - a.decks.length || a.name.localeCompare(b.name));
       fs.writeFileSync(path.join(AUDIT, 'cards-' + fmt + '.json'), JSON.stringify({ format: FORMATS[fmt], generatedAt: index.generatedAt, cards: rows }, null, 1));
     }
-    auditRows = []; auditCards = new Map();
+    if (AUDIT) fs.writeFileSync(path.join(AUDIT, 'logs-' + fmt + '.json'), JSON.stringify({ format: FORMATS[fmt], generatedAt: index.generatedAt, note: '先手・乱数固定の最初の3ゲーム', logs: auditLogs }, null, 1));
+    auditRows = []; auditCards = new Map(); auditLogs = {};
 
     // 役割判定の見直し用
     const usage = new Map();
