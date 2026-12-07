@@ -797,6 +797,36 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   check('読み取り表', '土地はマナと性質を出す（Simic Growth Chamber）', /2マナ \[GU\] タップイン バウンス/.test(row('Simic Growth Chamber').reads[0]), row('Simic Growth Chamber').reads[0]);
 }
 
+// ---------- 読み取り表で見つかったもの（2026-12-08 合意） ----------
+{
+  const deck = l => l.map(([q, n]) => { const c = typeof n === 'string' ? card(n) : n; return { qty: q, card: c, cat: /Land/.test(c.typeLine) ? 'land' : 'x' }; });
+  const sum = (r, k) => r.play.acts.reduce((a, x) => a + (x[k] || 0), 0);
+  // 出たときに引く（Baleful Strix・Mulldrifter）、引いて捨てる（Seasoned Cryomancer）
+  // 今までは行動の数（acts）として数えるだけで、実際には引いていなかった。引いた分だけ次の呪文を唱えられる
+  const strixPlain = { ...card('Baleful Strix'), name: 'Test Strix', oracle: 'Flying, deathtouch' };
+  const strix = ManaSim.simulate(deck([[16, 'Baleful Strix'], [24, 'City of Brass'], [20, 'Fireblast']]), { iters: 400, seed: 3 });
+  const plainS = ManaSim.simulate(deck([[16, strixPlain], [24, 'City of Brass'], [20, 'Fireblast']]), { iters: 400, seed: 3 });
+  const spells6 = r => r.play.spells.avg[5];
+  check('読み取りの修正', 'Baleful Strix は出たときに実際に1枚引く（引いた分だけ呪文を多く唱える）', spells6(strix) > spells6(plainS) + 0.1 && sum(strix, 'draw') > 1, `${spells6(plainS)} → ${spells6(strix)}`);
+  const cryo = ManaSim.simulate(deck([[16, 'Seasoned Cryomancer'], [24, 'Island'], [20, 'Fireblast']]), { iters: 300, seed: 3, audit: 300 });
+  check('読み取りの修正', 'Seasoned Cryomancer は2枚引いて2枚捨てる（手札の数え間違いなし）', sum(cryo, 'draw') > 1 && !Object.keys(cryo.play.audit.counts).length, JSON.stringify(cryo.play.audit.counts));
+  // Quantum Riddler: 手札が1枚以下なら1枚多く引く
+  const zero = { name: 'Test Zero', typeLine: 'Artifact Creature — Construct', oracle: '', manaCost: '{0}', cmc: 0, colors: [], layout: 'normal', power: '1', toughness: '1' };
+  const rid = card('Quantum Riddler');
+  const ridPlain = { ...rid, name: 'Test Riddler', oracle: 'Flying\nWhen this creature enters, draw a card.' };
+  const withR = ManaSim.simulate(deck([[12, rid], [24, 'Island'], [24, zero]]), { iters: 400, seed: 6 });
+  const noR = ManaSim.simulate(deck([[12, ridPlain], [24, 'Island'], [24, zero]]), { iters: 400, seed: 6 });
+  check('読み取りの修正', 'Quantum Riddler は手札が1枚以下なら1枚多く引く', sum(withR, 'draw') > sum(noR, 'draw') + 0.3, `${sum(noR, 'draw')} → ${sum(withR, 'draw')}`);
+  // Simian Spirit Guide: 手札から追放して {R}。クリーチャーとしては唱えない
+  const ssg = ManaSim._test.prepare(deck([[4, 'Simian Spirit Guide']])).cards[0];
+  check('読み取りの修正', 'Simian Spirit Guide は手札から使うマナ', ssg.fast && ssg.fast.hand && ssg.fast.hand.kind === 'exile', JSON.stringify(ssg.fast));
+  // Mox Diamond: 土地を1枚捨てる（捨てずに出していた）
+  const freeMox = { ...card('Mox Diamond'), name: 'Test Mox', oracle: '{T}: Add one mana of any color.' };
+  const md = ManaSim.simulate(deck([[8, 'Mox Diamond'], [20, 'Volcanic Island'], [32, 'Fireblast']]), { iters: 400, seed: 8 });
+  const fm = ManaSim.simulate(deck([[8, freeMox], [20, 'Volcanic Island'], [32, 'Fireblast']]), { iters: 400, seed: 8 });
+  check('読み取りの修正', 'Mox Diamond は土地を捨てるので、捨てない Mox よりマナが少ない（3ターン目）', md.play.avg[2] < fm.play.avg[2] - 0.1, `${fm.play.avg[2]} vs ${md.play.avg[2]}`);
+}
+
 // ---------- 結果 ----------
 for (const r of results) console.log(r);
 console.log(`\n${pass} passed, ${fail} failed` + (todoFail + todoPass ? `, todo ${todoFail}（通るようになった todo: ${todoPass}）` : ''));
