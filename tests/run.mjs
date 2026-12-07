@@ -827,6 +827,14 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   check('読み取りの修正', 'Mox Diamond は土地を捨てるので、捨てない Mox よりマナが少ない（3ターン目）', md.play.avg[2] < fm.play.avg[2] - 0.1, `${fm.play.avg[2]} vs ${md.play.avg[2]}`);
 }
 
+// ---------- Scapeshift と Summoner's Pact（2026-12-08: 再集計が落ちた件） ----------
+{
+  const deck = l => l.map(([q, n]) => { const c = card(n); return { qty: q, card: c, cat: /Land/.test(c.typeLine) ? 'land' : 'x' }; });
+  let err = null;
+  try { ManaSim.simulate(deck([[1, 'Primeval Titan'], [8, "Summoner's Pact"], [8, 'Scapeshift'], [4, 'Amulet of Vigor'], [8, 'Simic Growth Chamber'], [23, 'Forest'], [8, 'Fireblast']]), { iters: 2000, seed: 1 }); } catch (e) { err = e.message; }
+  check('Scapeshift', 'Pact だけ手札にあり、目標のタイタンがライブラリーにないときも落ちない', !err, err);
+}
+
 // ---------- 結果 ----------
 for (const r of results) console.log(r);
 console.log(`\n${pass} passed, ${fail} failed` + (todoFail + todoPass ? `, todo ${todoFail}（通るようになった todo: ${todoPass}）` : ''));
