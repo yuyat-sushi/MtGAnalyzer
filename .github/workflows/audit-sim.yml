@@ -1,0 +1,52 @@
+# 一人回しの監査（確認用）: ベンチマークと同じ代表リストを回して、起きてはいけないこと
+# （カードの重複・消失、マナの出しすぎ、土地プレイの回数、引く呪文の手札の増減など）を数え、結果をアーティファクトに置く。
+# ベンチマークは書き換えない・コミットしない
+name: Audit simulation
+
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: '集計期間（日数）'
+        default: '60'
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Fetch MTGO decklists (fbettega/MTG_decklistcache, 直近の月だけ)
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/fbettega/MTG_decklistcache "$RUNNER_TEMP/decks"
+          months=""
+          for i in 0 1 2 3; do
+            months="$months Tournaments/MTGO/$(date -u -d "$(date -u +%Y-%m-01) -$i month" +%Y/%m)"
+          done
+          git -C "$RUNNER_TEMP/decks" sparse-checkout set $months
+
+      - name: Fetch archetype definitions (Badaro/MTGOFormatData)
+        run: git clone --depth 1 https://github.com/Badaro/MTGOFormatData "$RUNNER_TEMP/formatdata"
+
+      - name: Run audit
+        run: |
+          node scripts/build-benchmarks.mjs \
+            --decks "$RUNNER_TEMP/decks/Tournaments/MTGO" \
+            --formatdata "$RUNNER_TEMP/formatdata/Formats" \
+            --out "$RUNNER_TEMP/bench" \
+            --audit audit \
+            --days "${{ github.event.inputs.days || '60' }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: audit
+          path: audit/
+          retention-days: 14
