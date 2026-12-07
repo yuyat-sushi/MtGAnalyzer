@@ -1,6 +1,6 @@
 {
  "format": "Pauper",
- "generatedAt": "2026-12-07T11:18:33.253Z",
+ "generatedAt": "2026-12-07T17:40:54.040Z",
  "cards": [
   {
    "name": "Lórien Revealed",
@@ -197,7 +197,7 @@
     "4 Color Ephemerate",
     "Grixis Control"
    ],
-   "castRate": 0.72
+   "castRate": 0.73
   },
   {
    "name": "Nihil Spellbomb",
@@ -219,7 +219,7 @@
     "Grixis Control",
     "4 Color Synthesizer"
    ],
-   "castRate": 0.96
+   "castRate": 0.95
   },
   {
    "name": "Plunder the Trollshaws",
@@ -269,14 +269,10 @@
    "name": "Baleful Strix",
    "type": "Artifact Creature — Bird",
    "reads": [
-    "コスト {U}{B}"
+    "コスト {U}{B}",
+    "誘発: self 引く1"
    ],
-   "unread": [
-    {
-     "kind": "引く",
-     "text": "When this creature enters, draw a card."
-    }
-   ],
+   "unread": [],
    "decks": [
     "Dimir Faeries",
     "Dimir Control",
@@ -349,7 +345,7 @@
     "Esper Ephemerate",
     "4 Color Ephemerate"
    ],
-   "castRate": 0.97
+   "castRate": 0.96
   },
   {
    "name": "Refurbished Familiar",
@@ -357,14 +353,10 @@
    "reads": [
     "コスト {3}{B}",
     "軽減: affinity",
+    "誘発: self 引く1 捨てる1",
     "ほか: oppGy"
    ],
-   "unread": [
-    {
-     "kind": "引く",
-     "text": "For each opponent who can't, you draw a card."
-    }
-   ],
+   "unread": [],
    "decks": [
     "Grixis Affinity",
     "Esper Affinity",
@@ -376,7 +368,7 @@
     "Esper Ephemerate",
     "4 Color Synthesizer"
    ],
-   "castRate": 0.87
+   "castRate": 0.86
   },
   {
    "name": "Campfire",
@@ -449,7 +441,7 @@
     "Esper Midrange",
     "4 Color Synthesizer"
    ],
-   "castRate": 0.79
+   "castRate": 0.81
   },
   {
    "name": "Dispel",
@@ -467,14 +459,15 @@
     "Izzet Control",
     "4 Color Ephemerate"
    ],
-   "castRate": 0.95
+   "castRate": 0.94
   },
   {
    "name": "Lembas",
    "type": "Artifact — Food",
    "reads": [
     "コスト {2}",
-    "引く 1枚 占術1"
+    "引く 1枚 占術1",
+    "誘発: self 引く1"
    ],
    "unread": [
     {
@@ -491,7 +484,7 @@
     "Mardu Synthesizer",
     "Mono Black Garden"
    ],
-   "castRate": 0.87
+   "castRate": 0.86
   },
   {
    "name": "Lightning Bolt",
@@ -677,7 +670,7 @@
     "Esper Midrange",
     "Mono Black Garden"
    ],
-   "castRate": 0.84
+   "castRate": 0.83
   },
   {
    "name": "Twinned Vision",
@@ -771,7 +764,7 @@
     "Orzhov Midrange",
     "Mono Black Garden"
    ],
-   "castRate": 0.86
+   "castRate": 0.85
   },
   {
    "name": "Galvanic Blast",
@@ -805,7 +798,7 @@
     "Golgari Midrange系（推定）",
     "Mono Black Garden"
    ],
-   "castRate": 0.87
+   "castRate": 0.86
   },
   {
    "name": "Kor Skyfisher",
@@ -821,7 +814,7 @@
     "Esper Midrange",
     "4 Color Synthesizer"
    ],
-   "castRate": 0.89
+   "castRate": 0.86
   },
   {
    "name": "Makeshift Munitions",
@@ -925,7 +918,7 @@
     "Esper Midrange",
     "4 Color Synthesizer"
    ],
-   "castRate": 0.81
+   "castRate": 0.73
   },
   {
    "name": "Thraben Charm",
@@ -962,7 +955,7 @@
     "Esper Ephemerate",
     "4 Color Ephemerate"
    ],
-   "castRate": 0.7
+   "castRate": 0.68
   },
   {
    "name": "Augur of Bolas",
@@ -977,7 +970,7 @@
     "Izzet Control",
     "4 Color Ephemerate"
    ],
-   "castRate": 0.92
+   "castRate": 0.91
   },
   {
    "name": "Avenging Hunter",
@@ -1029,7 +1022,7 @@
     "Esper Midrange",
     "4 Color Synthesizer"
    ],
-   "castRate": 0.84
+   "castRate": 0.82
   },
   {
    "name": "Cut Down",
@@ -1136,21 +1129,17 @@
    "type": "Creature — Elemental",
    "reads": [
     "コスト {4}{U}",
-    "代替コスト: evoke"
+    "代替コスト: evoke",
+    "誘発: self 引く2"
    ],
-   "unread": [
-    {
-     "kind": "引く",
-     "text": "When this creature enters, draw two cards."
-    }
-   ],
+   "unread": [],
    "decks": [
     "Azorius Familiars",
     "Jeskai Ephemerate",
     "Esper Ephemerate",
     "4 Color Ephemerate"
    ],
-   "castRate": 0.91
+   "castRate": 0.9
   },
   {
    "name": "Perilous Landscape",
@@ -1222,20 +1211,16 @@
     "Dimir Affinity",
     "Mono Black Garden"
    ],
-   "castRate": 0.87
+   "castRate": 0.86
   },
   {
    "name": "Sagu Wildling // Roost Seek",
    "type": "Creature — Dragon ",
    "reads": [
-    "コスト {4}{G}"
+    "コスト {4}{G}",
+    "誘発: self ライフ1"
    ],
-   "unread": [
-    {
-     "kind": "ライフ",
-     "text": "When this creature enters, you gain 3 life."
-    }
-   ],
+   "unread": [],
    "decks": [
     "Spy Combo",
     "Elves",
@@ -1304,7 +1289,7 @@
     "Grixis Faeries",
     "Grixis Control"
    ],
-   "castRate": 0.73
+   "castRate": 0.72
   },
   {
    "name": "Troll of Khazad-dûm",
@@ -1320,7 +1305,7 @@
     "Golgari Midrange系（推定）",
     "Grixis Control"
    ],
-   "castRate": 0.14
+   "castRate": 0.15
   },
   {
    "name": "Utrom Monitor",
@@ -1396,7 +1381,7 @@
     "Gruul Ponza",
     "Gruul Ramp"
    ],
-   "castRate": 0.53
+   "castRate": 0.52
   },
   {
    "name": "Ash Barrens",
@@ -1441,7 +1426,7 @@
     "Esper Ephemerate",
     "4 Color Ephemerate"
    ],
-   "castRate": 0.95
+   "castRate": 0.92
   },
   {
    "name": "Breath Weapon",
@@ -1621,7 +1606,7 @@
     "Esper Affinity",
     "Dimir Affinity"
    ],
-   "castRate": 0.9
+   "castRate": 0.84
   },
   {
    "name": "Ninja of the Deep Hours",
@@ -1636,7 +1621,7 @@
     "Mono Blue Faeries",
     "Grixis Faeries"
    ],
-   "castRate": 0.76
+   "castRate": 0.8
   },
   {
    "name": "Novice Inspector",
@@ -1650,7 +1635,7 @@
     "Orzhov Midrange",
     "Mono White (Unknown)"
    ],
-   "castRate": 0.94
+   "castRate": 0.93
   },
   {
    "name": "Ponder",
@@ -1688,7 +1673,7 @@
     "Ephemerate Tron",
     "4 Color Ephemerate"
    ],
-   "castRate": 0.53
+   "castRate": 0.51
   },
   {
    "name": "Pursue the Past",
@@ -1755,7 +1740,7 @@
     "Mono Blue Faeries",
     "Grixis Faeries"
    ],
-   "castRate": 0.93
+   "castRate": 0.92
   },
   {
    "name": "Tangled Islet",
@@ -1798,7 +1783,7 @@
     "Jund Midrange",
     "Mono Black Garden"
    ],
-   "castRate": 0.84
+   "castRate": 0.86
   },
   {
    "name": "Utopia Sprawl",
@@ -1895,7 +1880,7 @@
     "White Aggro",
     "Tireless Tribe"
    ],
-   "castRate": 0.49
+   "castRate": 0.48
   },
   {
    "name": "Black Mage's Rod",
@@ -1908,7 +1893,7 @@
     "Grixis Affinity",
     "Mardu Synthesizer"
    ],
-   "castRate": 0.8
+   "castRate": 0.79
   },
   {
    "name": "Boarding Party",
@@ -1941,14 +1926,10 @@
    "name": "Bramble Wurm",
    "type": "Creature — Wurm",
    "reads": [
-    "コスト {6}{G}"
+    "コスト {6}{G}",
+    "誘発: self ライフ1"
    ],
-   "unread": [
-    {
-     "kind": "ライフ",
-     "text": "When this creature enters, you gain 5 life. / {2}{G}, Exile this card from your graveyard: You gain 5 life."
-    }
-   ],
+   "unread": [],
    "decks": [
     "Tron",
     "Ephemerate Tron"
@@ -1986,7 +1967,7 @@
     "Jund Midrange",
     "Mardu Synthesizer"
    ],
-   "castRate": 0.87
+   "castRate": 0.85
   },
   {
    "name": "Conduit Pylons",
@@ -2131,7 +2112,7 @@
     "Azorius Familiars",
     "Ephemerate Tron"
    ],
-   "castRate": 0.7
+   "castRate": 0.71
   },
   {
    "name": "Glacial Floodplain",
@@ -2194,7 +2175,7 @@
     "Orzhov Midrange",
     "Esper Midrange"
    ],
-   "castRate": 0.88
+   "castRate": 0.86
   },
   {
    "name": "Haunted Mire",
@@ -2309,7 +2290,7 @@
     "Grixis Affinity",
     "Jund Midrange"
    ],
-   "castRate": 0.86
+   "castRate": 0.88
   },
   {
    "name": "Land Grant",
@@ -2576,7 +2557,7 @@
     "White Aggro",
     "Mono White (Unknown)"
    ],
-   "castRate": 0.41
+   "castRate": 0.45
   },
   {
    "name": "Reckless Impulse",
@@ -2624,19 +2605,15 @@
    "type": "Creature — Beast",
    "reads": [
     "コスト {5}{W}",
-    "軽減: affinity"
+    "軽減: affinity",
+    "誘発: self 引く1"
    ],
-   "unread": [
-    {
-     "kind": "引く",
-     "text": "When this creature enters, draw a card."
-    }
-   ],
+   "unread": [],
    "decks": [
     "White Aggro",
     "Mono White (Unknown)"
    ],
-   "castRate": 0.94
+   "castRate": 0.93
   },
   {
    "name": "Sandstone Needle",
@@ -2844,7 +2821,7 @@
     "Jeskai Ephemerate",
     "Esper Ephemerate"
    ],
-   "castRate": 0.59
+   "castRate": 0.51
   },
   {
    "name": "Urza's Mine",
@@ -3234,14 +3211,10 @@
    "name": "Boulderbranch Golem",
    "type": "Artifact Creature — Golem",
    "reads": [
-    "コスト {7}"
+    "コスト {7}",
+    "誘発: self ライフ1"
    ],
-   "unread": [
-    {
-     "kind": "ライフ",
-     "text": "When this creature enters, you gain life equal to its power."
-    }
-   ],
+   "unread": [],
    "decks": [
     "Tron"
    ],
@@ -3332,16 +3305,13 @@
    "name": "Cauldron Familiar",
    "type": "Creature — Cat",
    "reads": [
-    "コスト {B}"
+    "コスト {B}",
+    "誘発: self ライフ1"
    ],
    "unread": [
     {
      "kind": "墓地から",
      "text": "Sacrifice a Food: Return this card from your graveyard to the battlefield."
-    },
-    {
-     "kind": "ライフ",
-     "text": "When this creature enters, each opponent loses 1 life and you gain 1 life."
     }
    ],
    "decks": [
@@ -3448,7 +3418,7 @@
    "decks": [
     "Mono Blue Faeries"
    ],
-   "castRate": 0.94
+   "castRate": 0.93
   },
   {
    "name": "Custodi Squire",
@@ -3486,7 +3456,7 @@
    "decks": [
     "Esper Ephemerate"
    ],
-   "castRate": 0.88
+   "castRate": 0.86
   },
   {
    "name": "Deem Inferior",
@@ -3624,7 +3594,7 @@
    "decks": [
     "Mono White (Unknown)"
    ],
-   "castRate": 0.99
+   "castRate": 0.97
   },
   {
    "name": "Elves of Deep Shadow",
@@ -3724,14 +3694,10 @@
    "name": "Faerie Miscreant",
    "type": "Creature — Faerie Rogue",
    "reads": [
-    "コスト {U}"
+    "コスト {U}",
+    "誘発: self 引く1"
    ],
-   "unread": [
-    {
-     "kind": "引く",
-     "text": "When this creature enters, if you control another creature named Faerie Miscreant, draw a card."
-    }
-   ],
+   "unread": [],
    "decks": [
     "Mono Blue Faeries"
    ],
@@ -3799,7 +3765,7 @@
    "decks": [
     "White Aggro"
    ],
-   "castRate": 0.89
+   "castRate": 0.85
   },
   {
    "name": "Fungal Infection",
@@ -3865,7 +3831,7 @@
    "decks": [
     "Dimir Affinity"
    ],
-   "castRate": 0.74
+   "castRate": 0.66
   },
   {
    "name": "Geothermal Crevice",
@@ -3970,7 +3936,7 @@
    "decks": [
     "Azorius Familiars"
    ],
-   "castRate": 0.87
+   "castRate": 0.89
   },
   {
    "name": "Grapple with Death",
@@ -4030,7 +3996,7 @@
    "decks": [
     "White Aggro"
    ],
-   "castRate": 0.55
+   "castRate": 0.54
   },
   {
    "name": "Gurmag Angler",
@@ -4043,7 +4009,7 @@
    "decks": [
     "Grixis Faeries"
    ],
-   "castRate": 0.58
+   "castRate": 0.55
   },
   {
    "name": "Guttersnipe",
@@ -4089,7 +4055,7 @@
    "decks": [
     "Mono Blue Faeries"
    ],
-   "castRate": 0.93
+   "castRate": 0.9
   },
   {
    "name": "Haunted Fengraf",
@@ -4136,7 +4102,7 @@
    "decks": [
     "Orzhov Midrange"
    ],
-   "castRate": 0.88
+   "castRate": 0.89
   },
   {
    "name": "Horror of the Broken Lands",
@@ -4411,7 +4377,7 @@
    "decks": [
     "White Aggro"
    ],
-   "castRate": 0.96
+   "castRate": 0.92
   },
   {
    "name": "Manor Gate",
@@ -4581,18 +4547,14 @@
    "name": "Navigator's Compass",
    "type": "Artifact",
    "reads": [
-    "コスト {1}"
+    "コスト {1}",
+    "誘発: self ライフ1"
    ],
-   "unread": [
-    {
-     "kind": "ライフ",
-     "text": "When this artifact enters, you gain 3 life."
-    }
-   ],
+   "unread": [],
    "decks": [
     "Mardu Synthesizer"
    ],
-   "castRate": 0.97
+   "castRate": 0.99
   },
   {
    "name": "Negate",
@@ -4671,7 +4633,7 @@
    "decks": [
     "Mono Blue Faeries"
    ],
-   "castRate": 0.56
+   "castRate": 0.53
   },
   {
    "name": "Okiba-Gang Shinobi",
@@ -4684,7 +4646,7 @@
    "decks": [
     "Orzhov Midrange"
    ],
-   "castRate": 0.5
+   "castRate": 0.42
   },
   {
    "name": "Omen of the Dead",
@@ -4701,7 +4663,7 @@
    "decks": [
     "Orzhov Midrange"
    ],
-   "castRate": 0.85
+   "castRate": 0.87
   },
   {
    "name": "Opt",
@@ -4727,7 +4689,7 @@
    "decks": [
     "Orzhov Midrange"
    ],
-   "castRate": 0.8
+   "castRate": 0.71
   },
   {
    "name": "Orzhov Basilica",
@@ -4878,7 +4840,8 @@
    "type": "Artifact",
    "reads": [
     "コスト {2}",
-    "引く 1枚"
+    "引く 1枚",
+    "誘発: self 引く1"
    ],
    "unread": [
     {
@@ -4901,7 +4864,7 @@
    "decks": [
     "White Aggro"
    ],
-   "castRate": 0.86
+   "castRate": 0.85
   },
   {
    "name": "Ragged Short Spear",
@@ -5184,24 +5147,20 @@
    "decks": [
     "Azorius Familiars"
    ],
-   "castRate": 0.75
+   "castRate": 0.67
   },
   {
    "name": "Search Party Captain",
    "type": "Creature — Human Soldier",
    "reads": [
-    "コスト {3}{W}"
+    "コスト {3}{W}",
+    "誘発: self 引く1"
    ],
-   "unread": [
-    {
-     "kind": "引く",
-     "text": "When this creature enters, draw a card."
-    }
-   ],
+   "unread": [],
    "decks": [
     "White Aggro"
    ],
-   "castRate": 0.34
+   "castRate": 0.37
   },
   {
    "name": "Seething Landscape",
@@ -5395,7 +5354,7 @@
    "decks": [
     "Mono White (Unknown)"
    ],
-   "castRate": 0.97
+   "castRate": 0.95
   },
   {
    "name": "Steady Progress",

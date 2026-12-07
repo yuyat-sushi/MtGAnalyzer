@@ -1,6 +1,6 @@
 {
  "format": "Modern",
- "generatedAt": "2026-12-07T11:18:33.253Z",
+ "generatedAt": "2026-12-07T17:40:54.040Z",
  "cards": [
   {
    "name": "Island",
@@ -450,6 +450,7 @@
    "reads": [
     "コスト {3}{W}{W}",
     "代替コスト: evoke",
+    "誘発: self ライフ1",
     "ほか: impact"
    ],
    "unread": [],
@@ -471,7 +472,7 @@
     "Omnath Ritual",
     "Mono White Energy系（推定）"
    ],
-   "castRate": 0.43
+   "castRate": 0.42
   },
   {
    "name": "Thundering Falls",
@@ -579,14 +580,11 @@
    "name": "Quantum Riddler",
    "type": "Creature — Sphinx",
    "reads": [
-    "コスト {3}{U}{U}"
+    "コスト {3}{U}{U}",
+    "誘発: self 引く1",
+    "ほか: riddler"
    ],
-   "unread": [
-    {
-     "kind": "引く",
-     "text": "When this creature enters, draw a card. / As long as you have one or fewer cards in hand, if you would draw one or more cards, you draw that many cards plus one instead."
-    }
-   ],
+   "unread": [],
    "decks": [
     "DomainZoo",
     "GoryoReanimator",
@@ -602,7 +600,7 @@
     "Esper Frog",
     "Omnath Ritual"
    ],
-   "castRate": 0.42
+   "castRate": 0.43
   },
   {
    "name": "Watery Grave",
@@ -1167,20 +1165,7 @@
    "reads": [
     "土地 1マナ [C] 英雄譚"
    ],
-   "unread": [
-    {
-     "kind": "サーチ",
-     "text": "III — Search your library for an artifact card with mana cost {0} or {1}, put it onto the battlefield, then shuffle."
-    },
-    {
-     "kind": "戦場に出す",
-     "text": "III — Search your library for an artifact card with mana cost {0} or {1}, put it onto the battlefield, then shuffle."
-    },
-    {
-     "kind": "トークン",
-     "text": "II — This Saga gains \"{2}, {T}: Create a 0/0 colorless Construct artifact creature token with 'This token gets +1/+1 for each artifact you control.'\""
-    }
-   ],
+   "unread": [],
    "decks": [
     "Affinity",
     "AmuletTitan",
@@ -1236,7 +1221,7 @@
     "Esper Frog",
     "Mardu Energy"
    ],
-   "castRate": 0.93
+   "castRate": 0.94
   },
   {
    "name": "Psychic Frog",
@@ -1261,7 +1246,7 @@
     "Grixis Frog",
     "Esper Frog"
    ],
-   "castRate": 0.92
+   "castRate": 0.91
   },
   {
    "name": "Subtlety",
@@ -1302,7 +1287,7 @@
     "Omnath Ritual",
     "Mono White Energy系（推定）"
    ],
-   "castRate": 0.5
+   "castRate": 0.49
   },
   {
    "name": "Godless Shrine",
@@ -1339,7 +1324,7 @@
     "Mardu Energy",
     "Mono White Energy系（推定）"
    ],
-   "castRate": 0.97
+   "castRate": 0.96
   },
   {
    "name": "Lush Portico",
@@ -1489,7 +1474,7 @@
     "Orzhov Blink",
     "Dimir Reanimator"
    ],
-   "castRate": 0.92
+   "castRate": 0.91
   },
   {
    "name": "Endurance",
@@ -1507,7 +1492,7 @@
     "Jund GenericMidrange系（推定）",
     "Omnath Ritual"
    ],
-   "castRate": 0.73
+   "castRate": 0.72
   },
   {
    "name": "Gemstone Caverns",
@@ -1542,7 +1527,7 @@
     "TitanShift",
     "KikiChord"
    ],
-   "castRate": 0.32
+   "castRate": 0.34
   },
   {
    "name": "Nethergoyf",
@@ -1564,7 +1549,7 @@
     "Grixis Frog",
     "Jund GenericMidrange系（推定）"
    ],
-   "castRate": 0.98
+   "castRate": 0.97
   },
   {
    "name": "Shadowy Backstreet",
@@ -1633,7 +1618,7 @@
     "Mardu Energy",
     "Mono White Energy系（推定）"
    ],
-   "castRate": 0.94
+   "castRate": 0.92
   },
   {
    "name": "Wrath of the Skies",
@@ -1727,7 +1712,7 @@
     "Rakdos Shadow",
     "Grixis Frog"
    ],
-   "castRate": 0.88
+   "castRate": 0.84
   },
   {
    "name": "Hedge Maze",
@@ -1829,7 +1814,7 @@
     "Orzhov Blink",
     "Mono White Scam系（推定）"
    ],
-   "castRate": 0.94
+   "castRate": 0.92
   },
   {
    "name": "Pithing Needle",
@@ -1866,7 +1851,7 @@
     "Mardu Energy",
     "Mono White Energy系（推定）"
    ],
-   "castRate": 0.86
+   "castRate": 0.83
   },
   {
    "name": "Tamiyo, Inquisitive Student // Tamiyo, Seasoned Scholar",
@@ -1882,7 +1867,7 @@
     "Mono Blue Loki",
     "Izzet Wizards"
    ],
-   "castRate": 0.99
+   "castRate": 0.98
   },
   {
    "name": "Ajani, Nacatl Pariah // Ajani, Nacatl Avenger",
@@ -1898,14 +1883,14 @@
     "Samwise",
     "Mardu Energy"
    ],
-   "castRate": 0.95
+   "castRate": 0.93
   },
   {
    "name": "Archon of Cruelty",
    "type": "Creature — Archon",
    "reads": [
     "コスト {6}{B}{B}",
-    "誘発: combat 引く1 ライフ1",
+    "誘発: combat 引く1 捨てる1 ライフ1",
     "ほか: impact oppGy"
    ],
    "unread": [],
@@ -1951,7 +1936,7 @@
     "Boros Belcher",
     "Izzet Wizards"
    ],
-   "castRate": 0.88
+   "castRate": 0.84
   },
   {
    "name": "Boggart Trawler // Boggart Bog",
@@ -1967,7 +1952,7 @@
     "Orzhov Blink",
     "Golgari Graveyard系（推定）"
    ],
-   "castRate": 0.71
+   "castRate": 0.7
   },
   {
    "name": "Delighted Halfling",
@@ -2031,7 +2016,7 @@
     "Izzet Cutter",
     "Mono Blue Loki"
    ],
-   "castRate": 1
+   "castRate": 0.99
   },
   {
    "name": "Flare of Denial",
@@ -2064,7 +2049,7 @@
     "Samwise",
     "Mardu Energy"
    ],
-   "castRate": 0.94
+   "castRate": 0.9
   },
   {
    "name": "Kozilek's Command",
@@ -2165,7 +2150,7 @@
     "Izzet Cutter",
     "HardenedScales"
    ],
-   "castRate": 0.99
+   "castRate": 0.98
   },
   {
    "name": "Snapcaster Mage",
@@ -2284,7 +2269,7 @@
     "Simic Ritual",
     "Dimir Reanimator"
    ],
-   "castRate": 0.86
+   "castRate": 0.85
   },
   {
    "name": "Arboreal Grazer",
@@ -2398,7 +2383,7 @@
     "Izzet Cutter",
     "Mono Red Aggro"
    ],
-   "castRate": 0.98
+   "castRate": 0.97
   },
   {
    "name": "Dalkovan Encampment",
@@ -2501,7 +2486,7 @@
     "5 Color Creativity",
     "Boros Belcher"
    ],
-   "castRate": 0.85
+   "castRate": 0.83
   },
   {
    "name": "Faithless Looting",
@@ -2517,24 +2502,16 @@
     "HollowOne",
     "Jund Graveyard系（推定）"
    ],
-   "castRate": 0.96
+   "castRate": 0.95
   },
   {
    "name": "Fear of Missing Out",
    "type": "Enchantment Creature — Nightmare",
    "reads": [
-    "コスト {1}{R}"
+    "コスト {1}{R}",
+    "誘発: self 引く1 捨てる1"
    ],
-   "unread": [
-    {
-     "kind": "引く",
-     "text": "When this creature enters, discard a card, then draw a card."
-    },
-    {
-     "kind": "戻す・捨てる",
-     "text": "When this creature enters, discard a card, then draw a card."
-    }
-   ],
+   "unread": [],
    "decks": [
     "Affinity系（推定）",
     "Rakdos Graveyard系（推定）",
@@ -2609,7 +2586,7 @@
     "Simic Ritual",
     "Merfolk"
    ],
-   "castRate": 0.83
+   "castRate": 0.84
   },
   {
    "name": "Haywire Mite",
@@ -2700,7 +2677,7 @@
     "Black Eldrazi",
     "Rakdos Shadow"
    ],
-   "castRate": 1
+   "castRate": 0.99
   },
   {
    "name": "Omnath, Locus of Creation",
@@ -2727,7 +2704,7 @@
     "SaheeliCombo",
     "Omnath Ritual"
    ],
-   "castRate": 0.41
+   "castRate": 0.43
   },
   {
    "name": "Overlord of the Balemurk",
@@ -2746,7 +2723,7 @@
     "Orzhov Blink",
     "Golgari Graveyard系（推定）"
    ],
-   "castRate": 0.27
+   "castRate": 0.26
   },
   {
    "name": "Persist",
@@ -2765,7 +2742,7 @@
     "Esper Reanimator",
     "Dimir Reanimator"
    ],
-   "castRate": 0.92
+   "castRate": 0.91
   },
   {
    "name": "Primeval Titan",
@@ -2781,7 +2758,7 @@
     "Gruul Titan",
     "TitanShift"
    ],
-   "castRate": 0.89
+   "castRate": 0.91
   },
   {
    "name": "Searing Blaze",
@@ -2811,7 +2788,7 @@
     "Simic Ritual",
     "Omnath Ritual"
    ],
-   "castRate": 0.75
+   "castRate": 0.73
   },
   {
    "name": "Skewer the Critics",
@@ -2874,7 +2851,7 @@
     "Breach Eldrazi",
     "OmnathControl"
    ],
-   "castRate": 0.72
+   "castRate": 0.71
   },
   {
    "name": "Summoner's Pact",
@@ -2889,7 +2866,7 @@
     "AmuletTitan",
     "CosmoFling"
    ],
-   "castRate": 0.25
+   "castRate": 0.28
   },
   {
    "name": "Thought-Knot Seer",
@@ -2938,7 +2915,7 @@
     "Rakdos Shadow",
     "Grixis Frog"
    ],
-   "castRate": 0.03
+   "castRate": 0.04
   },
   {
    "name": "Ugin's Labyrinth",
@@ -2987,7 +2964,7 @@
     "LivingEnd",
     "Breach Eldrazi"
    ],
-   "castRate": 0.77
+   "castRate": 0.74
   },
   {
    "name": "Valakut, the Molten Pinnacle",
@@ -3205,7 +3182,7 @@
     "Prowess",
     "Izzet Cutter"
    ],
-   "castRate": 0.98
+   "castRate": 0.97
   },
   {
    "name": "Chalice of the Void",
@@ -3416,7 +3393,7 @@
     "GoryoReanimator",
     "Esper Reanimator"
    ],
-   "castRate": 0.87
+   "castRate": 0.88
   },
   {
    "name": "Field of Ruin",
@@ -3483,7 +3460,7 @@
     "Esper Blink",
     "Orzhov Blink"
    ],
-   "castRate": 0.87
+   "castRate": 0.86
   },
   {
    "name": "Floodfarm Verge",
@@ -3548,7 +3525,7 @@
     "LivingEnd",
     "Neobrand"
    ],
-   "castRate": 0.02
+   "castRate": 0.01
   },
   {
    "name": "Glaring Fleshraker",
@@ -3631,7 +3608,7 @@
     "Boros Energy",
     "Mono White Energy系（推定）"
    ],
-   "castRate": 0.86
+   "castRate": 0.83
   },
   {
    "name": "Hexhaven Invigorator",
@@ -3710,7 +3687,7 @@
     "Dimir Frog",
     "Grixis Frog"
    ],
-   "castRate": 0.76
+   "castRate": 0.78
   },
   {
    "name": "Kappa Cannoneer",
@@ -3868,7 +3845,7 @@
     "Breach Eldrazi",
     "Aggro Eldrazi"
    ],
-   "castRate": 0.93
+   "castRate": 0.92
   },
   {
    "name": "Orim's Chant",
@@ -4026,47 +4003,31 @@
     "AmuletTitan",
     "TitanShift"
    ],
-   "castRate": 0.53
+   "castRate": 0.59
   },
   {
    "name": "Seasoned Cryomancer",
    "type": "Creature — Human Wizard",
    "reads": [
-    "コスト {1}{U}{U}"
+    "コスト {1}{U}{U}",
+    "誘発: self 引く2 捨てる2"
    ],
-   "unread": [
-    {
-     "kind": "引く",
-     "text": "When this creature enters, draw two cards, then discard two cards. / {3}{U}{U}, Exile this card from your graveyard: Draw two cards."
-    },
-    {
-     "kind": "戻す・捨てる",
-     "text": "When this creature enters, draw two cards, then discard two cards. / When you discard one or more nonland cards this way, tap up to that many target creatures and put a stun counter on each of them."
-    }
-   ],
+   "unread": [],
    "decks": [
     "Grixis Wizards",
     "Dimir Reanimator"
    ],
-   "castRate": 0.9
+   "castRate": 0.91
   },
   {
    "name": "Seasoned Pyromancer",
    "type": "Creature — Human Shaman",
    "reads": [
     "コスト {1}{R}{R}",
-    "パーマネント: 出たときトークン"
+    "パーマネント: 出たときトークン",
+    "誘発: self 引く2 捨てる2"
    ],
-   "unread": [
-    {
-     "kind": "引く",
-     "text": "When this creature enters, discard two cards, then draw two cards."
-    },
-    {
-     "kind": "戻す・捨てる",
-     "text": "When this creature enters, discard two cards, then draw two cards."
-    }
-   ],
+   "unread": [],
    "decks": [
     "Boros Energy",
     "Mardu Energy"
@@ -4216,7 +4177,7 @@
     "Grixis Reanimator",
     "Dimir Reanimator"
    ],
-   "castRate": 0.96
+   "castRate": 0.95
   },
   {
    "name": "Walking Ballista",
@@ -4274,18 +4235,10 @@
    "reads": [
     "コスト {5}",
     "代替コスト: evoke",
+    "誘発: self 引く2 捨てる1",
     "ほか: impact"
    ],
-   "unread": [
-    {
-     "kind": "引く",
-     "text": "When this creature enters, if {U}{U} was spent to cast it, draw two cards, then discard a card."
-    },
-    {
-     "kind": "戻す・捨てる",
-     "text": "When this creature enters, if {U}{U} was spent to cast it, draw two cards, then discard a card."
-    }
-   ],
+   "unread": [],
    "decks": [
     "LivingEnd",
     "Neobrand"
@@ -4405,7 +4358,7 @@
    "decks": [
     "AmuletTitan"
    ],
-   "castRate": 0.99
+   "castRate": 0.98
   },
   {
    "name": "All Is Dust",
@@ -4464,18 +4417,13 @@
    "type": "Enchantment",
    "reads": [
     "コスト {2}{U}",
-    "誘発: cast 引く1"
+    "誘発: cast 引く1 捨てる1"
    ],
-   "unread": [
-    {
-     "kind": "戻す・捨てる",
-     "text": "Then discard a card unless this enchantment has three or more quest counters on it."
-    }
-   ],
+   "unread": [],
    "decks": [
     "Izzet Cutter"
    ],
-   "castRate": 0.99
+   "castRate": 0.98
   },
   {
    "name": "Arcbound Ravager",
@@ -4644,7 +4592,7 @@
    "decks": [
     "HollowOne"
    ],
-   "castRate": 0.98
+   "castRate": 0.97
   },
   {
    "name": "Blightstep Pathway // Searstep Pathway",
@@ -4782,7 +4730,7 @@
    "decks": [
     "HollowOne"
    ],
-   "castRate": 0.98
+   "castRate": 0.97
   },
   {
    "name": "Callous Sell-Sword // Burn Together",
@@ -4834,16 +4782,13 @@
    "name": "Cauldron Familiar",
    "type": "Creature — Cat",
    "reads": [
-    "コスト {B}"
+    "コスト {B}",
+    "誘発: self ライフ1"
    ],
    "unread": [
     {
      "kind": "墓地から",
      "text": "Sacrifice a Food: Return this card from your graveyard to the battlefield."
-    },
-    {
-     "kind": "ライフ",
-     "text": "When this creature enters, each opponent loses 1 life and you gain 1 life."
     }
    ],
    "decks": [
@@ -4895,7 +4840,7 @@
    "decks": [
     "Mardu Energy"
    ],
-   "castRate": 0.95
+   "castRate": 0.92
   },
   {
    "name": "City of Brass",
@@ -4919,7 +4864,7 @@
    "decks": [
     "Omnath Ritual"
    ],
-   "castRate": 0.68
+   "castRate": 0.72
   },
   {
    "name": "Claws of Gix",
@@ -5033,7 +4978,7 @@
    "decks": [
     "Izzet Cutter"
    ],
-   "castRate": 0.94
+   "castRate": 0.99
   },
   {
    "name": "Consider",
@@ -5058,7 +5003,7 @@
    "decks": [
     "Mardu Energy"
    ],
-   "castRate": 0.96
+   "castRate": 0.91
   },
   {
    "name": "Copperline Gorge",
@@ -5136,7 +5081,7 @@
    "decks": [
     "AmuletTitan"
    ],
-   "castRate": 0.63
+   "castRate": 0.73
   },
   {
    "name": "Cursed Totem",
@@ -5227,7 +5172,7 @@
    "decks": [
     "Rakdos Shadow"
    ],
-   "castRate": 0.99
+   "castRate": 0.97
   },
   {
    "name": "Deep Space 9",
@@ -5439,7 +5384,7 @@
    "decks": [
     "Omnath Ritual"
    ],
-   "castRate": 0.25
+   "castRate": 0.27
   },
   {
    "name": "Emeritus of Abundance // Regrowth",
@@ -5451,7 +5396,7 @@
    "decks": [
     "OmnathControl"
    ],
-   "castRate": 0.77
+   "castRate": 0.75
   },
   {
    "name": "Emrakul, the Aeons Torn",
@@ -5470,14 +5415,10 @@
    "type": "Legendary Creature — Eldrazi",
    "reads": [
     "コスト {10}",
+    "即席マナ 手札から1",
     "ほか: untapLands"
    ],
-   "unread": [
-    {
-     "kind": "マナ",
-     "text": "{3}, Exile this card from your hand: Target land gains \"{T}: Add {C}{C}\" until this card is cast from exile."
-    }
-   ],
+   "unread": [],
    "decks": [
     "Breach Eldrazi"
    ],
@@ -5579,7 +5520,7 @@
    "decks": [
     "Dimir Reanimator"
    ],
-   "castRate": 0.94
+   "castRate": 0.89
   },
   {
    "name": "Farseek",
@@ -5609,7 +5550,7 @@
    "decks": [
     "Simic Ritual"
    ],
-   "castRate": 0.88
+   "castRate": 0.85
   },
   {
    "name": "Federation Outpost",
@@ -5715,7 +5656,7 @@
    "decks": [
     "Grixis Wizards"
    ],
-   "castRate": 0.88
+   "castRate": 0.85
   },
   {
    "name": "Geier Reach Sanitarium",
@@ -5828,7 +5769,7 @@
    "decks": [
     "GoryoReanimator"
    ],
-   "castRate": 0.9
+   "castRate": 0.91
   },
   {
    "name": "Grafdigger's Cage",
@@ -5958,7 +5899,7 @@
    "decks": [
     "HollowOne"
    ],
-   "castRate": 0.96
+   "castRate": 0.93
   },
   {
    "name": "Hardened Scales",
@@ -6000,7 +5941,7 @@
    "decks": [
     "HollowOne"
    ],
-   "castRate": 0.1
+   "castRate": 0.12
   },
   {
    "name": "Hooting Mandrills",
@@ -6013,7 +5954,7 @@
    "decks": [
     "Neobrand"
    ],
-   "castRate": 0.94
+   "castRate": 0.93
   },
   {
    "name": "Horizon Canopy",
@@ -6049,18 +5990,14 @@
    "name": "Ice-Fang Coatl",
    "type": "Snow Creature — Snake",
    "reads": [
-    "コスト {G}{U}"
+    "コスト {G}{U}",
+    "誘発: self 引く1"
    ],
-   "unread": [
-    {
-     "kind": "引く",
-     "text": "When this creature enters, draw a card."
-    }
-   ],
+   "unread": [],
    "decks": [
     "Simic Ritual"
    ],
-   "castRate": 0.85
+   "castRate": 0.88
   },
   {
    "name": "Ifnir Deadlands",
@@ -6230,7 +6167,7 @@
    "decks": [
     "Esper Midrange"
    ],
-   "castRate": 0.86
+   "castRate": 0.87
   },
   {
    "name": "Key to the Side-Door",
@@ -6333,7 +6270,7 @@
    "decks": [
     "DomainZoo"
    ],
-   "castRate": 1.74
+   "castRate": 1.79
   },
   {
    "name": "Light Up the Stage",
@@ -6382,7 +6319,7 @@
    "decks": [
     "LivingEnd"
    ],
-   "castRate": 0.88
+   "castRate": 0.87
   },
   {
    "name": "Loading Zone",
@@ -6423,7 +6360,7 @@
    "decks": [
     "Merfolk"
    ],
-   "castRate": 0.81
+   "castRate": 0.79
   },
   {
    "name": "Lotus Bloom",
@@ -6455,7 +6392,7 @@
    "decks": [
     "Omnath Ritual"
    ],
-   "castRate": 0.43
+   "castRate": 0.46
   },
   {
    "name": "Mana Tithe",
@@ -6494,7 +6431,7 @@
    "decks": [
     "HollowOne"
    ],
-   "castRate": 0.97
+   "castRate": 0.99
   },
   {
    "name": "March of Reckless Joy",
@@ -6536,7 +6473,7 @@
    "decks": [
     "Merfolk"
    ],
-   "castRate": 0.83
+   "castRate": 0.82
   },
   {
    "name": "Minamo, School at Water's Edge",
@@ -6732,7 +6669,7 @@
    "decks": [
     "Neobrand"
    ],
-   "castRate": 0.9
+   "castRate": 0.89
   },
   {
    "name": "Nurturing Peatland",
@@ -6762,7 +6699,7 @@
    "decks": [
     "LivingEnd"
    ],
-   "castRate": 0.02
+   "castRate": 0
   },
   {
    "name": "Ornithopter",
@@ -6792,13 +6729,10 @@
    "name": "Ox of Agonas",
    "type": "Creature — Ox",
    "reads": [
-    "コスト {3}{R}{R}"
+    "コスト {3}{R}{R}",
+    "誘発: self 引く3"
    ],
    "unread": [
-    {
-     "kind": "引く",
-     "text": "When this creature enters, discard your hand, then draw three cards."
-    },
     {
      "kind": "戻す・捨てる",
      "text": "When this creature enters, discard your hand, then draw three cards."
@@ -6930,7 +6864,7 @@
    "decks": [
     "Simic Ritual"
    ],
-   "castRate": 0.81
+   "castRate": 0.82
   },
   {
    "name": "Portent of Calamity",
@@ -7134,7 +7068,7 @@
    "decks": [
     "Izzet Cutter"
    ],
-   "castRate": 0.97
+   "castRate": 0.99
   },
   {
    "name": "Rest in Peace",
@@ -7146,7 +7080,7 @@
    "decks": [
     "Jeskai Blink"
    ],
-   "castRate": 0.95
+   "castRate": 0.94
   },
   {
    "name": "Rift Bolt",
@@ -7235,7 +7169,7 @@
    "decks": [
     "SaheeliCombo"
    ],
-   "castRate": 0.57
+   "castRate": 0.58
   },
   {
    "name": "Salt Vampire",
@@ -7354,7 +7288,7 @@
    "decks": [
     "Mardu Energy"
    ],
-   "castRate": 0.89
+   "castRate": 0.87
   },
   {
    "name": "Serum Powder",
@@ -7402,7 +7336,7 @@
    "decks": [
     "SaheeliCombo"
    ],
-   "castRate": 0.55
+   "castRate": 0.57
   },
   {
    "name": "Shatterskull Smashing // Shatterskull, the Hammer Pass",
@@ -7476,14 +7410,10 @@
    "name": "Silvergill Adept",
    "type": "Creature — Merfolk Wizard",
    "reads": [
-    "コスト {1}{U}"
+    "コスト {1}{U}",
+    "誘発: self 引く1"
    ],
-   "unread": [
-    {
-     "kind": "引く",
-     "text": "When this creature enters, draw a card."
-    }
-   ],
+   "unread": [],
    "decks": [
     "Merfolk"
    ],
@@ -7603,13 +7533,10 @@
    "type": "Enchantment",
    "reads": [
     "コスト {2}{G}",
-    "パーマネント: landsUntapped・putLand"
+    "パーマネント: landsUntapped・putLand",
+    "誘発: self 引く1"
    ],
    "unread": [
-    {
-     "kind": "引く",
-     "text": "When this enchantment enters, draw a card, then you may put a land card from your hand onto the battlefield."
-    },
     {
      "kind": "ライフ",
      "text": "If you put a Cave onto the battlefield this way, you gain 4 life."
@@ -7618,7 +7545,7 @@
    "decks": [
     "AmuletTitan"
    ],
-   "castRate": 0.98
+   "castRate": 0.99
   },
   {
    "name": "Spikefield Hazard // Spikefield Cave",
@@ -7841,7 +7768,7 @@
    "decks": [
     "Merfolk"
    ],
-   "castRate": 0.84
+   "castRate": 0.87
   },
   {
    "name": "Talisman of Conviction",
@@ -7867,7 +7794,7 @@
    "decks": [
     "Breach Eldrazi"
    ],
-   "castRate": 0.99
+   "castRate": 1
   },
   {
    "name": "Tameshi, Reality Architect",
@@ -8023,7 +7950,7 @@
    "decks": [
     "Breach Eldrazi"
    ],
-   "castRate": 0.72
+   "castRate": 0.74
   },
   {
    "name": "Thud",
@@ -8337,6 +8264,7 @@
     "コスト {5}",
     "代替コスト: evoke",
     "サーチ（hand）",
+    "誘発: self ライフ1",
     "ほか: impact"
    ],
    "unread": [],
@@ -8368,7 +8296,7 @@
    "decks": [
     "LivingEnd"
    ],
-   "castRate": 0.76
+   "castRate": 0.73
   },
   {
    "name": "Violent Urge",
@@ -8597,7 +8525,7 @@
    "decks": [
     "Breach Eldrazi"
    ],
-   "castRate": 0.94
+   "castRate": 0.93
   },
   {
    "name": "Young Wolf",

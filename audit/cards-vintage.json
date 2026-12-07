@@ -1,6 +1,6 @@
 {
  "format": "Vintage",
- "generatedAt": "2026-12-07T11:18:33.253Z",
+ "generatedAt": "2026-12-07T17:40:54.040Z",
  "cards": [
   {
    "name": "Black Lotus",
@@ -306,20 +306,7 @@
    "reads": [
     "土地 1マナ [C] 英雄譚"
    ],
-   "unread": [
-    {
-     "kind": "サーチ",
-     "text": "III — Search your library for an artifact card with mana cost {0} or {1}, put it onto the battlefield, then shuffle."
-    },
-    {
-     "kind": "戦場に出す",
-     "text": "III — Search your library for an artifact card with mana cost {0} or {1}, put it onto the battlefield, then shuffle."
-    },
-    {
-     "kind": "トークン",
-     "text": "II — This Saga gains \"{2}, {T}: Create a 0/0 colorless Construct artifact creature token with 'This token gets +1/+1 for each artifact you control.'\""
-    }
-   ],
+   "unread": [],
    "decks": [
     "Esper Lurrus Control",
     "Jewel Shops",
@@ -855,7 +842,7 @@
     "Other Shops系（推定）",
     "Beseech Storm"
    ],
-   "castRate": 0.94
+   "castRate": 0.93
   },
   {
    "name": "Pithing Needle",
@@ -1049,7 +1036,7 @@
     "Other Shops系（推定）",
     "Tinker"
    ],
-   "castRate": 0.97
+   "castRate": 0.98
   },
   {
    "name": "Volcanic Island",
@@ -1333,7 +1320,7 @@
     "Tinker",
     "Beseech Storm"
    ],
-   "castRate": 0.92
+   "castRate": 0.91
   },
   {
    "name": "Treasure Cruise",
@@ -1454,7 +1441,7 @@
     "PO",
     "Jeskai Lurrus"
    ],
-   "castRate": 0.86
+   "castRate": 0.87
   },
   {
    "name": "Glaring Fleshraker",
@@ -1978,7 +1965,7 @@
     "Lurrus PO",
     "Jeskai Lurrus"
    ],
-   "castRate": 0.97
+   "castRate": 0.98
   },
   {
    "name": "Suplex",
@@ -2018,7 +2005,7 @@
     "Jewel Shops",
     "Sphere Shops"
    ],
-   "castRate": 0.96
+   "castRate": 0.97
   },
   {
    "name": "Void Mirror",
@@ -2300,18 +2287,14 @@
    "type": "Artifact",
    "reads": [
     "コスト {6}",
-    "マナ 3（パーマネント）"
+    "マナ 3（パーマネント）",
+    "誘発: self 引く3"
    ],
-   "unread": [
-    {
-     "kind": "引く",
-     "text": "When this artifact enters, draw three cards. / Whenever one or more creatures an opponent controls attack you and aren't blocked, that player draws three cards and gains control of this artifact."
-    }
-   ],
+   "unread": [],
    "decks": [
     "Jewel Shops"
    ],
-   "castRate": 0.93
+   "castRate": 0.94
   },
   {
    "name": "Creeping Chill",
@@ -2401,18 +2384,14 @@
    "name": "Dress Down",
    "type": "Enchantment",
    "reads": [
-    "コスト {1}{U}"
+    "コスト {1}{U}",
+    "誘発: self 引く1"
    ],
-   "unread": [
-    {
-     "kind": "引く",
-     "text": "When this enchantment enters, draw a card."
-    }
-   ],
+   "unread": [],
    "decks": [
     "Jeskai Lurrus"
    ],
-   "castRate": 0.99
+   "castRate": 0.96
   },
   {
    "name": "Extrapolate the Impossible",
@@ -2674,12 +2653,7 @@
     "即席マナ 手札から3",
     "ほか: led"
    ],
-   "unread": [
-    {
-     "kind": "戻す・捨てる",
-     "text": "Discard your hand, Sacrifice this artifact: Add three mana of any one color."
-    }
-   ],
+   "unread": [],
    "decks": [
     "Beseech Storm"
    ],
@@ -2944,7 +2918,7 @@
    "decks": [
     "Jewel Shops"
    ],
-   "castRate": 1
+   "castRate": 0.99
   },
   {
    "name": "Prized Amalgam",
@@ -2980,18 +2954,15 @@
    "name": "Quantum Riddler",
    "type": "Creature — Sphinx",
    "reads": [
-    "コスト {3}{U}{U}"
+    "コスト {3}{U}{U}",
+    "誘発: self 引く1",
+    "ほか: riddler"
    ],
-   "unread": [
-    {
-     "kind": "引く",
-     "text": "When this creature enters, draw a card. / As long as you have one or fewer cards in hand, if you would draw one or more cards, you draw that many cards plus one instead."
-    }
-   ],
+   "unread": [],
    "decks": [
     "Blue Control"
    ],
-   "castRate": 0.72
+   "castRate": 0.73
   },
   {
    "name": "Raph & Mikey, Troublemakers",

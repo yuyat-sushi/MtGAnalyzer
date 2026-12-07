@@ -1,6 +1,6 @@
 {
  "format": "Standard",
- "generatedAt": "2026-12-07T11:18:33.253Z",
+ "generatedAt": "2026-12-07T17:40:54.040Z",
  "cards": [
   {
    "name": "Multiversal Passage",
@@ -437,7 +437,7 @@
     "Esper SelfBounce",
     "Mardu (Unknown)"
    ],
-   "castRate": 0.87
+   "castRate": 0.86
   },
   {
    "name": "Riverpyre Verge",
@@ -573,7 +573,7 @@
     "Dimir Control系（推定）",
     "Jeskai Lessons"
    ],
-   "castRate": 0.83
+   "castRate": 0.82
   },
   {
    "name": "Blazemire Verge",
@@ -670,18 +670,10 @@
    "name": "Seasoned Cryomancer",
    "type": "Creature — Human Wizard",
    "reads": [
-    "コスト {1}{U}{U}"
+    "コスト {1}{U}{U}",
+    "誘発: self 引く2 捨てる2"
    ],
-   "unread": [
-    {
-     "kind": "引く",
-     "text": "When this creature enters, draw two cards, then discard two cards. / {3}{U}{U}, Exile this card from your graveyard: Draw two cards."
-    },
-    {
-     "kind": "戻す・捨てる",
-     "text": "When this creature enters, draw two cards, then discard two cards. / When you discard one or more nonland cards this way, tap up to that many target creatures and put a stun counter on each of them."
-    }
-   ],
+   "unread": [],
    "decks": [
     "Dimir Elementals系（推定）",
     "Reanimator",
@@ -779,7 +771,7 @@
     "Temur Omniscience",
     "4 Color Omniscience"
    ],
-   "castRate": 0.75
+   "castRate": 0.68
   },
   {
    "name": "Abandoned Air Temple",
@@ -881,7 +873,7 @@
     "Dimir Oculus",
     "Esper SelfBounce"
    ],
-   "castRate": 0.45
+   "castRate": 0.41
   },
   {
    "name": "Petrified Hamlet",
@@ -964,7 +956,7 @@
     "Jeskai Lessons",
     "Temur Landfall"
    ],
-   "castRate": 0.77
+   "castRate": 0.76
   },
   {
    "name": "Stormcarved Coast",
@@ -1184,7 +1176,7 @@
     "Grixis Midrange系（推定）",
     "Dimir Control系（推定）"
    ],
-   "castRate": 0.93
+   "castRate": 0.94
   },
   {
    "name": "Momo, Friendly Flier",
@@ -1251,27 +1243,24 @@
     "4 Color Omniscience",
     "Jeskai Manufacturing"
    ],
-   "castRate": 0.87
+   "castRate": 0.88
   },
   {
    "name": "Quantum Riddler",
    "type": "Creature — Sphinx",
    "reads": [
-    "コスト {3}{U}{U}"
+    "コスト {3}{U}{U}",
+    "誘発: self 引く1",
+    "ほか: riddler"
    ],
-   "unread": [
-    {
-     "kind": "引く",
-     "text": "When this creature enters, draw a card. / As long as you have one or fewer cards in hand, if you would draw one or more cards, you draw that many cards plus one instead."
-    }
-   ],
+   "unread": [],
    "decks": [
     "Azorius Momo",
     "Izzet Looting",
     "Jeskai Momo",
     "Temur Temur Battlecrier"
    ],
-   "castRate": 0.5
+   "castRate": 0.45
   },
   {
    "name": "Starfield Shepherd",
@@ -1291,7 +1280,7 @@
     "Jeskai Momo",
     "Esper SelfBounce"
    ],
-   "castRate": 0.38
+   "castRate": 0.37
   },
   {
    "name": "Stomping Ground",
@@ -1337,7 +1326,7 @@
     "Dimir Excruciator",
     "Grixis Elementals系（推定）"
    ],
-   "castRate": 0.76
+   "castRate": 0.75
   },
   {
    "name": "The Naked Time",
@@ -1412,7 +1401,7 @@
     "Jeskai Momo",
     "4 Color (Unknown)"
    ],
-   "castRate": 0.91
+   "castRate": 0.9
   },
   {
    "name": "Willowrush Verge",
@@ -1535,7 +1524,7 @@
     "Dimir Excruciator",
     "Grixis Elementals系（推定）"
    ],
-   "castRate": 0.52
+   "castRate": 0.5
   },
   {
    "name": "Escape Tunnel",
@@ -1582,7 +1571,7 @@
     "Izzet (Unknown)",
     "Jeskai Lessons"
    ],
-   "castRate": 0.99
+   "castRate": 0.98
   },
   {
    "name": "Formidable Speaker",
@@ -1602,7 +1591,7 @@
     "Temur Omniscience",
     "4 Color Omniscience"
    ],
-   "castRate": 0.83
+   "castRate": 0.82
   },
   {
    "name": "Hushwood Verge",
@@ -1684,7 +1673,7 @@
     "Temur Omniscience",
     "4 Color Omniscience"
    ],
-   "castRate": 0.08
+   "castRate": 0.09
   },
   {
    "name": "Marauding Mako",
@@ -1727,7 +1716,7 @@
     "Temur Omniscience",
     "4 Color Omniscience"
    ],
-   "castRate": 0.41
+   "castRate": 0.42
   },
   {
    "name": "Opt",
@@ -1742,7 +1731,7 @@
     "Izzet (Unknown)",
     "Grixis (Unknown)"
    ],
-   "castRate": 0.99
+   "castRate": 0.98
   },
   {
    "name": "Overgrown Tomb",
@@ -1784,7 +1773,7 @@
     "Boros Momo",
     "Jeskai Momo"
    ],
-   "castRate": 0.85
+   "castRate": 0.83
   },
   {
    "name": "Sleight of Hand",
@@ -1868,7 +1857,7 @@
     "Dimir Elementals系（推定）",
     "Dimir Excruciator"
    ],
-   "castRate": 0.93
+   "castRate": 0.92
   },
   {
    "name": "Traumatic Critique",
@@ -1884,7 +1873,7 @@
     "Izzet (Unknown)",
     "Grixis Elementals系（推定）"
    ],
-   "castRate": 0.92
+   "castRate": 0.93
   },
   {
    "name": "Adagia, Windswept Bastion",
@@ -2338,7 +2327,7 @@
     "Temur Omniscience",
     "4 Color Omniscience"
    ],
-   "castRate": 0.65
+   "castRate": 0.66
   },
   {
    "name": "Leatherhead, Swamp Stalker",
@@ -2388,7 +2377,7 @@
     "Dimir Oculus",
     "Esper SelfBounce"
    ],
-   "castRate": 0.9
+   "castRate": 0.88
   },
   {
    "name": "Masked Meower",
@@ -2478,7 +2467,7 @@
     "Dimir Midrange系（推定）",
     "Grixis Midrange系（推定）"
    ],
-   "castRate": 0.96
+   "castRate": 0.97
   },
   {
    "name": "Omniscience",
@@ -2533,7 +2522,7 @@
     "Grixis (Unknown)",
     "Izzet Looting"
    ],
-   "castRate": 0.98
+   "castRate": 0.96
   },
   {
    "name": "Prismari Charm",
@@ -2570,7 +2559,7 @@
     "Dimir Oculus",
     "Golgari (Unknown)"
    ],
-   "castRate": 0.78
+   "castRate": 0.76
   },
   {
    "name": "Restless Anchorage",
@@ -2674,13 +2663,9 @@
    "type": "Creature — Sphinx Illusion",
    "reads": [
     "コスト {2}{U}{U}",
-    "誘発: combat 引く1"
+    "誘発: combat 引く1 捨てる1"
    ],
    "unread": [
-    {
-     "kind": "戻す・捨てる",
-     "text": "Whenever this creature attacks, draw a card, then discard a card."
-    },
     {
      "kind": "トークン",
      "text": "When this creature dies, if it isn't a token, create a token that's a copy of it."
@@ -2690,7 +2675,7 @@
     "Grixis Midrange系（推定）",
     "Dimir Control系（推定）"
    ],
-   "castRate": 0.81
+   "castRate": 0.8
   },
   {
    "name": "Spider Manifestation",
@@ -2738,23 +2723,15 @@
    "name": "Steamcore Scholar",
    "type": "Creature — Weird Detective",
    "reads": [
-    "コスト {2}{U}"
+    "コスト {2}{U}",
+    "誘発: self 引く2 捨てる2"
    ],
-   "unread": [
-    {
-     "kind": "引く",
-     "text": "When this creature enters, draw two cards."
-    },
-    {
-     "kind": "戻す・捨てる",
-     "text": "Then discard two cards unless you discard an instant or sorcery card or a creature card with flying."
-    }
-   ],
+   "unread": [],
    "decks": [
     "Azorius Momo",
     "Jeskai Momo"
    ],
-   "castRate": 0.8
+   "castRate": 0.79
   },
   {
    "name": "Stingerquill Charm",
@@ -2836,7 +2813,7 @@
     "Mono Red (Unknown)",
     "Temur Temur Battlecrier"
    ],
-   "castRate": 0.75
+   "castRate": 0.74
   },
   {
    "name": "Thornspire Verge",
@@ -2881,7 +2858,7 @@
     "Dimir Elementals系（推定）",
     "Dimir Excruciator"
    ],
-   "castRate": 0.19
+   "castRate": 0.14
   },
   {
    "name": "United Battlefront",
@@ -3005,7 +2982,7 @@
    "decks": [
     "Dimir Oculus"
    ],
-   "castRate": 0.76
+   "castRate": 0.71
   },
   {
    "name": "Accumulate Wisdom",
@@ -3108,14 +3085,9 @@
    "type": "Enchantment",
    "reads": [
     "コスト {2}{U}",
-    "誘発: cast 引く1"
+    "誘発: cast 引く1 捨てる1"
    ],
-   "unread": [
-    {
-     "kind": "戻す・捨てる",
-     "text": "Then discard a card unless this enchantment has three or more quest counters on it."
-    }
-   ],
+   "unread": [],
    "decks": [
     "Izzet (Unknown)"
    ],
@@ -3179,7 +3151,7 @@
    "decks": [
     "Reanimator"
    ],
-   "castRate": 0.73
+   "castRate": 0.69
   },
   {
    "name": "Balmor, Battlemage Captain",
@@ -3275,7 +3247,7 @@
    "decks": [
     "Izzet Looting"
    ],
-   "castRate": 0.99
+   "castRate": 0.97
   },
   {
    "name": "Braided Net // Braided Quipu",
@@ -3445,7 +3417,7 @@
    "decks": [
     "Dimir Oculus"
    ],
-   "castRate": 0.93
+   "castRate": 0.9
   },
   {
    "name": "Clarion Conqueror",
@@ -3464,14 +3436,10 @@
    "type": "Artifact ",
    "reads": [
     "コスト {1}{W}",
-    "サーチ（hand）"
+    "サーチ（hand）",
+    "誘発: self ライフ1"
    ],
-   "unread": [
-    {
-     "kind": "ライフ",
-     "text": "You gain 2 life."
-    }
-   ],
+   "unread": [],
    "decks": [
     "Jeskai Artifacts系（推定）"
    ],
@@ -3501,7 +3469,7 @@
    "decks": [
     "Temur Temur Battlecrier"
    ],
-   "castRate": 1
+   "castRate": 0.98
   },
   {
    "name": "Corpses of the Lost",
@@ -3539,7 +3507,7 @@
    "decks": [
     "Azorius Momo"
    ],
-   "castRate": 0.96
+   "castRate": 0.94
   },
   {
    "name": "Dáin's Company",
@@ -3648,7 +3616,7 @@
    "decks": [
     "Temur Temur Battlecrier"
    ],
-   "castRate": 0.99
+   "castRate": 0.98
   },
   {
    "name": "Dissection Practice",
@@ -3680,7 +3648,7 @@
    "decks": [
     "Dimir Excruciator"
    ],
-   "castRate": 0.24
+   "castRate": 0.2
   },
   {
    "name": "Dragonfire Blade",
@@ -3715,14 +3683,10 @@
    "name": "Dream Beavers",
    "type": "Creature — Beaver Nightmare",
    "reads": [
-    "コスト {B}"
+    "コスト {B}",
+    "誘発: self ライフ1"
    ],
-   "unread": [
-    {
-     "kind": "ライフ",
-     "text": "When this creature enters, each opponent loses 1 life and you gain 1 life."
-    }
-   ],
+   "unread": [],
    "decks": [
     "Dimir Midrange"
    ],
@@ -3759,7 +3723,7 @@
    "decks": [
     "Izzet Looting"
    ],
-   "castRate": 0.98
+   "castRate": 0.95
   },
   {
    "name": "Dusk Rose Reliquary",
@@ -3960,22 +3924,14 @@
    "name": "Fear of Missing Out",
    "type": "Enchantment Creature — Nightmare",
    "reads": [
-    "コスト {1}{R}"
+    "コスト {1}{R}",
+    "誘発: self 引く1 捨てる1"
    ],
-   "unread": [
-    {
-     "kind": "引く",
-     "text": "When this creature enters, discard a card, then draw a card."
-    },
-    {
-     "kind": "戻す・捨てる",
-     "text": "When this creature enters, discard a card, then draw a card."
-    }
-   ],
+   "unread": [],
    "decks": [
     "Izzet Looting"
    ],
-   "castRate": 0.96
+   "castRate": 0.93
   },
   {
    "name": "Fire Magic",
@@ -4463,7 +4419,7 @@
    "decks": [
     "Temur Temur Battlecrier"
    ],
-   "castRate": 0.97
+   "castRate": 0.96
   },
   {
    "name": "Intimidation Tactics",
@@ -4825,7 +4781,7 @@
    "decks": [
     "Temur Temur Battlecrier"
    ],
-   "castRate": 0.88
+   "castRate": 0.87
   },
   {
    "name": "Mistrise Village",
@@ -4930,7 +4886,7 @@
    "decks": [
     "Reanimator"
    ],
-   "castRate": 0.86
+   "castRate": 0.84
   },
   {
    "name": "Obsessive Pursuit",
@@ -5043,7 +4999,7 @@
    "decks": [
     "Dimir Oculus"
    ],
-   "castRate": 0.72
+   "castRate": 0.71
   },
   {
    "name": "Quag Feast",
@@ -5084,7 +5040,7 @@
    "decks": [
     "Izzet (Unknown)"
    ],
-   "castRate": 0.85
+   "castRate": 0.77
   },
   {
    "name": "Raucous Theater",
@@ -5168,24 +5124,16 @@
    "decks": [
     "Grixis Elementals系（推定）"
    ],
-   "castRate": 0.7
+   "castRate": 0.69
   },
   {
    "name": "Roiling Dragonstorm",
    "type": "Enchantment",
    "reads": [
-    "コスト {1}{U}"
+    "コスト {1}{U}",
+    "誘発: self 引く2 捨てる1"
    ],
-   "unread": [
-    {
-     "kind": "引く",
-     "text": "When this enchantment enters, draw two cards, then discard a card."
-    },
-    {
-     "kind": "戻す・捨てる",
-     "text": "When this enchantment enters, draw two cards, then discard a card."
-    }
-   ],
+   "unread": [],
    "decks": [
     "4 Color Omniscience"
    ],
@@ -5428,7 +5376,7 @@
    "decks": [
     "Jeskai Momo"
    ],
-   "castRate": 0.88
+   "castRate": 0.89
   },
   {
    "name": "Starscape Cleric",
@@ -5530,7 +5478,7 @@
    "decks": [
     "Reanimator"
    ],
-   "castRate": 0.14
+   "castRate": 0.11
   },
   {
    "name": "Tersa Lightshatter",
@@ -5774,6 +5722,7 @@
    "type": "Creature — Dragon ",
    "reads": [
     "コスト {5}{W}",
+    "誘発: self ライフ1",
     "ほか: impact"
    ],
    "unread": [],
@@ -5918,22 +5867,14 @@
    "reads": [
     "コスト {5}",
     "代替コスト: evoke",
+    "誘発: self 引く2 捨てる1",
     "ほか: impact"
    ],
-   "unread": [
-    {
-     "kind": "引く",
-     "text": "When this creature enters, if {U}{U} was spent to cast it, draw two cards, then discard a card."
-    },
-    {
-     "kind": "戻す・捨てる",
-     "text": "When this creature enters, if {U}{U} was spent to cast it, draw two cards, then discard a card."
-    }
-   ],
+   "unread": [],
    "decks": [
     "Reanimator"
    ],
-   "castRate": 0.94
+   "castRate": 0.95
   },
   {
    "name": "Witherbloom Charm",

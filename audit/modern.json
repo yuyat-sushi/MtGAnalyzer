@@ -1,6 +1,6 @@
 {
  "format": "Modern",
- "generatedAt": "2026-12-07T11:18:33.253Z",
+ "generatedAt": "2026-12-07T17:40:54.040Z",
  "games": 300,
  "decks": [
   {
@@ -413,14 +413,46 @@
    "play": {
     "games": 300,
     "over7": 0,
-    "counts": {},
-    "examples": {}
+    "counts": {
+     "handDelta": 1
+    },
+    "examples": {
+     "handDelta": [
+      {
+       "game": 237,
+       "onPlay": true,
+       "t": 6,
+       "msg": "Faithful Mending: 手札が +1 枚（文からは +0）",
+       "cast": [
+        "Faithful Mending",
+        "Ephemerate",
+        "Faithful Mending"
+       ]
+      }
+     ]
+    }
    },
    "draw": {
     "games": 300,
     "over7": 0,
-    "counts": {},
-    "examples": {}
+    "counts": {
+     "handDelta": 1
+    },
+    "examples": {
+     "handDelta": [
+      {
+       "game": 127,
+       "onPlay": false,
+       "t": 6,
+       "msg": "Faithful Mending: 手札が +1 枚（文からは +0）",
+       "cast": [
+        "Psychic Frog",
+        "Ephemerate",
+        "Faithful Mending"
+       ]
+      }
+     ]
+    }
    }
   },
   {

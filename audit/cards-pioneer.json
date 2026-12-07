@@ -1,6 +1,6 @@
 {
  "format": "Pioneer",
- "generatedAt": "2026-12-07T11:18:33.253Z",
+ "generatedAt": "2026-12-07T17:40:54.040Z",
  "cards": [
   {
    "name": "Island",
@@ -388,7 +388,7 @@
     "Dimir Midrange系（推定）",
     "Dimir Control"
    ],
-   "castRate": 0.87
+   "castRate": 0.86
   },
   {
    "name": "Urborg, Tomb of Yawgmoth",
@@ -711,7 +711,7 @@
     "Phoenix",
     "Dimir Midrange系（推定）"
    ],
-   "castRate": 0.98
+   "castRate": 0.99
   },
   {
    "name": "Sokenzan, Crucible of Defiance",
@@ -892,7 +892,7 @@
     "Dimir Midrange系（推定）",
     "Dimir SelfBounce"
    ],
-   "castRate": 0.98
+   "castRate": 0.99
   },
   {
    "name": "Brightclimb Pathway // Grimclimb Pathway",
@@ -911,16 +911,13 @@
    "name": "Cauldron Familiar",
    "type": "Creature — Cat",
    "reads": [
-    "コスト {B}"
+    "コスト {B}",
+    "誘発: self ライフ1"
    ],
    "unread": [
     {
      "kind": "墓地から",
      "text": "Sacrifice a Food: Return this card from your graveyard to the battlefield."
-    },
-    {
-     "kind": "ライフ",
-     "text": "When this creature enters, each opponent loses 1 life and you gain 1 life."
     }
    ],
    "decks": [
@@ -1390,7 +1387,7 @@
     "Abzan Greasefang",
     "Simic Scapeshift"
    ],
-   "castRate": 0.9
+   "castRate": 0.91
   },
   {
    "name": "Spell Pierce",
@@ -1477,7 +1474,7 @@
     "Dimir Midrange系（推定）",
     "Dimir SelfBounce"
    ],
-   "castRate": 0.98
+   "castRate": 0.99
   },
   {
    "name": "The Queen of Dale",
@@ -1509,7 +1506,7 @@
     "Azorius Control",
     "Orzhov Midrange系（推定）"
    ],
-   "castRate": 0.8
+   "castRate": 0.81
   },
   {
    "name": "Three Steps Ahead",
@@ -1696,14 +1693,9 @@
    "type": "Enchantment",
    "reads": [
     "コスト {2}{U}",
-    "誘発: cast 引く1"
+    "誘発: cast 引く1 捨てる1"
    ],
-   "unread": [
-    {
-     "kind": "戻す・捨てる",
-     "text": "Then discard a card unless this enchantment has three or more quest counters on it."
-    }
-   ],
+   "unread": [],
    "decks": [
     "Dimir Midrange系（推定）"
    ],
@@ -2360,7 +2352,7 @@
    "decks": [
     "Izzet Spellementals"
    ],
-   "castRate": 0.87
+   "castRate": 0.82
   },
   {
    "name": "Elspeth, Storm Slayer",
@@ -2516,14 +2508,10 @@
    "name": "Faerie Miscreant",
    "type": "Creature — Faerie Rogue",
    "reads": [
-    "コスト {U}"
+    "コスト {U}",
+    "誘発: self 引く1"
    ],
-   "unread": [
-    {
-     "kind": "引く",
-     "text": "When this creature enters, if you control another creature named Faerie Miscreant, draw a card."
-    }
-   ],
+   "unread": [],
    "decks": [
     "Dimir Ninjas"
    ],
@@ -2800,14 +2788,10 @@
    "name": "Gray Merchant of Asphodel",
    "type": "Creature — Zombie",
    "reads": [
-    "コスト {3}{B}{B}"
+    "コスト {3}{B}{B}",
+    "誘発: self ライフ1"
    ],
-   "unread": [
-    {
-     "kind": "ライフ",
-     "text": "You gain life equal to the life lost this way."
-    }
-   ],
+   "unread": [],
    "decks": [
     "Mono Black Midrange系（推定）"
    ],
@@ -2852,7 +2836,7 @@
    "decks": [
     "Izzet Spellementals"
    ],
-   "castRate": 0.28
+   "castRate": 0.3
   },
   {
    "name": "Hedge Maze",
@@ -3024,7 +3008,7 @@
    "decks": [
     "Dimir Ninjas"
    ],
-   "castRate": 0.82
+   "castRate": 0.86
   },
   {
    "name": "Kellan, the Fae-Blooded // Birthright Boon",
@@ -3218,7 +3202,7 @@
    "decks": [
     "Simic Scapeshift"
    ],
-   "castRate": 0.82
+   "castRate": 0.88
   },
   {
    "name": "Lush Portico",
@@ -3298,7 +3282,7 @@
    "decks": [
     "Azorius Control"
    ],
-   "castRate": 0.82
+   "castRate": 0.84
   },
   {
    "name": "Meticulous Archive",
@@ -3339,7 +3323,7 @@
    "decks": [
     "Dimir Ninjas"
    ],
-   "castRate": 0.91
+   "castRate": 0.9
   },
   {
    "name": "Momentum Breaker",
@@ -3515,14 +3499,10 @@
    "name": "Omen of the Sea",
    "type": "Enchantment",
    "reads": [
-    "コスト {1}{U}"
+    "コスト {1}{U}",
+    "誘発: self 引く1"
    ],
-   "unread": [
-    {
-     "kind": "引く",
-     "text": "When this enchantment enters, scry 2, then draw a card."
-    }
-   ],
+   "unread": [],
    "decks": [
     "Azorius Control"
    ],
@@ -3630,7 +3610,7 @@
    "decks": [
     "Izzet Spellementals"
    ],
-   "castRate": 0.99
+   "castRate": 0.98
   },
   {
    "name": "Prismari Command",
@@ -3886,18 +3866,10 @@
    "name": "Seasoned Cryomancer",
    "type": "Creature — Human Wizard",
    "reads": [
-    "コスト {1}{U}{U}"
+    "コスト {1}{U}{U}",
+    "誘発: self 引く2 捨てる2"
    ],
-   "unread": [
-    {
-     "kind": "引く",
-     "text": "When this creature enters, draw two cards, then discard two cards. / {3}{U}{U}, Exile this card from your graveyard: Draw two cards."
-    },
-    {
-     "kind": "戻す・捨てる",
-     "text": "When this creature enters, draw two cards, then discard two cards. / When you discard one or more nonland cards this way, tap up to that many target creatures and put a stun counter on each of them."
-    }
-   ],
+   "unread": [],
    "decks": [
     "Izzet Spellementals"
    ],
@@ -3977,7 +3949,7 @@
    "decks": [
     "Dimir Ninjas"
    ],
-   "castRate": 0.8
+   "castRate": 0.83
   },
   {
    "name": "Sheoldred's Edict",
@@ -4126,13 +4098,10 @@
    "type": "Enchantment",
    "reads": [
     "コスト {2}{G}",
-    "パーマネント: landsUntapped・putLand"
+    "パーマネント: landsUntapped・putLand",
+    "誘発: self 引く1"
    ],
    "unread": [
-    {
-     "kind": "引く",
-     "text": "When this enchantment enters, draw a card, then you may put a land card from your hand onto the battlefield."
-    },
     {
      "kind": "ライフ",
      "text": "If you put a Cave onto the battlefield this way, you gain 4 life."
@@ -4296,7 +4265,7 @@
    "decks": [
     "Azorius Control"
    ],
-   "castRate": 0.7
+   "castRate": 0.73
   },
   {
    "name": "Temple Garden",
@@ -4643,6 +4612,7 @@
     "コスト {5}",
     "代替コスト: evoke",
     "サーチ（hand）",
+    "誘発: self ライフ1",
     "ほか: impact"
    ],
    "unread": [],
@@ -4712,7 +4682,7 @@
    "decks": [
     "Simic Scapeshift"
    ],
-   "castRate": 0.98
+   "castRate": 0.99
   },
   {
    "name": "Yathan Roadwatcher",

@@ -1,6 +1,6 @@
 {
  "format": "Legacy",
- "generatedAt": "2026-12-07T11:18:33.253Z",
+ "generatedAt": "2026-12-07T17:40:54.040Z",
  "games": 300,
  "decks": [
   {
@@ -548,8 +548,23 @@
    "play": {
     "games": 300,
     "over7": 0,
-    "counts": {},
-    "examples": {}
+    "counts": {
+     "handDelta": 1
+    },
+    "examples": {
+     "handDelta": [
+      {
+       "game": 210,
+       "onPlay": true,
+       "t": 6,
+       "msg": "Brainstorm: 手札が +2 枚（文からは +1）",
+       "cast": [
+        "Phelia, Exuberant Shepherd",
+        "Brainstorm"
+       ]
+      }
+     ]
+    }
    },
    "draw": {
     "games": 300,
