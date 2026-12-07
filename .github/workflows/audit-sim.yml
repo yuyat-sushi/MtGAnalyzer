@@ -1,6 +1,7 @@
 # 一人回しの監査（確認用）: ベンチマークと同じ代表リストを回して、起きてはいけないこと
 # （カードの重複・消失、マナの出しすぎ、土地プレイの回数、引く呪文の手札の増減など）を数え、結果をアーティファクトに置く。
-# ベンチマークは書き換えない・コミットしない
+# ベンチマークは書き換えない。結果はアーティファクトと、ブランチ audit-results（main とは別。履歴だけを積む）に置く
+# （作業環境からアーティファクトの保存先に届かないことがあるため、git で取れるブランチにも置く）
 name: Audit simulation
 
 on:
@@ -11,7 +12,7 @@ on:
         default: '60'
 
 permissions:
-  contents: read
+  contents: write            # ブランチ audit-results に結果を置くため
 
 jobs:
   audit:
@@ -50,3 +51,19 @@ jobs:
           name: audit
           path: audit/
           retention-days: 14
+
+      - name: Push results to branch audit-results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch --depth 1 origin audit-results:audit-results; then :; else
+            git branch audit-results "$(git commit-tree "$(git hash-object -t tree /dev/null)" -m '一人回しの監査の結果を置くブランチ')"
+          fi
+          git worktree add "$RUNNER_TEMP/ar" audit-results
+          rm -rf "$RUNNER_TEMP/ar/audit" && cp -r audit "$RUNNER_TEMP/ar/audit"
+          cd "$RUNNER_TEMP/ar"
+          git add -A
+          if git diff --cached --quiet; then echo "変更なし"; else
+            git commit -m "一人回しの監査 $(date -u +%Y-%m-%d) (main $(git -C "$GITHUB_WORKSPACE" rev-parse --short HEAD))"
+            git push origin audit-results
+          fi
