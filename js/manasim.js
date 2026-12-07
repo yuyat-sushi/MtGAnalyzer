@@ -1076,7 +1076,7 @@
   }
 
   // ---------- 1ゲーム ----------
-  function playGame(deck, onPlay, turns, rng, doTrace) {
+  function playGame(deck, onPlay, turns, rng, doTrace, doAudit) {
     let lib = shuffle(deck.cards.slice(), rng);
     let hand = lib.splice(0, 7);
     // マリガン（deck.mulligan）: 基準を満たさなければ引き直す。5枚まで下がったらキープ
@@ -1098,6 +1098,17 @@
     const tron = deck.tronTypes;
     const g = { selfTime: [], sacable: [], oppGy: [], storm: [], breach: [], spells: [], oppCast: [], mana: [], idle: [], unused: [], held: [], inHand: [], cast: {}, seen: {}, board: [], combo: [], names: [], lands: [], groups: [], acts: [], colorMana: [], curve: {}, alt: {}, cycled: {}, bargained: {}, bargainOk: [], via: {}, haste: {}, lost: 0, mull };
     if (doTrace) { g.trace = []; g.castNames = []; }
+    // 確認用の監査（deck.auditN）: カードの出入り・マナ・土地プレイなど、起きてはいけないことを記録する（数字には影響しない）
+    // 同じカードの複数枚は同じオブジェクトなので、カード名ごとの枚数で追う
+    const au = doAudit ? { issues: [], left: new Map(), castNow: [], lands: 0, allowed: 1, over7: 0, prev: null, qty: deck.cards.reduce((m, c) => m.set(c.name, (m.get(c.name) || 0) + 1), new Map()) } : null;
+    const flag = (kind, msg) => { if (au) au.issues.push({ t: turn, kind, msg, cast: au.castNow.slice() }); };
+    // 手札から1枚取り除く。手札にないカードを取り除こうとしたら記録する（今までどおり末尾のカードが消える: splice(-1, 1)）
+    const fromHand = (c, why) => {
+      const i = hand.indexOf(c);
+      if (i < 0) flag('notInHand', `${c && c.name}（${why}）: 手札にないカードを取り除こうとした。代わりに ${hand.length ? hand[hand.length - 1].name : 'なし'} が消えた`);
+      else if (au) au.left.set(c.name, (au.left.get(c.name) || 0) + 1);
+      hand.splice(i, 1);
+    };
     // 墓地から唱え直すカード（Gaea's Will）を最初の手札に持っていたか
     g.gwNat = !!(deck.gwNames && deck.gwNames.length && hand.some(c => deck.gwNames.includes(c.name)));
     const dev = { W: 0, U: 0, B: 0, R: 0, G: 0 }; // 信心（戦場のパーマネントの色マナ・シンボルの数）
@@ -1240,14 +1251,14 @@
       if (pm.amulet) untapFx.amulet++;
       if (pm.landsUntapped) untapFx.lands = true;
       if (c.necro) { necroOn = true; if (!necroSnap) necroSnap = { n: gy.n, is: gy.is, len: gyList.length }; }
-      if (pm.extraDrops) { extraDrops += pm.extraDrops; landsLeft += pm.extraDrops; landDrop = landsLeft > 0; }
+      if (pm.extraDrops) { extraDrops += pm.extraDrops; landsLeft += pm.extraDrops; landDrop = landsLeft > 0; if (au) au.allowed += pm.extraDrops; }
       if (pm.putLand) {
         // 手札の土地を1枚戦場に出す（土地プレイは使わない）。置く土地の選び方は土地プレイと同じ
         const ls = hand.filter(x => x.land);
         if (ls.length) {
           let best = ls[0], bs = -Infinity;
           ls.forEach(x => { const sc = scoreLand(x); if (sc > bs) { bs = sc; best = x; } });
-          hand.splice(hand.indexOf(best), 1);
+          fromHand(best, 'putLand効果');
           putLand(best, pm.putLandTapped);
         }
       }
@@ -1297,7 +1308,7 @@
       const ranked = hand.map(c => ({ c, s: score(c) })).sort((a, b) => b.s - a.s);
       for (let i = 0; i < n && ranked.length; i++) {
         const { c } = ranked.shift();
-        hand.splice(hand.indexOf(c), 1);
+        fromHand(c, '戻す');
         if (top) lib.unshift(c); else lib.push(c);
       }
     };
@@ -1354,8 +1365,7 @@
         ref.used += n;
         // 使った即席マナを消す（手札のカードは使い切り、宝物は数を減らす）
         if (ref.handCard) {
-          const i = hand.indexOf(ref.handCard);
-          if (i >= 0) hand.splice(i, 1);
+          if (hand.includes(ref.handCard)) fromHand(ref.handCard, '即席マナ');
           // 儀式・Lotus Petal・Lion's Eye Diamond は呪文として唱えている（エルフの指導霊のように追放するものは数えない）
           if (ref.handCard.fast && ['ritual', 'petal'].includes(ref.handCard.fast.hand.kind)) spellsNow++;
         }
@@ -1389,7 +1399,7 @@
       for (let i = 0; i < n && hand.length; i++) {
         const lands = hand.filter(x => x.land);
         const pick = lands.length > 1 ? lands[lands.length - 1] : hand.filter(x => !x.land).sort((a, b) => b.cmc - a.cmc)[0] || hand[hand.length - 1];
-        hand.splice(hand.indexOf(pick), 1); gy.n++;
+        fromHand(pick, '捨てる'); gy.n++;
         if (!pick.land && /\b(Instant|Sorcery)\b/.test(frontType(pick.card))) { gy.is++; gyList.push(pick); } // 墓地から唱え直す・フラッシュバックできる
       }
     };
@@ -1483,7 +1493,8 @@
       if (!ls.length) {
         const md = hand.filter(c => c.mdfc).sort((a, b) => b.cmc - a.cmc)[0];
         if (!md) return false;
-        hand.splice(hand.indexOf(md), 1);
+        fromHand(md, '両面の土地');
+        if (au && ++au.lands > au.allowed) flag('landDrops', `${md.name}: このターン ${au.lands} 枚目の土地（置けるのは ${au.allowed} 枚）`);
         putLand(mdfcAsLand(md));
         landsLeft--;
         landDrop = landsLeft > 0;
@@ -1501,7 +1512,8 @@
       }
       let best = ls[0], bs = -Infinity;
       ls.forEach(c => { const s = scoreLand(c); if (s > bs) { bs = s; best = c; } });
-      hand.splice(hand.indexOf(best), 1);
+      fromHand(best, '土地プレイ');
+      if (au && ++au.lands > au.allowed) flag('landDrops', `${best.name}: このターン ${au.lands} 枚目の土地（置けるのは ${au.allowed} 枚）`);
       putLand(best);
       trigs.forEach(x => { if (x.t.when === 'cast' && x.t.land) fireTrig(x.t, x); }); // The Endstone
       landsLeft--;
@@ -1542,7 +1554,8 @@
       castThisTurn++;
       spellsNow++; // 唱えた呪文の数（ストームの数）
       if (g.trace) g.castNames.push(c.name);
-      if (c.extraNow) { landsLeft += c.extraNow; landDrop = true; }
+      if (c.extraNow) { landsLeft += c.extraNow; landDrop = true; if (au) au.allowed += c.extraNow; }
+      if (au) au.castNow.push(c.name);
       if (c.selfRm && (!c.selfRm.needColor || twoOf(c.selfRm.needColor))) rmOn.add(c.name);
       if (c.acts) {
         addActs(c.acts, c);
@@ -1590,15 +1603,15 @@
     const castFromHand = (c, alt) => {
       if (alt) {
         if (alt.cost && !pay(alt.cost)) return false;
-        if (alt.pitch) { const xs = pitchList(c, alt.pitch).slice(0, alt.pitchN || 1); if (xs.length < (alt.pitchN || 1)) return false; xs.forEach(x => hand.splice(hand.indexOf(x), 1)); }
+        if (alt.pitch) { const xs = pitchList(c, alt.pitch).slice(0, alt.pitchN || 1); if (xs.length < (alt.pitchN || 1)) return false; xs.forEach(x => fromHand(x, 'ピッチ')); }
         // 土地を戻す（手札へ）・生け贄（墓地へ）。使い終わった土地から
         if (alt.bounce) landsOfType(alt.bounce.type).slice(0, alt.bounce.n).forEach(l => { bf.splice(bf.indexOf(l), 1); hand.push(l.card); });
         if (alt.sacLand) landsOfType(alt.sacLand.type).slice(0, alt.sacLand.n).forEach(l => { bf.splice(bf.indexOf(l), 1); gy.n++; });
         if (alt.sacCreature) { const i = board.creatures.findIndex(x => creatureOk(x, alt.sacCreature)); if (i >= 0) { board.creatures.splice(i, 1); gy.n++; } }
         if (alt.discard) {
           const l0 = hand.find(x => x !== c && x.land && x.p.typeStr.includes(alt.discard.type));
-          hand.splice(hand.indexOf(l0), 1); gy.n++;
-          if (alt.discard.n > 1) { const o2 = hand.find(x => x !== c && x.land) || hand.find(x => x !== c); if (o2) { hand.splice(hand.indexOf(o2), 1); gy.n++; } }
+          fromHand(l0, '捨てる(代替)'); gy.n++;
+          if (alt.discard.n > 1) { const o2 = hand.find(x => x !== c && x.land) || hand.find(x => x !== c); if (o2) { fromHand(o2, '捨てる(代替)'); gy.n++; } }
         }
       } else {
         const cost = effCost(c);
@@ -1610,7 +1623,7 @@
         }
         if (cost.delve) { const fromIS = Math.max(0, cost.delve - (gy.n - gy.is)); gy.n -= cost.delve; gy.is -= fromIS; } // 探査で墓地を追放
       }
-      hand.splice(hand.indexOf(c), 1);
+      fromHand(c, '唱える');
       // 土地のアンタップ（使い終わった土地から）。Snap は戻す自分のクリーチャーが要る（いちばん小さいもの）
       if (c.untapLands) {
         bf.filter(l => l.used > 0).sort((a, b) => b.used - a.used).slice(0, c.untapLands).forEach(l => { l.used = 0; });
@@ -1662,7 +1675,7 @@
     };
     const doSuspend = c => {
       if (!pay(c.susp.cost)) return false;
-      hand.splice(hand.indexOf(c), 1);
+      fromHand(c, '待機');
       castThisTurn++;
       suspended.push({ c, n: c.susp.n });
       return true;
@@ -1703,7 +1716,7 @@
       if (board.artifact > 0) { board.artifact--; return true; }
       if (board.enchantment > 0) { board.enchantment--; return true; }
       const pt = bargainPetal(except);
-      if (pt) { hand.splice(hand.indexOf(pt), 1); return true; }
+      if (pt) { fromHand(pt, '協約'); return true; }
       return false;
     };
     // Beseech the Mirror 型: 交換（アーティファクト・エンチャント・トークンの生け贄）できればMVの上限以下をタダで唱え、できなければ手札に入れる
@@ -1727,7 +1740,7 @@
       const cy = c.cyc || c.landCyc;
       if (!pay(cy.cost)) return false;
       if (cy.sacLand) { const l = bf.slice().sort((a, b) => b.used - a.used)[0]; if (!l) return false; bf.splice(bf.indexOf(l), 1); gy.n++; }
-      hand.splice(hand.indexOf(c), 1);
+      fromHand(c, 'サイクリング');
       gy.n++;
       castThisTurn++;
       g.cycled[c.name] = (g.cycled[c.name] || 0) + 1;
@@ -1797,7 +1810,7 @@
       if (plan2.viaTW) {
         const twc = hand.find(c => c.land && c.transmute);
         const pi = lib.findIndex(c => c.pact);
-        if (twc && pi >= 0 && pay(twc.transmute.cost)) { hand.splice(hand.indexOf(twc), 1); gy.n++; hand.push(takeFromLib(pi)); }
+        if (twc && pi >= 0 && pay(twc.transmute.cost)) { fromHand(twc, '変成'); gy.n++; hand.push(takeFromLib(pi)); }
       }
     };
     // 目標のクリーチャーをこのターンに唱えるために、マナを取っておくべきか
@@ -1838,7 +1851,7 @@
           const x = Math.round(lib[ti].cmc);
           const cost = { generic: x, pips: { G: 1 } };
           if (canPay(cost)) {
-            pay(cost); hand.splice(hand.indexOf(gz), 1); record(gz); lib.push(gz); shuffle(lib, rng);
+            pay(cost); fromHand(gz, 'GSZ'); record(gz); lib.push(gz); shuffle(lib, rng);
             const t = takeFromLib(lib.findIndex(c => c.goal && c.creature)); if (!(t.name in g.cast)) g.via[t.name] = 'gsz';
             record(t); addPerm(t); goalEnters(t);
             return true;
@@ -1853,7 +1866,7 @@
           cands.sort((a, b) => a.c.cmc - b.c.cmc);
           const pick = cands.find(({ c }) => canPay({ generic: Math.round(c.cmc), pips: { G: 1 } }));
           if (pick) {
-            pay({ generic: Math.round(pick.c.cmc), pips: { G: 1 } }); hand.splice(hand.indexOf(gz), 1); record(gz);
+            pay({ generic: Math.round(pick.c.cmc), pips: { G: 1 } }); fromHand(gz, 'GSZ'); record(gz);
             const t = lib.splice(pick.i, 1)[0]; lib.push(gz); shuffle(lib, rng);
             if (t.land) bf.push(newSlot(t, true)); else { record(t); addPerm(t); }
             return true;
@@ -1893,7 +1906,7 @@
       const tw = hand.find(c => c.transmute != null);
       if (tw && !hand.some(c => c.goal || c.pact || c.gsz) && (landsInHand() > 1 || !landDrop) && canPay(tw.transmute.cost)) {
         const pi = lib.findIndex(c => c.pact && Math.round(c.cmc) === tw.transmute.mv);
-        if (pi >= 0) { pay(tw.transmute.cost); hand.splice(hand.indexOf(tw), 1); gy.n++; hand.push(takeFromLib(pi)); return true; }
+        if (pi >= 0) { pay(tw.transmute.cost); fromHand(tw, '変成'); gy.n++; hand.push(takeFromLib(pi)); return true; }
       }
       // 1a. 土地を増やすカード: 精力の護符は最優先。追加の土地プレイ・手札の土地を出すカードは、手札に置ける土地があるとき
       const landsHand = landsInHand();
@@ -1913,7 +1926,7 @@
         const goalInHand = hand.some(c => c.goal && canPay(effCost(c)));
         const gi = lib.findIndex(c => c.goal && pc.pact.find(c));
         if (!goalInHand && gi >= 0 && canPay(effCost(lib[gi]))) {
-          hand.splice(hand.indexOf(pc), 1);
+          fromHand(pc, 'Pact');
           record(pc);
           gy.n++; gy.is++;
           hand.push(takeFromLib(gi));
@@ -1935,12 +1948,20 @@
       const castDig = (c, alt) => {
         castFromHand(c, alt !== undefined ? alt : canPay(effCost(c)) ? null : altOpt(c));
         const d = c.dig;
+        const h0 = hand.length, l0 = lib.length;
         if (d.scryFirst) { scry(d.scry); draw(d.draw); } else { draw(d.draw); if (d.scry) scry(d.scry); }
         if (d.dig) dig(d.dig, d.digLand);
         if (d.putBack) putBackN(d.putBack.n, d.putBack.top);
         if (d.discard) discardN(d.discard);
         // めくってプレイする: 期限つきで手札に加える（期限までに使わなければ消える）
         if (d.impulse) for (let i = 0; i < d.impulse.n && lib.length; i++) { const x = lib.shift(); impulse.set(x, turn + (d.impulse.next ? 1 : 0)); hand.push(x); }
+        // 監査: 手札の増減がカードの文から計算した数と合うか（引く − 戻す − 捨てる ＋ めくる。上を見て手札に入れるのは 0〜1 枚。ライブラリーが尽きたら少なくてよい）
+        if (au) {
+          const got = Math.min(d.draw, l0) + (d.impulse ? Math.min(d.impulse.n, Math.max(0, l0 - d.draw)) : 0);
+          const want = got - (d.putBack ? Math.min(d.putBack.n, h0 + got) : 0) - (d.discard ? Math.min(d.discard, h0 + got) : 0);
+          const diff = hand.length - h0;
+          if (diff !== want && !(d.dig && diff === want + 1)) flag('handDelta', `${c.name}: 手札が ${diff >= 0 ? '+' : ''}${diff} 枚（文からは ${want >= 0 ? '+' : ''}${want}${d.dig ? '〜+' + (want + 1) : ''}）`);
+        }
         return true;
       };
       // 土地がないときに唱えるのは軽いもの（2マナ以下）だけ。重いドローは余ったマナで唱える
@@ -2015,7 +2036,44 @@
       }
       return false;
     };
-    const act = late => { for (let guard = 0; guard < 20 && step(late); guard++); };
+    // 監査のチェックポイント: 追えるゾーン（手札・ライブラリー・戦場の土地・待機・疾駆・墓地のインスタント・ソーサリー）でカードが
+    // 重複・出所不明になっていないか、手札から理由なく消えていないか、マナを出しすぎていないかを見る
+    const chk = where => {
+      if (!au) return;
+      const H = new Map(), Lb = new Map(), O = new Map(), where2 = new Map();
+      const inc = (m, c, k) => { if (!c) return; const n = (c.mdfcOf || c).name; m.set(n, (m.get(n) || 0) + 1); if (!where2.has(n)) where2.set(n, new Set()); where2.get(n).add(k); };
+      hand.forEach(c => inc(H, c, '手札')); lib.forEach(c => inc(Lb, c, 'ライブラリー'));
+      bf.forEach(l => inc(O, l.card, '戦場の土地')); suspended.forEach(x => inc(O, x.c, '待機')); dashBack.forEach(c => inc(O, c, '疾駆')); gyList.forEach(c => inc(O, c, '墓地'));
+      const get = (m, n) => m.get(n) || 0;
+      for (const [n, ks] of where2) {
+        const q = au.qty.get(n);
+        if (q == null) { if (H.has(n) || Lb.has(n)) flag('foreign', `${n}: デッキにないカードが${[...ks].join('・')}にある（${where}）`); continue; }
+        const tot = get(H, n) + get(Lb, n) + get(O, n);
+        if (tot > q) flag('dup', `${n}: デッキに ${q} 枚なのに${[...ks].join('・')}に合わせて ${tot} 枚ある（${where}）`);
+      }
+      if (au.prev) {
+        const P = au.prev;
+        const names = new Set([...H.keys(), ...P.H.keys()]);
+        for (const n of names) {
+          const dH = get(H, n) - get(P.H, n), dL = get(Lb, n) - get(P.Lb, n), dO = get(O, n) - get(P.O, n);
+          // 手札から減った分は、fromHand で取り除いた分か、ライブラリー・ほかの追えるゾーンに移った分で説明がつくはず
+          if (dH < 0 && -dH > get(au.left, n) + Math.max(0, dL) + Math.max(0, dO)) flag('vanish', `${n}: 手札から理由なく ${-dH} 枚消えた（${where}）`);
+          // 手札に増えた分は、ライブラリーか追えるゾーンから来たはず
+          if (dH > 0 && dH > Math.max(0, -dL) + Math.max(0, -dO)) flag('appear', `${n}: 追えるゾーンの外から手札に ${dH} 枚来た（${where}）`);
+        }
+      }
+      au.prev = { H, Lb, O }; au.left.clear();
+      bf.forEach(l => { const m = landMana(l.p, bf, l); if (l.used > m) flag('overMana', `${l.card ? l.card.name : l.p.name}: ${m} マナの土地から ${l.used} マナ使った（${where}）`); });
+      rocks.forEach(r => { if (r.used > r.amt) flag('overMana', `マナを出すパーマネント: ${r.amt} マナから ${r.used} マナ使った（${where}）`); });
+      if (floated && floated.used > floated.amt) flag('overMana', `浮いているマナ: ${floated.amt} から ${floated.used} 使った（${where}）`);
+      if (pool.n < 0 || pool.used > Math.max(0, pool.n)) flag('overMana', `即席マナ（宝物など）: ${pool.n} から ${pool.used} 使った（${where}）`);
+      if (gy.is < 0 || gy.is > gy.n) flag('graveyard', `墓地の数: 全体 ${gy.n}・インスタントとソーサリー ${gy.is}（${where}）`);
+    };
+    const act = late => {
+      let guard = 0;
+      for (; guard < 20 && step(late); guard++) chk('行動のあと');
+      if (au && guard >= 20) flag('stepCap', '1回の行動の繰り返しが上限（20回）に届いた');
+    };
 
     // ---- ストームの決めに行くターンの見積もり ----
     // 普段は溜めておいた儀式・Lotus Petal・サーチ・唱え直しを、このターンに使い切ったら撃てるか。撃てればストームの数（撃つカードより前に唱えた呪文の数）
@@ -2237,7 +2295,7 @@
     };
 
     // 力線: 最初の手札にあれば戦場に置いて始める
-    hand.filter(c => c.leyline).forEach(c => { hand.splice(hand.indexOf(c), 1); g.cast[c.name] = 1; addPerm(c); });
+    hand.filter(c => c.leyline).forEach(c => { fromHand(c, 'Leyline'); g.cast[c.name] = 1; addPerm(c); });
     // 初手公開（Devourer of Destiny）: 最初のアップキープに上 n 枚から1枚だけ上に残す
     hand.filter(c => c.dig && c.dig.reveal).forEach(c => {
       const top = lib.splice(0, Math.min(c.dig.reveal, lib.length));
@@ -2251,6 +2309,7 @@
       rocks.forEach(r => { r.sick = false; r.used = 0; });
       perms.forEach(x => { x.ready = true; });
       floated = null; landsLeft = 1 + extraDrops; landDrop = true; castThisTurn = 0; otherSpent = 0; spellsNow = 0; recastNow = null; turnEnded = false; drawnThisTurn = 0;
+      if (au) { au.lands = 0; au.allowed = 1 + extraDrops; au.castNow = []; }
       ev = { fetch: 0, search: 0, draw: 0, life: 0, extra: 0, ld: 0, fire: 0 };
       hand.push(...dashBack.splice(0));
       // Urza's Saga の3章: マナ・コストが{0}か{1}のアーティファクトを戦場に出す（精力の護符を優先）。Saga は生け贄
@@ -2290,6 +2349,7 @@
       });
       pool.n += combatTreasure; // 前のターンまでに出たクリーチャーが攻撃して宝物を出したものとする
       if (!(onPlay && turn === 1) && !necroOn) draw(1); // Necrodominance があればドロー・ステップを飛ばす
+      chk('ドローのあと');
       if (!landsInHand()) act(false); // 土地がなければ先に探す
       playLand();
       // ストーム: 土地を置いた直後（ほかの呪文にマナを使う前）に決めに行った場合も見積もる
@@ -2309,12 +2369,14 @@
       trigs.forEach(x => { if (x.t.when === 'end') fireTrig(x.t, x); });
       trigs.forEach(x => { if (x.t.when === 'youDraw') { if (x.t.life) ev.life += x.t.life * drawnThisTurn; } });
       // めくってプレイしたカードのうち、期限が来て使わなかったものは消える
-      for (const [x, until] of impulse) { if (until <= turn) { impulse.delete(x); const i = hand.indexOf(x); if (i >= 0) hand.splice(i, 1); } }
+      for (const [x, until] of impulse) { if (until <= turn) { impulse.delete(x); if (hand.includes(x)) fromHand(x, 'めくった期限'); } }
       // Necrodominance: 終了ステップに手札が5枚になるまで引く（そのぶんライフを払う）
       if (necroOn && hand.length < 5) draw(5 - hand.length);
       // Necrodominance: 手札の上限は5枚（クリンナップで多い分を捨てる。捨てたカードは追放）
       if (necroOn && hand.length > 5) discardN(hand.length - 5);
       necroExile();
+      chk('ターンの終わり');
+      if (au && hand.length > 7) au.over7++;
       g.oppCast.push(oppCastTotal);
       // 集計: 出せるマナ（使った分も含む）、何もできなかったか、使い残し、妨害を構えられたか
       const total = manaOf(bf) + rocks.reduce((s, r) => s + (r.sick ? 0 : r.amt), 0) + (floated ? floated.amt : 0);
@@ -2423,6 +2485,7 @@
       g.idle.push(castThisTurn === 0 && !held);
     }
     g.rm = rm;
+    if (au) g.audit = { issues: au.issues, over7: au.over7 };
     return g;
   }
 
@@ -2432,6 +2495,7 @@
     const ge = Array.from({ length: turns }, () => Array(12).fill(0));
     const castBy = {}, seenBy = {};
     const traces = []; // 確認用: 最初の数ゲームのターンごとの様子（deck.traceN）
+    const audit = deck.auditN ? { games: 0, over7: 0, counts: {}, examples: {} } : null; // 確認用の監査（deck.auditN ゲーム）
     const BK = ['creatures', 'power', 'toughness', 't1', 't2', 't3', 'artifact', 'enchantment', 'planeswalker'];
     const board = Array.from({ length: turns }, () => Object.fromEntries(BK.map(k => [k, 0])));
     const wide = Array(turns).fill(0), combo = Array(turns).fill(0);
@@ -2465,8 +2529,18 @@
     const names = Object.fromEntries(NT.map(k => [k, {}])); // 種類 → カード名 → ターンごとの「戦場にある」回数
     const keys = new Set(keyNames);
     for (let n = 0; n < iters; n++) {
-      const r = playGame(deck, onPlay, turns, rng, onPlay && n < (deck.traceN || 0));
+      const r = playGame(deck, onPlay, turns, rng, onPlay && n < (deck.traceN || 0), !!audit && n < deck.auditN);
       if (r.trace) traces.push(r.trace);
+      if (r.audit) {
+        audit.games++; if (r.audit.over7) audit.over7++;
+        const seen = new Set();
+        r.audit.issues.forEach(x => {
+          const k = x.kind + '|' + x.msg; if (seen.has(k)) return; seen.add(k); // 同じゲームの同じ指摘は1回だけ数える
+          audit.counts[x.kind] = (audit.counts[x.kind] || 0) + 1;
+          const ex = audit.examples[x.kind] = audit.examples[x.kind] || [];
+          if (ex.length < 8) ex.push({ game: n, onPlay, t: x.t, msg: x.msg, cast: x.cast });
+        });
+      }
       r.mana.forEach((m, t) => { sum[t] += m; for (let k = 0; k <= Math.min(11, m); k++) ge[t][k]++; });
       r.unused.forEach((m, t) => { unused[t] += m; });
       r.idle.forEach((x, t) => { if (x) idle[t]++; });
@@ -2571,6 +2645,7 @@
       goal: [...new Set(deck.cards.filter(c => c.goal).map(c => c.name))].map(n => ({ name: n, cast: f(castBy[n] || Array(turns).fill(0)), haste: f(hasteAgg[n] || Array(turns).fill(0)) })),
       pactLost: f(lostAgg),
       traces,
+      audit, // 確認用の監査（opts.audit ゲーム分）: 起きてはいけないことの種類ごとの件数と例。over7 はターンの終わりに手札が8枚以上あったゲーム数
       goalAccess: f(accessAgg),
       mull: f(mullAgg), // 7枚・6枚・5枚でキープした率
       // 土地をサイクリングした回数（1ゲームあたり）: Triome などの余った土地・Ash Barrens の基本土地サイクリング
@@ -2656,6 +2731,7 @@
     deck.opponents = opts.opponents || 1;
     deck.groups = opts.groups || {};
     deck.traceN = opts.trace || 0;
+    deck.auditN = opts.audit || 0;
     // 既定でマリガンする。ただし2ターン目までに使えるカードがデッキに1枚もない（重いカードだけの）デッキには、基準を当てはめない
     const pipN = cost => cost ? cost.generic + Object.values(cost.pips || {}).reduce((a, b) => a + b, 0) : 99;
     const early = deck.cards.some(c => !c.land && ((!c.noCost && c.cmc <= 2) || (c.fast && c.fast.hand) || (c.alts || []).some(o => o.pitch || pipN(o.cost) <= 2) ||

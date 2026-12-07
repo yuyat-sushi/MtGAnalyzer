@@ -753,6 +753,19 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   check('土地のサイクリング', '色が足りていれば Ash Barrens は土地として置く', lc(rB2, 'Ash Barrens') < 0.05, lc(rB2, 'Ash Barrens'));
 }
 
+// ---------- 一人回しの監査（2026-12-07 合意） ----------
+{
+  const deck = l => l.map(([q, n]) => ({ qty: q, card: card(n), cat: /Land/.test(card(n).typeLine) ? 'land' : 'x' }));
+  const list = [[4, 'Brainstorm'], [4, 'Ponder'], [4, 'Dark Ritual'], [4, 'Lotus Petal'], [4, 'Faithless Looting'], [4, 'Reckless Impulse'], [4, 'Snap'],
+    [4, 'Amulet of Vigor'], [4, 'Simic Growth Chamber'], [4, 'Lightning Bolt'], [4, 'Fireblast'], [8, 'Volcanic Island'], [8, 'Island']];
+  const plain = ManaSim.simulate(deck(list), { iters: 200, seed: 11, mulligan: true });
+  const au = ManaSim.simulate(deck(list), { iters: 200, seed: 11, mulligan: true, audit: 200 });
+  eq('監査', '監査しても一人回しの数字は変わらない', au.play.avg, plain.play.avg);
+  eq('監査', '監査したゲーム数', au.play.audit.games, 200);
+  eq('監査', 'ふつうのデッキでは起きてはいけないことが起きない', au.play.audit.counts, {});
+  check('監査', '監査しないときは結果に audit がない', plain.play.audit == null);
+}
+
 // ---------- 結果 ----------
 for (const r of results) console.log(r);
 console.log(`\n${pass} passed, ${fail} failed` + (todoFail + todoPass ? `, todo ${todoFail}（通るようになった todo: ${todoPass}）` : ''));

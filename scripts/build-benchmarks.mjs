@@ -9,6 +9,7 @@
  *   --days        集計期間（日数。既定: 60）
  *   --cards       Scryfall の oracle-cards バルクJSON（省略時はダウンロード）
  *   --aliases     別名の対応表JSON（省略時は Scryfall で om1 などを検索して作る）。--no-aliases で使わない
+ *   --audit       一人回しの監査の出力先フォルダ（確認用。代表リストごとに起きてはいけないことの件数と例を <format>.json に書く）
  *
  * 出力
  *   benchmarks/index.json               集計の概要・出典
@@ -59,6 +60,9 @@ if (!args.decks || !args.formatdata) {
 }
 const OUT = path.resolve(args.out || path.join(ROOT, 'benchmarks'));
 const DAYS = Number(args.days || 60);
+const AUDIT = args.audit ? path.resolve(String(args.audit)) : null;
+const AUDIT_GAMES = 300; // 監査するゲーム数（先手・後手それぞれ）
+let auditRows = []; // 今のフォーマットの監査結果
 const today = args.today ? new Date(args.today) : new Date();
 const cutoff = new Date(today.getTime() - DAYS * 86400000);
 const iso = d => d.toISOString().slice(0, 10);
@@ -324,15 +328,16 @@ const landTgt = name => {
 };
 const r2o = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, +v.toFixed(2)]));
 // 代表リストを一人回しして、3・4・5ターン目の盤面・マナ・妨害・コンボを保存する（対策の傾向を決めるため）
-function simOf(ds) {
+function simOf(ds, archName) {
   const rep = representative(ds);
   if (!rep) return null;
   const lands = rep.cards.filter(c => c.roles.includes('land')).reduce((s, c) => s + c.qty, 0);
   const combos = Combos.detect({ main: rep.cards.map(c => ({ name: c.name, qty: c.qty })) }, lands)
     .filter(x => x.complete).map(x => ({ name: x.combo.name, pieces: x.combo.pieces }));
   LAND_BY_NAME = new Map(rep.cards.filter(c => c.card).flatMap(c => [[String(c.card.name), c.card], [String(c.card.name).split(' // ')[0], c.card]]));
-  const r = ManaSim.simulate(rep.cards.map(c => ({ qty: c.qty, card: c.card, cat: c.cat })), { iters: 800, combos, trace: 6, mulligan: true, side: rep.sideStorm || [] }); // 対戦相手として見る数字なので、キープ基準でマリガンした結果
+  const r = ManaSim.simulate(rep.cards.map(c => ({ qty: c.qty, card: c.card, cat: c.cat })), { iters: 800, combos, trace: 6, mulligan: true, side: rep.sideStorm || [], audit: AUDIT ? AUDIT_GAMES : 0 }); // 対戦相手として見る数字なので、キープ基準でマリガンした結果
   if (!r) return null;
+  if (AUDIT) auditRows.push({ archetype: archName, play: r.play.audit, draw: r.draw.audit });
   const side = s => ({
     board: [3, 4, 5].map(t => r2o(s.board[t - 1])),
     wide: r2([3, 4, 5].map(t => s.wide[t - 1])),
@@ -555,7 +560,7 @@ async function main() {
         // パーマネントの構成（中央値）と脅威カード、代表リストの一人回し
         perm: Object.fromEntries(Object.entries(a.perm).map(([k, v]) => [k, v.median])),
         threats,
-        sim: simOf(ds)
+        sim: simOf(ds, a.name)
       };
     });
 
@@ -569,6 +574,11 @@ async function main() {
       archetypes
     };
     fs.writeFileSync(path.join(OUT, fmt + '.json'), JSON.stringify(bench));
+    if (AUDIT) {
+      fs.mkdirSync(AUDIT, { recursive: true });
+      fs.writeFileSync(path.join(AUDIT, fmt + '.json'), JSON.stringify({ format: FORMATS[fmt], generatedAt: index.generatedAt, games: AUDIT_GAMES, decks: auditRows }, null, 1));
+    }
+    auditRows = [];
 
     // 役割判定の見直し用
     const usage = new Map();
