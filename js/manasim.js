@@ -100,6 +100,9 @@
       // 公開して相手が山分け（Fact or Fiction）: 相手は良い方を分けてくるので、少ない方の山（上5枚なら2枚）を引く近似
       const pf = line.match(/reveal the top (\w+) cards of your library\. An opponent separates those cards into two piles\. Put one pile into your hand/i);
       if (pf) out.draw += Math.floor(num(pf[1].toLowerCase()) / 2);
+      // 引いたあとに手札を戻す（Brainstorm・Brainsurge: 「put two cards from your hand on top of your library」、Amass the Components は底）
+      const pb = line.match(/then put (a|one|two|three|four) cards? from your hand (on top of|on the bottom of) your library/i);
+      if (pb) out.putBack = { n: num(pb[1]), top: /top/i.test(pb[2]) };
       // 引いたあとに捨てる（Faithless Looting・Frantic Search）
       const dc = line.match(/\bthen discard (a|one|two|three) cards?/i);
       if (dc && !/(target|each) (player|opponent)/i.test(line)) out.discard = (out.discard || 0) + num(dc[1]);
@@ -1270,6 +1273,34 @@
     let landDrop = true, castThisTurn = 0, turn = 0, otherSpent = 0, spellsNow = 0;
 
     const landsInHand = () => hand.filter(c => c.land).length;
+    // 手札からライブラリーに戻す（Brainstorm。2026-12-07 合意）。戻す順:
+    //  1. 手札では使えないカード（マナ・コストのない待機カード: 素引きした Gaea's Will・Living End）
+    //  2. 余った土地（このターンと次のターンに置く分を残す。フェッチはあとで起動してシャッフルできるので残す）
+    //  3. 残りで価値の低いもの（唱えられない重い呪文 → 構える妨害の重複 → そのほか）
+    //  ストームの燃料・勝ち手段・サーチは戻さない（ほかに戻すものがないときだけ）
+    // 上に戻したカードは、あとでフェッチなどでライブラリーを探すとシャッフルされる（takeFromLib）。シャッフルしなければ次のドローでまた引く
+    const putBackN = (n, top) => {
+      const keepLands = (landDrop ? 1 : 0) + 1;
+      const lands = hand.filter(c => c.land).sort((a, b) => (a.search ? 1 : 0) - (b.search ? 1 : 0));
+      const extraLands = lands.slice(0, Math.max(0, lands.length - keepLands));
+      const mana = bf.length + (landDrop ? 1 : 0) + 1; // 次のターンまでに使えるマナの目安
+      const disruptSeen = new Set();
+      const score = c => {
+        if (impulse.has(c)) return -200; // めくって追放しているカードは手札ではない
+        if (c.noCost && c.susp) return 100;
+        if (c.land) return extraLands.includes(c) ? 50 : -50;
+        if (c.stormRole || c.stormHold || (c.fast && c.fast.hand) || c.search || c.tutorFind) return -100;
+        if (!c.noCost && costN(c) > mana) return 30 + costN(c);
+        if (c.disrupt) { if (disruptSeen.has(c.name)) return 20; disruptSeen.add(c.name); return 0; }
+        return 10 - costN(c);
+      };
+      const ranked = hand.map(c => ({ c, s: score(c) })).sort((a, b) => b.s - a.s);
+      for (let i = 0; i < n && ranked.length; i++) {
+        const { c } = ranked.shift();
+        hand.splice(hand.indexOf(c), 1);
+        if (top) lib.unshift(c); else lib.push(c);
+      }
+    };
     const missingTron = () => tron.filter(t => !bf.some(l => l.p.every || l.p.typeStr.includes(t)) && !hand.some(c => c.land && (c.p.every || c.p.typeStr.includes(t))));
     const missingOnBf = () => tron.filter(t => !bf.some(l => l.p.every || l.p.typeStr.includes(t)));
     const value = c => {
@@ -1906,6 +1937,7 @@
         const d = c.dig;
         if (d.scryFirst) { scry(d.scry); draw(d.draw); } else { draw(d.draw); if (d.scry) scry(d.scry); }
         if (d.dig) dig(d.dig, d.digLand);
+        if (d.putBack) putBackN(d.putBack.n, d.putBack.top);
         if (d.discard) discardN(d.discard);
         // めくってプレイする: 期限つきで手札に加える（期限までに使わなければ消える）
         if (d.impulse) for (let i = 0; i < d.impulse.n && lib.length; i++) { const x = lib.shift(); impulse.set(x, turn + (d.impulse.next ? 1 : 0)); hand.push(x); }

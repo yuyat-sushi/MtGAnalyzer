@@ -613,6 +613,21 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   check('発見の役割', '続唱も踏み倒し', roles('Shardless Agent').includes('cheat'), JSON.stringify(roles('Shardless Agent')));
 }
 
+// ---------- Brainstorm は2枚戻す（2026-12-07 合意） ----------
+{
+  const deck = l => l.map(([q, n]) => ({ qty: q, card: card(n), cat: /Island/.test(n) ? 'land' : 'x' }));
+  const prep = n => ManaSim._test.prepare(deck([[4, n], [4, 'Island']]), []).cards.find(c => c.name === n);
+  eq('Brainstorm', 'Brainstorm は3枚引いて2枚を上に戻す', JSON.stringify(prep('Brainstorm').dig.putBack), JSON.stringify({ n: 2, top: true }));
+  const r = ManaSim.simulate(deck([[20, 'Island'], [16, 'Brainstorm'], [24, "Gaea's Will"]]), { iters: 60, trace: 40, seed: 3 });
+  const t1 = r.play.traces.map(g => g[0]).filter(t => t.cast.length === 1 && t.cast[0] === 'Brainstorm' && t.drops === 1);
+  check('Brainstorm', '1ターン目に Brainstorm を1回唱えたら手札は6枚（7−土地−Brainstorm＋3−2）', t1.length > 0 && t1.every(t => t.hand.length === 6), JSON.stringify(t1.map(t => t.hand.length)));
+  // 戻すのは手札では使えないカード（マナ・コストのない待機カード）から: 島40枚・Brainstorm 16枚・Gaea's Will 4枚で、
+  // 1ターン目に Brainstorm を唱えたゲームでは Gaea's Will を手札に残さない（土地は1枚使って、余った島は戻す候補の2番目）
+  const r2 = ManaSim.simulate(deck([[40, 'Island'], [16, 'Brainstorm'], [4, "Gaea's Will"]]), { iters: 300, trace: 300, seed: 5 });
+  const g1 = r2.play.traces.map(g => g[0]).filter(t => t.cast.includes('Brainstorm'));
+  check('Brainstorm', "1ターン目の Brainstorm のあと Gaea's Will を手札に残さない", g1.length > 50 && g1.filter(t => t.hand.includes("Gaea's Will")).length <= g1.length * 0.05, /* 3枚以上抱えたときだけ残る */ `${g1.filter(t => t.hand.includes("Gaea's Will")).length}/${g1.length}`);
+}
+
 // ---------- 踏み倒しの統合（2026-12-07 合意） ----------
 {
   check('踏み倒し', '小カテゴリは「踏み倒し」の1つ', !Roles.ROLES.some(r => r.id === 'cheatloop') && Roles.ROLES.find(r => r.id === 'cheat').label === '踏み倒し');
