@@ -194,6 +194,14 @@
       if (tc.length) p.colors = tc;
     }
     if (p.devotion) p.colors = [...new Set((text.match(/\{T\}: Add ((?:\{[WUBRGC]\})+)/g) || []).flatMap(x => x.match(/[WUBRGC](?=\})/g)))];
+    // 「すべての土地は〈フォレスト〉でもある」（Yavimaya, Cradle of Growth・Urborg, Tomb of Yawgmoth）: 自分もその基本土地タイプになるのでそのマナを出す。
+    // ほかの土地も同じタイプになってその色を出せる（一人回しの fx.grant で扱う。2026-12-07 合意）
+    const gr = text.match(/Each land is an? (Plains|Island|Swamp|Mountain|Forest) in addition to its other land types/i);
+    if (gr) {
+      p.grant = { type: gr[1], color: { Plains: 'W', Island: 'U', Swamp: 'B', Mountain: 'R', Forest: 'G' }[gr[1]] };
+      p.base = Math.max(p.base, 1);
+      if (!p.colors.includes(p.grant.color)) p.colors.push(p.grant.color);
+    }
     if (!p.colors.length) p.colors = ['C'];
     p.bounce = /return a land you control to its owner's hand/i.test(text);
     p.haste = /target creature gains haste/i.test(text); // Hanweir Battlements など
@@ -1173,7 +1181,7 @@
     const board = { creatures: [], artifact: 0, enchantment: 0, planeswalker: 0, battle: 0, makers: [], names: { artifact: [], enchantment: [], planeswalker: [] } };
     const seenNames = new Set();
     // 自分の土地にかかる効果（自分の Blood Moon 系）とコスト軽減
-    const fx = { moon: false, b2b: false, sphere: false };
+    const fx = { moon: false, b2b: false, sphere: false, grant: [] }; // grant: 土地に基本土地タイプを与える土地（Yavimaya・Urborg）
     const reducers = [];
     const COLOR_WORD = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
     // 墓地（探査・「墓地のカードの数だけ軽くなる」用）。gyIS はそのうちのインスタント・ソーサリー
@@ -1242,6 +1250,12 @@
       if (fx.moon && !basic) p = Object.assign({}, MOON_P, { tapped: p.tapped });
       if (fx.sphere) p = Object.assign({}, p, { cap1: true });
       if (fx.b2b && !basic) p = Object.assign({}, p, { noUntap: true });
+      const add = fx.grant.filter(gt => !p.typeStr.includes(gt.type));
+      if (add.length) {
+        // その基本土地タイプのマナ能力を得る（マナの出ない土地は1マナになる。出す量は変えず、色が増える）
+        const cols = p.base > 0 || p.count || p.tron || p.cond || p.devotion ? (p.colors || []) : [];
+        p = Object.assign({}, p, { typeStr: p.typeStr + ' ' + add.map(gt => gt.type).join(' '), base: Math.max(p.base, 1), colors: [...new Set([...cols, ...add.map(gt => gt.color)])] });
+      }
       return p;
     };
     const applyFx = () => bf.forEach(l => { l.p = fxProfile(l.orig || l.p); });
@@ -1311,6 +1325,38 @@
         fromHand(c, '戻す');
         if (top) lib.unshift(c); else lib.push(c);
       }
+    };
+    // クリンナップ: 手札が上限を超えたら捨てる（2026-12-07 合意）。Brainstorm で戻す順とは別の基準で、墓地に置いてもよいカードから捨てる:
+    // フラッシュバックのあるもの → 手札では使えないマナ・コストのない待機カード → 余った土地（次のターンとその次の分は残す。フェッチは残す）
+    // → 墓地から唱え直せるデッキ（Underworld Breach・Past in Flames など）のインスタント・ソーサリー → 構える妨害の重複
+    // → 当分唱えられない重い呪文 → そのほか。ストームの燃料・勝ち手段・サーチ・キーカードは最後まで残す。めくって追放しているカードは手札に数えない
+    const gyRecast = deck.cards.some(c => c.breach || c.recast === 'is' || c.recast === 'all');
+    const cleanup = max => {
+      const inHand = hand.filter(c => !impulse.has(c));
+      const over = inHand.length - max;
+      if (over <= 0) return;
+      const lands = inHand.filter(c => c.land).sort((a, b) => (a.search ? 1 : 0) - (b.search ? 1 : 0));
+      const extraLands = new Set(lands.slice(0, Math.max(0, lands.length - 2)));
+      const mana = bf.length + rocks.length + 2;
+      const disruptSeen = new Set();
+      const isIS = c => !c.land && /\b(Instant|Sorcery)\b/.test(frontType(c.card));
+      const score = c => {
+        if (c.stormRole || c.stormHold || c.jeska || (c.fast && c.fast.hand) || c.search || c.tutorFind || c.key) return -100;
+        if (c.flashback) return 90;
+        if (c.noCost && c.susp) return 85;
+        if (c.land) return extraLands.has(c) ? 70 : -50;
+        if (gyRecast && isIS(c)) return 50;
+        if (c.disrupt) { if (disruptSeen.has(c.name)) return 30; disruptSeen.add(c.name); return -20; }
+        if (!c.noCost && costN(c) > mana) return 20 + costN(c) / 100;
+        return 10 - costN(c) / 100;
+      };
+      const ranked = inHand.map(c => ({ c, s: score(c) })).sort((a, b) => b.s - a.s);
+      for (let k = 0; k < over; k++) {
+        const { c } = ranked[k];
+        fromHand(c, 'クリンナップ'); gy.n++;
+        if (isIS(c)) { gy.is++; gyList.push(c); }
+      }
+      g.cleanupDiscards = (g.cleanupDiscards || 0) + over;
     };
     const missingTron = () => tron.filter(t => !bf.some(l => l.p.every || l.p.typeStr.includes(t)) && !hand.some(c => c.land && (c.p.every || c.p.typeStr.includes(t))));
     const missingOnBf = () => tron.filter(t => !bf.some(l => l.p.every || l.p.typeStr.includes(t)));
@@ -1431,7 +1477,11 @@
       return best;
     };
     const takeFromLib = i => { const c = lib.splice(i, 1)[0]; shuffle(lib, rng); return c; };
-    const newSlot = (c, sick) => ({ p: fxProfile(c.p), orig: c.p, sick, card: c, used: 0, dev, entered: turn, condOn: !!(c.p.cond && rng() < deck.ratio(c.p.cond.kw)) });
+    const newSlot = (c, sick) => {
+      if (c.p && c.p.grant && !fx.grant.some(gt => gt.type === c.p.grant.type)) { fx.grant.push(c.p.grant); applyFx(); } // 戦場の土地にもタイプを与える
+      return newSlot0(c, sick);
+    };
+    const newSlot0 = (c, sick) => ({ p: fxProfile(c.p), orig: c.p, sick, card: c, used: 0, dev, entered: turn, condOn: !!(c.p.cond && rng() < deck.ratio(c.p.cond.kw)) });
 
     // ---- 土地 ----
     const putLand = (c, forceTapped) => {
@@ -1621,7 +1671,13 @@
           g.bargained[c.name] = (g.bargained[c.name] || 0) + 1;
           if (c.bargain.mana) floated = { amt: (floated ? floated.amt - floated.used : 0) + c.bargain.mana, used: 0 }; // Realm-Scorcher Hellkite
         }
-        if (cost.delve) { const fromIS = Math.max(0, cost.delve - (gy.n - gy.is)); gy.n -= cost.delve; gy.is -= fromIS; } // 探査で墓地を追放
+        if (cost.delve) {
+          // 探査で墓地を追放。インスタント・ソーサリー以外から追放し、足りなければインスタント・ソーサリーも追放する
+          // （そのときはフラッシュバックのないものから。追放したものは墓地から唱えられない）
+          const fromIS = Math.max(0, cost.delve - (gy.n - gy.is)); gy.n -= cost.delve; gy.is -= fromIS;
+          const ex = gyList.slice().sort((a, b) => (a.flashback ? 1 : 0) - (b.flashback ? 1 : 0)).slice(0, fromIS);
+          ex.forEach(x => gyList.splice(gyList.indexOf(x), 1));
+        }
       }
       fromHand(c, '唱える');
       // 土地のアンタップ（使い終わった土地から）。Snap は戻す自分のクリーチャーが要る（いちばん小さいもの）
@@ -2063,7 +2119,8 @@
         }
       }
       au.prev = { H, Lb, O }; au.left.clear();
-      bf.forEach(l => { const m = landMana(l.p, bf, l); if (l.used > m) flag('overMana', `${l.card ? l.card.name : l.p.name}: ${m} マナの土地から ${l.used} マナ使った（${where}）`); });
+      // 起動のためにタップした土地は used を 1 にする（マナの出ない土地でも）。Blood Moon などで変わる前に使ったマナは元の土地で数える
+      bf.forEach(l => { const m = Math.max(landMana(l.p, bf, l), l.orig ? landMana(l.orig, bf, l) : 0, 1); if (l.used > m) flag('overMana', `${l.card ? l.card.name : l.p.name}: ${m} マナの土地から ${l.used} マナ使った（${where}）`); });
       rocks.forEach(r => { if (r.used > r.amt) flag('overMana', `マナを出すパーマネント: ${r.amt} マナから ${r.used} マナ使った（${where}）`); });
       if (floated && floated.used > floated.amt) flag('overMana', `浮いているマナ: ${floated.amt} から ${floated.used} 使った（${where}）`);
       if (pool.n < 0 || pool.used > Math.max(0, pool.n)) flag('overMana', `即席マナ（宝物など）: ${pool.n} から ${pool.used} 使った（${where}）`);
@@ -2071,8 +2128,8 @@
     };
     const act = late => {
       let guard = 0;
-      for (; guard < 20 && step(late); guard++) chk('行動のあと');
-      if (au && guard >= 20) flag('stepCap', '1回の行動の繰り返しが上限（20回）に届いた');
+      for (; guard < 40 && step(late); guard++) chk('行動のあと');
+      if (au && guard >= 40) flag('stepCap', '1回の行動の繰り返しが上限（40回）に届いた');
     };
 
     // ---- ストームの決めに行くターンの見積もり ----
@@ -2374,9 +2431,10 @@
       if (necroOn && hand.length < 5) draw(5 - hand.length);
       // Necrodominance: 手札の上限は5枚（クリンナップで多い分を捨てる。捨てたカードは追放）
       if (necroOn && hand.length > 5) discardN(hand.length - 5);
+      else if (!necroOn) cleanup(7);
       necroExile();
       chk('ターンの終わり');
-      if (au && hand.length > 7) au.over7++;
+      if (au && hand.filter(c => !impulse.has(c)).length > 7) au.over7++;
       g.oppCast.push(oppCastTotal);
       // 集計: 出せるマナ（使った分も含む）、何もできなかったか、使い残し、妨害を構えられたか
       const total = manaOf(bf) + rocks.reduce((s, r) => s + (r.sick ? 0 : r.amt), 0) + (floated ? floated.amt : 0);
