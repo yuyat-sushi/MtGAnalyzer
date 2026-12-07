@@ -63,6 +63,7 @@ const DAYS = Number(args.days || 60);
 const AUDIT = args.audit ? path.resolve(String(args.audit)) : null;
 const AUDIT_GAMES = 300; // 監査するゲーム数（先手・後手それぞれ）
 let auditRows = []; // 今のフォーマットの監査結果
+let auditCards = new Map(); // 今のフォーマットの代表リストのカード（読み取り表用）: 名前 → { card, cat, decks, seen, cast }
 const today = args.today ? new Date(args.today) : new Date();
 const cutoff = new Date(today.getTime() - DAYS * 86400000);
 const iso = d => d.toISOString().slice(0, 10);
@@ -337,7 +338,18 @@ function simOf(ds, archName) {
   LAND_BY_NAME = new Map(rep.cards.filter(c => c.card).flatMap(c => [[String(c.card.name), c.card], [String(c.card.name).split(' // ')[0], c.card]]));
   const r = ManaSim.simulate(rep.cards.map(c => ({ qty: c.qty, card: c.card, cat: c.cat })), { iters: 800, combos, trace: 6, mulligan: true, side: rep.sideStorm || [], audit: AUDIT ? AUDIT_GAMES : 0 }); // 対戦相手として見る数字なので、キープ基準でマリガンした結果
   if (!r) return null;
-  if (AUDIT) auditRows.push({ archetype: archName, play: r.play.audit, draw: r.draw.audit });
+  if (AUDIT) {
+    auditRows.push({ archetype: archName, play: r.play.audit, draw: r.draw.audit });
+    // 読み取り表: 代表リストのカードと、6ターン目までに引いた・唱えた率（先手）
+    rep.cards.filter(c => c.card).forEach(c => {
+      const name = String(c.card.name);
+      const o = auditCards.get(name) || { card: c.card, cat: c.cat, decks: [], seen: 0, cast: 0 };
+      o.decks.push(archName);
+      const sb = r.play.seenBy[name], cb = r.play.castBy[name];
+      o.seen += sb ? sb[sb.length - 1] : 0; o.cast += cb ? cb[cb.length - 1] : 0;
+      auditCards.set(name, o);
+    });
+  }
   const side = s => ({
     board: [3, 4, 5].map(t => r2o(s.board[t - 1])),
     wide: r2([3, 4, 5].map(t => s.wide[t - 1])),
@@ -577,8 +589,15 @@ async function main() {
     if (AUDIT) {
       fs.mkdirSync(AUDIT, { recursive: true });
       fs.writeFileSync(path.join(AUDIT, fmt + '.json'), JSON.stringify({ format: FORMATS[fmt], generatedAt: index.generatedAt, games: AUDIT_GAMES, decks: auditRows }, null, 1));
+      // 読み取り表: 一人回しがどう読んだか（reads）、読み落としの候補（unread）、採用している代表リスト、6ターン目までに引いたうち唱えた割合（先手）
+      const table = ManaSim.readTable([...auditCards.values()].map(o => ({ qty: 1, card: o.card, cat: o.cat })));
+      const rows = table.map(t => {
+        const o = auditCards.get(t.name) || [...auditCards.values()].find(x => x.card.name === t.name || String(x.card.name).split(' // ')[0] === t.name);
+        return { ...t, decks: o ? o.decks : [], castRate: o && o.seen ? +(o.cast / o.seen).toFixed(2) : null };
+      }).sort((a, b) => b.decks.length - a.decks.length || a.name.localeCompare(b.name));
+      fs.writeFileSync(path.join(AUDIT, 'cards-' + fmt + '.json'), JSON.stringify({ format: FORMATS[fmt], generatedAt: index.generatedAt, cards: rows }, null, 1));
     }
-    auditRows = [];
+    auditRows = []; auditCards = new Map();
 
     // 役割判定の見直し用
     const usage = new Map();

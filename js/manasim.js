@@ -2838,7 +2838,87 @@
     [pa, ...a.cond].forEach(x => { if (x) ['search', 'draw', 'life', 'extra'].forEach(k => { a[k] += x[k]; }); });
     return [...(sp || a.search ? ['search'] : []), ...['draw', 'life', 'extra'].filter(k => a[k])];
   }
-  const api = { _test: { prepare: (...a) => prepare(...a), keepable: (...a) => keepable(...a) }, simulate, landProfile, landTargetOf, ldOf, searchSpec, digSpec, rockSpec, costOf, actionKinds, selfRemovalOf, altCostsOf, selfReduceOf, cyclingOf, keepRates };
+  // ---------- 読み取り表（確認用。2026-12-07 合意の「一人回しの精査」B） ----------
+  // カードごとに、一人回しがどう読んだか（reads）と、一人回しで扱う種類の効果が書かれているのに対応する読み取りがない文（unread）を返す。
+  // unread は「読み落としの候補」で、一人回しで扱わなくてよい効果も混じる（人が効果文と突き合わせて判断する）
+  const READ_KINDS = [
+    // [種類, 効果文の正規表現, その種類を読んだとみなす読み取り]
+    ['引く', /\bdraws? (a|an|one|two|three|four|five|six|seven|x|\d+|that many|cards)\b|\bdraw cards\b/i,
+      i => (i.dig && (i.dig.draw || i.dig.dig || i.dig.impulse)) || (i.trigs || []).some(t => t.draw) || i.cyc || i.landCyc || i.wheel || i.adNaus || i.necro || i.plusActs || i.jeska],
+    ['戻す・捨てる', /\bput (a|one|two|three|four|that many|x) cards? from your hand\b|\bdiscard (a|one|two|three|x|that many|your hand)\b/i,
+      i => (i.dig && (i.dig.putBack || i.dig.discard)) || i.wheel || (i.alts || []).some(a => a.discard) || i.cyc || i.landCyc],
+    ['サーチ', /\bsearch your library\b/i,
+      i => i.search || i.tutorFind || i.tutorHand || i.tutorCast || i.pact || i.gsz || i.transmute || i.wish || i.gifts || i.landCyc || (i.p && i.p.fetch) || i.scapeshift],
+    ['墓地から', /\b(return|put|cast|play)s?\b[^.]*\bfrom (your|a) graveyard\b|\bfrom your graveyard (to|onto)\b|\bescape\b|\bflashback\b|\bunearth\b|\bretrace\b|\bjump-start\b/i,
+      i => i.recast || i.breach || i.flashback || i.oppGy],
+    ['戦場に出す', /\bput[^.]*\bonto the battlefield\b/i,
+      i => (i.search && i.search.dest === 'battlefield') || (i.perm && (i.perm.putLand || i.perm.digLand)) || i.cascade || i.discover || i.tutorCast || i.leyline || i.gsz || i.mdfc || (i.p && i.p.fetch) || i.scapeshift || i.landCyc],
+    ['マナ', /\badd (\{|one mana|two mana|three mana|an amount|x mana|mana)|\btreasure\b/i,
+      i => i.land || i.rock || (i.fast && (i.fast.hand || i.fast.treasure || i.fast.combat)) || i.jeska || (i.bargain && i.bargain.mana) || i.tide || i.led || i.manaNeutral],
+    ['トークン', /\bcreate\b[^.]*\btokens?\b/i,
+      i => i.perm && ((i.perm.etbTokens || []).length || (i.perm.turnTokens || []).length) || (i.fast && (i.fast.treasure || i.fast.combat))],
+    ['タダで唱える', /\bwithout paying (its|their) mana cost\b|\bcascade\b|\bdiscover \d|\bdiscover x\b/i,
+      i => i.cascade || i.discover || i.tutorCast || i.noCost || i.susp || (i.alts || []).length || i.leyline],
+    ['追加の土地', /\bplay (an|one|two) additional lands?\b|\badditional land\b/i,
+      i => i.extraNow || (i.perm && i.perm.extraDrops)],
+    ['アンタップ', /\buntap (target|up to|all|each|those|two|three|four|five)\b[^.]*\blands?\b/i,
+      i => i.untapLands || (i.perm && (i.perm.landsUntapped || i.perm.amulet)) || i.tide],
+    ['コピー', /\bcopy (it|that spell|target)|\bstorm\b/i,
+      i => i.storm || i.stormRole],
+    ['ライフ', /\byou gain (\d+|x|that much|life)\b|\bgain (\d+|x) life\b/i,
+      i => (i.trigs || []).some(t => t.life) || i.impact],
+  ];
+  const readSentences = text => text.split(/\n|(?<=\.)\s+(?=[A-Z])/).map(x => x.trim()).filter(Boolean);
+  function readsOf(i) {
+    const r = [];
+    const costStr = k => k ? (k.generic ? `{${k.generic}}` : '') + Object.entries(k.pips || {}).map(([c, n]) => `{${c}}`.repeat(n)).join('') : '';
+    if (i.land && i.p) {
+      const p = i.p;
+      r.push(`土地 ${p.base}マナ [${(p.colors || []).join('')}]` + (p.tapped === 'yes' ? ' タップイン' : typeof p.tapped === 'object' ? ' 条件付きタップイン' : '')
+        + (p.fetch ? ' フェッチ' : '') + (p.bounce ? ' バウンス' : '') + (p.tron ? ' トロン' : '') + (p.count ? ` ${p.count.type}の数` : '') + (p.cond ? ` 条件付き${p.cond.amt}マナ` : '')
+        + (p.devotion ? ' 信心' : '') + (p.grant ? ` 土地を${p.grant.type}に` : '') + (p.wasteland ? ' 土地破壊' : '') + (p.etbMana ? ' 出たときマナ' : '') + (p.saga ? ' 英雄譚' : ''));
+    } else r.push(`コスト ${costStr(i.cost) || '0'}`);
+    if (i.mdfc) r.push(`裏が土地 ${i.mdfc.p.base}マナ`);
+    if ((i.alts || []).length) r.push('代替コスト: ' + i.alts.map(a => a.kind || Object.keys(a).filter(k => a[k]).join('+')).join('・'));
+    if ((i.selfRed || []).length) r.push('軽減: ' + i.selfRed.map(x => x.kind || x.per).join('・'));
+    if (i.cyc) r.push('サイクリング');
+    if (i.landCyc) r.push('土地サイクリング');
+    if (i.dig) { const d = i.dig; r.push('引く ' + [d.draw ? `${d.draw}枚` : '', d.dig ? `上${d.dig}枚から` : '', d.putBack ? `${d.putBack.n}枚戻す` : '', d.discard ? `${d.discard}枚捨てる` : '', d.impulse ? `${d.impulse.n}枚めくる` : '', d.scry ? `占術${d.scry}` : ''].filter(Boolean).join(' ')); }
+    if (i.search) r.push(`サーチ（${i.search.dest || '手札'}${i.search.n > 1 ? `・${i.search.n}枚` : ''}）`);
+    if (i.rock) r.push(`マナ ${i.rock.amt}（${i.rock.creature ? 'クリーチャー' : 'パーマネント'}）`);
+    if (i.fast && (i.fast.hand || i.fast.treasure || i.fast.combat)) r.push('即席マナ' + (i.fast.hand ? ` 手札から${i.fast.hand.amt || ''}` : '') + (i.fast.treasure ? ` 宝物${i.fast.treasure}` : '') + (i.fast.combat ? ` 戦闘で宝物${i.fast.combat}` : ''));
+    if (i.perm) {
+      const pm = i.perm, ks = [];
+      if ((pm.etbTokens || []).length) ks.push('出たときトークン');
+      if ((pm.turnTokens || []).length) ks.push('毎ターントークン');
+      ['amulet', 'landsUntapped', 'extraDrops', 'putLand', 'digLand', 'landFx', 'necro'].forEach(k => { if (pm[k]) ks.push(k === 'landFx' ? `土地への効果(${pm.landFx})` : k); });
+      if ((pm.reduce || []).length) ks.push('コスト軽減');
+      if (ks.length) r.push('パーマネント: ' + ks.join('・'));
+    }
+    if ((i.trigs || []).length) r.push('誘発: ' + i.trigs.map(t => `${t.when}${t.draw ? ` 引く${t.draw}` : ''}${t.life ? ` ライフ${t.life}` : ''}`).join('・'));
+    const flags = ['tutorFind', 'tutorHand', 'tutorCast', 'pact', 'gsz', 'transmute', 'wish', 'gifts', 'scapeshift', 'cascade', 'discover', 'susp', 'noCost', 'flashback', 'recast', 'breach', 'storm', 'stormRole', 'wheel', 'adNaus', 'necro', 'jeska', 'tide', 'led', 'leyline', 'extraNow', 'untapLands', 'bargain', 'disrupt', 'impact', 'ld', 'goal', 'selfMill', 'oppGy', 'enabler', 'endTurn'];
+    const on = flags.filter(k => i[k] && !(Array.isArray(i[k]) && !i[k].length)).map(k => k === 'stormRole' ? `stormRole=${i.stormRole}` : k);
+    if (on.length) r.push('ほか: ' + on.join(' '));
+    return r;
+  }
+  function readTable(entries) {
+    const deck = prepare(entries, []);
+    const seen = new Set(), out = [];
+    for (const i of deck.cards) {
+      if (seen.has(i.name)) continue;
+      seen.add(i.name);
+      const text = frontOracle(i.card) + (i.mdfc ? '' : '');
+      const unread = [];
+      for (const [kind, re, ok] of READ_KINDS) {
+        const hits = readSentences(text).filter(x => re.test(x));
+        if (hits.length && !ok(i)) unread.push({ kind, text: hits.join(' / ') });
+      }
+      out.push({ name: i.name, type: frontType(i.card), reads: readsOf(i), unread });
+    }
+    return out;
+  }
+
+  const api = { _test: { prepare: (...a) => prepare(...a), keepable: (...a) => keepable(...a) }, simulate, readTable, landProfile, landTargetOf, ldOf, searchSpec, digSpec, rockSpec, costOf, actionKinds, selfRemovalOf, altCostsOf, selfReduceOf, cyclingOf, keepRates };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else global.ManaSim = api;
 })(typeof window !== 'undefined' ? window : globalThis);

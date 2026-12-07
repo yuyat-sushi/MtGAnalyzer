@@ -788,6 +788,15 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   eq('監査の指摘', 'ターンの終わりに手札が8枚以上残らない', cl.play.audit.over7, 0);
 }
 
+// ---------- 読み取り表（2026-12-07 合意の「一人回しの精査」B） ----------
+{
+  const t = ManaSim.readTable(['Brainstorm', 'Reaping the Graves', 'Simic Growth Chamber'].map(n => ({ qty: 4, card: card(n), cat: 'x' })));
+  const row = n => t.find(x => x.name === n);
+  check('読み取り表', 'Brainstorm は「3枚引いて2枚戻す」と読み、読み落としの候補はない', row('Brainstorm').reads.some(r => /3枚 2枚戻す/.test(r)) && !row('Brainstorm').unread.length, JSON.stringify(row('Brainstorm')));
+  check('読み取り表', '墓地から戻す効果を読んでいなければ候補に出る（Reaping the Graves）', row('Reaping the Graves').unread.some(u => u.kind === '墓地から'), JSON.stringify(row('Reaping the Graves').unread));
+  check('読み取り表', '土地はマナと性質を出す（Simic Growth Chamber）', /2マナ \[GU\] タップイン バウンス/.test(row('Simic Growth Chamber').reads[0]), row('Simic Growth Chamber').reads[0]);
+}
+
 // ---------- 結果 ----------
 for (const r of results) console.log(r);
 console.log(`\n${pass} passed, ${fail} failed` + (todoFail + todoPass ? `, todo ${todoFail}（通るようになった todo: ${todoPass}）` : ''));
