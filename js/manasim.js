@@ -331,7 +331,7 @@
         else if (ab.triggers.some(t => t === 'etb' || t === 'spell')) out.treasure += n;
         continue;
       }
-      if (txt.includes(':') && new RegExp(`exile ${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} from your hand`).test(cost)) { out.hand = { amt: 1, colors: col, kind: 'exile' }; continue; }
+      if (txt.includes(':') && new RegExp(`exile (?:${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}|this card|~) from your hand`).test(cost)) { out.hand = { amt: 1, colors: col, kind: 'exile' }; continue; }
       if (txt.includes(':') && (cost.includes(`sacrifice ${name}`) || cost.includes('sacrifice this')) && (c.cmc || 0) === 0) {
         // Lion's Eye Diamond は3つ（手札を捨てる）。それ以外の Lotus Petal 型は1つ
         const w = txt.match(/add (one|two|three) mana/);
@@ -394,9 +394,11 @@
       // 支払った色の条件がある文は、条件ごとに分けて数える（一人回しで、唱えた時点でその色を2つ出せるときだけ起きる）
       const o = cond ? { color: cond, search: 0, draw: 0, life: 0, extra: 0 } : out;
       if (!landSearch && /search your library/i.test(line)) o.search++;
+      // 自分が出たときのドロー・ライフ回復は誘発（triggersOf の self）で実際に引くので、ここでは数えない
+      const selfEtb = /^\s*When (?:this (?:creature|permanent|enchantment|artifact)|~) enters\b/i.test(line) && !/\benters or\b/i.test(line);
       const dm = line.match(/\bdraws? (a|one|two|three|four|five|x) cards?/i);
-      if (dm && !/each player/i.test(line)) o.draw += Math.max(1, num(dm[1].toLowerCase()));
-      if (/\byou gain (\d+|x|that much) life|gain life equal/i.test(line)) o.life++;
+      if (dm && !selfEtb && !/each player/i.test(line)) o.draw += Math.max(1, num(dm[1].toLowerCase()));
+      if (!selfEtb && /\byou gain (\d+|x|that much) life|gain life equal/i.test(line)) o.life++;
       if (/take an extra turn/i.test(line)) o.extra++;
       if (cond && o.search + o.draw + o.life + o.extra) out.cond.push(o);
     }
@@ -596,7 +598,9 @@
     const sacOnEnter = /\benters, sacrifice (it|this \w+|~)/i.test(frontOracle(card));
     for (const raw of frontOracle(card).split('\n')) {
       const line = raw.replace(/^\s*[A-Z][^—:{}"]{0,60}—\s*/, '');
-      if (!/^\s*(Whenever|At the beginning)\b/i.test(line)) continue;
+      // 自分が出たとき（When this creature enters / When ~ enters）: 出たときに1回だけ（2026-12-08 合意。Quantum Riddler・Baleful Strix・Mulldrifter など）
+      const selfEtb = /^\s*When (?:this (?:creature|permanent|enchantment|artifact)|~) enters\b/i.test(line) && !/\benters or\b/i.test(line);
+      if (!selfEtb && !/^\s*(Whenever|At the beginning)\b/i.test(line)) continue;
       // 「If」で始まる文の手前までを見る（Unholy Annex の「If you control a Demon, … you gain 2 life」のような条件つきの文は数えない）
       const first = line.split(/(?<=\.)\s+(?=If\b)/)[0];
       const head = first.split(',')[0];
@@ -608,7 +612,11 @@
       const life = /\byou gain (\d+|x|that much) life|\band gain (\d+) life|\bgains? life equal/i.test(body) ? 1 : 0;
       if (!draw && !life) continue;
       const t = { draw, life };
+      // 引いて捨てる（Seasoned Cryomancer・Fear of Missing Out・Wistfulness）。「if {U}{U} was spent」のような条件は満たす前提
+      const dc = body.match(/\bdiscards? (a|one|two|three) cards?/i);
+      if (dc && draw) t.discard = TRIG_NUM[dc[1].toLowerCase()] || 1;
       if (/triggers only once each turn/i.test(line)) t.oncePerTurn = true;
+      if (selfEtb) { t.when = 'self'; t.etb = true; t.once = true; out.push(t); continue; }
       if (/^\s*At the beginning of your upkeep/i.test(head)) t.when = 'upkeep';
       else if (/^\s*At the beginning of (?:your|each) end step/i.test(head)) { if (/\bif you/i.test(first)) continue; t.when = 'end'; }
       else if (/^\s*At the beginning of each opponent's draw step/i.test(head)) t.when = 'turn';
@@ -819,6 +827,10 @@
       info.discover = land ? 0 : discoverOf(c);
       info.discoverEnd = land ? 0 : discoverInfo(c).each;
       info.trigs = land ? [] : triggersOf(c);
+      // Quantum Riddler: 手札が1枚以下なら、引くたびに1枚多く引く（戦場にある間。2026-12-08 合意）
+      info.riddler = !land && /one or fewer cards in hand, if you would draw one or more cards, you draw that many cards plus one/i.test(frontOracle(c));
+      // Mox Diamond: 土地を1枚捨てないと戦場に出ない
+      info.moxD = !land && /you may discard a land card instead/i.test(frontOracle(c));
       info.bargain = land ? null : bargainOf(c);
       // 協約に使えるもの（アーティファクト・エンチャント・トークンを出すカード）。表示用
       info.bargainFodder = !land && (/\b(Artifact|Enchantment)\b/.test(frontType(c)) || /\bcreate[s]? [^.]*\btokens?\b/i.test(frontOracle(c)));
@@ -1014,7 +1026,7 @@
     const spells = hand.filter(c => !c.land && !c.mdfc);
     if (spells.some(c => c.leyline) && lands.length) return true; // 力線は2〜3マナのカードを置いた扱い
     // タダで置けるマナ・アーティファクト（Mox・Chrome Mox）も、土地のないデッキ（Belcher）の初手のマナとして数える
-    const freeRock = c => c.rock && !c.rock.creature && (c.cmc || 0) === 0 && !c.noCost;
+    const freeRock = c => c.rock && !c.rock.creature && (c.cmc || 0) === 0 && !c.noCost && (!c.moxD || hand.filter(x => x.land).length >= 2);
     if (!spells.length || !lands.length && !spells.some(c => (c.fast && c.fast.hand) || freeRock(c))) return false;
     const fast = spells.filter(c => (c.fast && c.fast.hand) || freeRock(c)).map(c => c.fast && c.fast.hand ? { amt: c.fast.hand.amt, colors: c.fast.hand.colors, card: c } : { amt: c.rock.amt, colors: c.rock.colors, card: c });
     // フェッチランドは探せる土地の色、それ以外はタップで出る色
@@ -1128,7 +1140,7 @@
     const firedTurn = new Map(); // 1ターンに1回だけ誘発するもの → 誘発したターン
     const fireTrig = (t, key) => {
       if (t.oncePerTurn) { const k = key || t; if (firedTurn.get(k) === turn) return; firedTurn.set(k, turn); }
-      if (t.draw) { draw(t.draw); ev.draw += t.draw; } if (t.life) ev.life += t.life;
+      if (t.draw) { const h0 = hand.length; draw(t.draw); ev.draw += hand.length - h0; if (t.discard) discardN(Math.min(t.discard, hand.length)); } if (t.life) ev.life += t.life;
     };
     // 唱えた呪文が誘発の条件（呪文の種類・マナ総量）に合うか
     const castMatches = (t, c) => {
@@ -1264,6 +1276,7 @@
       if (!pm) return;
       if (pm.amulet) untapFx.amulet++;
       if (pm.landsUntapped) untapFx.lands = true;
+      if (c.riddler) riddlers++;
       if (c.necro) { necroOn = true; if (!necroSnap) necroSnap = { n: gy.n, is: gy.is, len: gyList.length }; }
       if (pm.extraDrops) { extraDrops += pm.extraDrops; landsLeft += pm.extraDrops; landDrop = landsLeft > 0; if (au) au.allowed += pm.extraDrops; }
       if (pm.putLand) {
@@ -1427,7 +1440,8 @@
       const drop = top.filter(c => value(c) < 0.5);
       lib.unshift(...keep); lib.push(...drop);
     };
-    const draw = n => { for (let i = 0; i < n && lib.length; i++) { hand.push(lib.shift()); drawnThisTurn++; } };
+    let riddlers = 0; // 戦場の Quantum Riddler の数
+    const draw = n => { if (n > 0 && riddlers && hand.length <= 1) n += riddlers; for (let i = 0; i < n && lib.length; i++) { hand.push(lib.shift()); drawnThisTurn++; } };
     // めくってプレイしたカードの期限（このターンの終わりに消える: ターン番号）
     const impulse = new Map();
     let necroOn = false; // Necrodominance が戦場にある
@@ -1996,7 +2010,14 @@
         if (lc) return cycle(lc);
       }
       // 3. マナを出すパーマネント
-      const rc = hand.find(c => c.rock && canPay(effCost(c)));
+      // Mox Diamond は土地を1枚捨てる。このターンに置く土地とは別に捨てられる土地があるときだけ
+      const moxOk = c => !c.moxD || hand.filter(x => x.land).length > (landDrop ? 1 : 0);
+      const rc = hand.find(c => c.rock && moxOk(c) && canPay(effCost(c)));
+      if (rc && rc.moxD) {
+        const ls = hand.filter(x => x.land); let worst = ls[0], ws = Infinity;
+        ls.forEach(x => { const sc = scoreLand(x); if (sc < ws) { ws = sc; worst = x; } });
+        fromHand(worst, 'Mox Diamond'); gy.n++;
+      }
       if (rc) { castFromHand(rc); rocks.push({ amt: rc.rock.amt, colors: rc.rock.colors, sick: rc.rock.creature, used: 0 }); return true; }
       // 4. 土地がないときの占術・キャントリップ
       // 妨害のドローは、軽いもの（2マナ以下: Prismari Charm など）は今までどおりキャントリップとして唱え、重いものは構える
@@ -2844,19 +2865,19 @@
   const READ_KINDS = [
     // [種類, 効果文の正規表現, その種類を読んだとみなす読み取り]
     ['引く', /\bdraws? (a|an|one|two|three|four|five|six|seven|x|\d+|that many|cards)\b|\bdraw cards\b/i,
-      i => (i.dig && (i.dig.draw || i.dig.dig || i.dig.impulse)) || (i.trigs || []).some(t => t.draw) || i.cyc || i.landCyc || i.wheel || i.adNaus || i.necro || i.plusActs || i.jeska],
+      i => (i.dig && (i.dig.draw || i.dig.dig || i.dig.impulse)) || (i.trigs || []).some(t => t.draw) || i.riddler || i.cyc || i.landCyc || i.wheel || i.adNaus || i.necro || i.plusActs || i.jeska],
     ['戻す・捨てる', /\bput (a|one|two|three|four|that many|x) cards? from your hand\b|\bdiscard (a|one|two|three|x|that many|your hand)\b/i,
-      i => (i.dig && (i.dig.putBack || i.dig.discard)) || i.wheel || (i.alts || []).some(a => a.discard) || i.cyc || i.landCyc],
+      i => (i.dig && (i.dig.putBack || i.dig.discard)) || (i.trigs || []).some(t => t.discard) || i.led || i.moxD || i.wheel || (i.alts || []).some(a => a.discard) || i.cyc || i.landCyc],
     ['サーチ', /\bsearch your library\b/i,
-      i => i.search || i.tutorFind || i.tutorHand || i.tutorCast || i.pact || i.gsz || i.transmute || i.wish || i.gifts || i.landCyc || (i.p && i.p.fetch) || i.scapeshift],
+      i => (i.p && i.p.saga) || i.search || i.tutorFind || i.tutorHand || i.tutorCast || i.pact || i.gsz || i.transmute || i.wish || i.gifts || i.landCyc || (i.p && i.p.fetch) || i.scapeshift],
     ['墓地から', /\b(return|put|cast|play)s?\b[^.]*\bfrom (your|a) graveyard\b|\bfrom your graveyard (to|onto)\b|\bescape\b|\bflashback\b|\bunearth\b|\bretrace\b|\bjump-start\b/i,
       i => i.recast || i.breach || i.flashback || i.oppGy],
     ['戦場に出す', /\bput[^.]*\bonto the battlefield\b/i,
-      i => (i.search && i.search.dest === 'battlefield') || (i.perm && (i.perm.putLand || i.perm.digLand)) || i.cascade || i.discover || i.tutorCast || i.leyline || i.gsz || i.mdfc || (i.p && i.p.fetch) || i.scapeshift || i.landCyc],
+      i => (i.p && i.p.saga) || i.moxD || (i.search && i.search.dest === 'battlefield') || (i.perm && (i.perm.putLand || i.perm.digLand)) || i.cascade || i.discover || i.tutorCast || i.leyline || i.gsz || i.mdfc || (i.p && i.p.fetch) || i.scapeshift || i.landCyc],
     ['マナ', /\badd (\{|one mana|two mana|three mana|an amount|x mana|mana)|\btreasure\b/i,
       i => i.land || i.rock || (i.fast && (i.fast.hand || i.fast.treasure || i.fast.combat)) || i.jeska || (i.bargain && i.bargain.mana) || i.tide || i.led || i.manaNeutral],
     ['トークン', /\bcreate\b[^.]*\btokens?\b/i,
-      i => i.perm && ((i.perm.etbTokens || []).length || (i.perm.turnTokens || []).length) || (i.fast && (i.fast.treasure || i.fast.combat))],
+      i => (i.p && i.p.saga) || i.perm && ((i.perm.etbTokens || []).length || (i.perm.turnTokens || []).length) || (i.fast && (i.fast.treasure || i.fast.combat))],
     ['タダで唱える', /\bwithout paying (its|their) mana cost\b|\bcascade\b|\bdiscover \d|\bdiscover x\b/i,
       i => i.cascade || i.discover || i.tutorCast || i.noCost || i.susp || (i.alts || []).length || i.leyline],
     ['追加の土地', /\bplay (an|one|two) additional lands?\b|\badditional land\b/i,
@@ -2895,8 +2916,8 @@
       if ((pm.reduce || []).length) ks.push('コスト軽減');
       if (ks.length) r.push('パーマネント: ' + ks.join('・'));
     }
-    if ((i.trigs || []).length) r.push('誘発: ' + i.trigs.map(t => `${t.when}${t.draw ? ` 引く${t.draw}` : ''}${t.life ? ` ライフ${t.life}` : ''}`).join('・'));
-    const flags = ['tutorFind', 'tutorHand', 'tutorCast', 'pact', 'gsz', 'transmute', 'wish', 'gifts', 'scapeshift', 'cascade', 'discover', 'susp', 'noCost', 'flashback', 'recast', 'breach', 'storm', 'stormRole', 'wheel', 'adNaus', 'necro', 'jeska', 'tide', 'led', 'leyline', 'extraNow', 'untapLands', 'bargain', 'disrupt', 'impact', 'ld', 'goal', 'selfMill', 'oppGy', 'enabler', 'endTurn'];
+    if ((i.trigs || []).length) r.push('誘発: ' + i.trigs.map(t => `${t.when}${t.draw ? ` 引く${t.draw}` : ''}${t.discard ? ` 捨てる${t.discard}` : ''}${t.life ? ` ライフ${t.life}` : ''}`).join('・'));
+    const flags = ['tutorFind', 'tutorHand', 'tutorCast', 'pact', 'gsz', 'transmute', 'wish', 'gifts', 'scapeshift', 'cascade', 'discover', 'susp', 'noCost', 'flashback', 'recast', 'breach', 'storm', 'stormRole', 'wheel', 'adNaus', 'necro', 'jeska', 'tide', 'led', 'leyline', 'extraNow', 'untapLands', 'bargain', 'disrupt', 'impact', 'ld', 'goal', 'selfMill', 'oppGy', 'enabler', 'endTurn', 'riddler', 'moxD'];
     const on = flags.filter(k => i[k] && !(Array.isArray(i[k]) && !i[k].length)).map(k => k === 'stormRole' ? `stormRole=${i.stormRole}` : k);
     if (on.length) r.push('ほか: ' + on.join(' '));
     return r;
