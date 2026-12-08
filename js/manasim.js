@@ -2839,7 +2839,8 @@
     const seenCurve = new Set();
     deck.curveCards = deck.cards.filter(c => !c.land && Math.round(c.cmc) >= 1 && !seenCurve.has(c.name) && seenCurve.add(c.name))
       .map(c => ({ c, t: Math.min(turns, Math.round(c.cmc)), ct: c.cyc ? Math.max(1, Math.min(turns, c.cyc.mv)) : null, qty: deck.cards.filter(x => x.name === c.name).length }));
-    const seed = hashStr(entries.filter(e => e.card).map(e => e.qty + e.card.name).sort().join('|') + '#' + keyNames.join('|'));
+    // 乱数はデッキから決める（同じデッキなら同じ結果）。opts.seed で別の乱数にずらせる（一人回しの例の「別のゲームを見る」など）
+    const seed = (hashStr(entries.filter(e => e.card).map(e => e.qty + e.card.name).sort().join('|') + '#' + keyNames.join('|')) + (opts.seed || 0)) >>> 0;
     deck.mullSamples = [];
     const play = run(deck, true, turns, iters, seed, keyNames);
     play.mullSamples = deck.mullSamples;

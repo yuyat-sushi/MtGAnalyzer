@@ -842,7 +842,10 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   const plain = ManaSim.simulate(deck(list), { iters: 100, seed: 2 });
   const lg = ManaSim.simulate(deck(list), { iters: 100, seed: 2, log: 2 });
   eq('ゲームログ', 'ログを取っても一人回しの数字は変わらない', lg.play.avg, plain.play.avg);
-  eq('ゲームログ', 'ログは先手の最初の2ゲーム', lg.play.logs.length, 2);
+  eq('ゲームログ', 'ログは先手・後手それぞれ最初の2ゲーム', [lg.play.logs.length, lg.draw.logs.length], [2, 2]);
+  const other = ManaSim.simulate(deck(list), { iters: 1, seed: 99, log: 1 });
+  const same = ManaSim.simulate(deck(list), { iters: 1, seed: 2, log: 1 });
+  check('ゲームログ', 'seed を変えると別のゲームになる（同じ seed なら同じ）', JSON.stringify(other.play.logs[0]) !== JSON.stringify(same.play.logs[0]) && JSON.stringify(same.play.logs[0]) === JSON.stringify(lg.play.logs[0]));
   const lines = ManaSim.formatLog(lg.play.logs[0]);
   check('ゲームログ', '初手と6ターン分の行がある', /^初手: /.test(lines[0]) && lines.length === 7 && /^6T: /.test(lines[6]), lines.join('\n'));
   const all = lg.play.logs.concat(ManaSim.simulate(deck(list), { iters: 100, seed: 5, log: 20 }).play.logs).flatMap(l => ManaSim.formatLog(l)).join('\n');
