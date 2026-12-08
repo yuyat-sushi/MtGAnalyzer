@@ -1096,7 +1096,9 @@
   }
 
   // ---------- 1ゲーム ----------
-  function playGame(deck, onPlay, turns, rng, doTrace, doAudit) {
+  // ゲームログに書く「手札から離れた理由」（唱える・土地プレイは別の欄に書く）
+  const LOG_OUT = new Set(['戻す', '捨てる', 'クリンナップ', 'Mox Diamond', 'ピッチ', '捨てる(代替)', 'サイクリング', '待機', '変成', '協約', 'めくった期限']);
+  function playGame(deck, onPlay, turns, rng, doTrace, doAudit, doLog) {
     let lib = shuffle(deck.cards.slice(), rng);
     let hand = lib.splice(0, 7);
     // マリガン（deck.mulligan）: 基準を満たさなければ引き直す。5枚まで下がったらキープ
@@ -1118,6 +1120,10 @@
     const tron = deck.tronTypes;
     const g = { selfTime: [], sacable: [], oppGy: [], storm: [], breach: [], spells: [], oppCast: [], mana: [], idle: [], unused: [], held: [], inHand: [], cast: {}, seen: {}, board: [], combo: [], names: [], lands: [], groups: [], acts: [], colorMana: [], curve: {}, alt: {}, cycled: {}, bargained: {}, bargainOk: [], via: {}, haste: {}, lost: 0, mull };
     if (doTrace) { g.trace = []; g.castNames = []; }
+    // 確認用のゲームログ（deck.logN ゲーム。2026-12-08 合意の「一人回しの精査」C）: ターンごとに引いた・置いた・唱えた・戻した・捨てたカードとマナ・ストーム
+    const lg = doLog ? { ctx: null, cur: null } : null;
+    if (lg) g.log = { mull, hand: hand.map(c => c.name), turns: [] };
+    const logTurn = t => { if (lg) lg.cur = { t, draws: [], lands: [], cast: [], out: [] }; };
     // 確認用の監査（deck.auditN）: カードの出入り・マナ・土地プレイなど、起きてはいけないことを記録する（数字には影響しない）
     // 同じカードの複数枚は同じオブジェクトなので、カード名ごとの枚数で追う
     const au = doAudit ? { issues: [], left: new Map(), castNow: [], lands: 0, allowed: 1, over7: 0, prev: null, qty: deck.cards.reduce((m, c) => m.set(c.name, (m.get(c.name) || 0) + 1), new Map()) } : null;
@@ -1127,6 +1133,7 @@
       const i = hand.indexOf(c);
       if (i < 0) flag('notInHand', `${c && c.name}（${why}）: 手札にないカードを取り除こうとした。代わりに ${hand.length ? hand[hand.length - 1].name : 'なし'} が消えた`);
       else if (au) au.left.set(c.name, (au.left.get(c.name) || 0) + 1);
+      if (lg && lg.cur && i >= 0 && LOG_OUT.has(why)) lg.cur.out.push(`${why}: ${c.name}`);
       hand.splice(i, 1);
     };
     // 墓地から唱え直すカード（Gaea's Will）を最初の手札に持っていたか
@@ -1140,6 +1147,7 @@
     const firedTurn = new Map(); // 1ターンに1回だけ誘発するもの → 誘発したターン
     const fireTrig = (t, key) => {
       if (t.oncePerTurn) { const k = key || t; if (firedTurn.get(k) === turn) return; firedTurn.set(k, turn); }
+      if (lg) lg.ctx = '誘発';
       if (t.draw) { const h0 = hand.length; draw(t.draw); ev.draw += hand.length - h0; if (t.discard) discardN(Math.min(t.discard, hand.length)); } if (t.life) ev.life += t.life;
     };
     // 唱えた呪文が誘発の条件（呪文の種類・マナ総量）に合うか
@@ -1441,7 +1449,12 @@
       lib.unshift(...keep); lib.push(...drop);
     };
     let riddlers = 0; // 戦場の Quantum Riddler の数
-    const draw = n => { if (n > 0 && riddlers && hand.length <= 1) n += riddlers; for (let i = 0; i < n && lib.length; i++) { hand.push(lib.shift()); drawnThisTurn++; } };
+    const draw = n => {
+      if (n > 0 && riddlers && hand.length <= 1) n += riddlers;
+      const got = [];
+      for (let i = 0; i < n && lib.length; i++) { const x = lib.shift(); hand.push(x); got.push(x.name); drawnThisTurn++; }
+      if (lg && lg.cur && got.length) lg.cur.draws.push({ by: lg.ctx, names: got });
+    };
     // めくってプレイしたカードの期限（このターンの終わりに消える: ターン番号）
     const impulse = new Map();
     let necroOn = false; // Necrodominance が戦場にある
@@ -1500,6 +1513,7 @@
     // ---- 土地 ----
     const putLand = (c, forceTapped) => {
       const tapped = (forceTapped || entersTappedBase(c.p, bf)) && !(untapFx.amulet > 0 || untapFx.lands);
+      if (lg && lg.cur) lg.cur.lands.push(c.name + (tapped ? '（タップ）' : ''));
       if (c.p.fetch) {
         const i = pickTarget(c.p.fetch, 'battlefield');
         if (i >= 0) { const t = takeFromLib(i); ev.fetch++; gy.n++; bf.push(newSlot(t, c.p.fetch.tapped || entersTapped(t.p, bf) || tapped)); return; }
@@ -1614,6 +1628,7 @@
       } else hand.push(c);
     };
     const record = c => {
+      if (lg) { lg.ctx = c.name; if (lg.cur) lg.cur.cast.push(c.name); }
       trigs.forEach(x => { if (x.t.when === 'cast' && castMatches(x.t, c)) fireTrig(x.t, x); });
       castThisTurn++;
       spellsNow++; // 唱えた呪文の数（ストームの数）
@@ -2038,7 +2053,9 @@
           const got = Math.min(d.draw, l0) + (d.impulse ? Math.min(d.impulse.n, Math.max(0, l0 - d.draw)) : 0);
           const want = got - (d.putBack ? Math.min(d.putBack.n, h0 + got) : 0) - (d.discard ? Math.min(d.discard, h0 + got) : 0);
           const diff = hand.length - h0;
-          if (diff !== want && !(d.dig && diff === want + 1)) flag('handDelta', `${c.name}: 手札が ${diff >= 0 ? '+' : ''}${diff} 枚（文からは ${want >= 0 ? '+' : ''}${want}${d.dig ? '〜+' + (want + 1) : ''}）`);
+          // Quantum Riddler があれば、手札1枚以下で引くたびに枚数が増える（2026-12-08: 監査の誤検出）
+          const okRiddler = riddlers && diff > want && diff <= want + riddlers * 3;
+          if (diff !== want && !(d.dig && diff === want + 1) && !okRiddler) flag('handDelta', `${c.name}: 手札が ${diff >= 0 ? '+' : ''}${diff} 枚（文からは ${want >= 0 ? '+' : ''}${want}${d.dig ? '〜+' + (want + 1) : ''}）`);
         }
         return true;
       };
@@ -2384,6 +2401,7 @@
     });
 
     for (turn = 1; turn <= turns; turn++) {
+      logTurn(turn);
       bf.forEach(l => { l.sick = !!l.p.noUntap; l.used = 0; l.condOn = !!(l.p.cond && rng() < deck.ratio(l.p.cond.kw)); });
       rocks.forEach(r => { r.sick = false; r.used = 0; });
       perms.forEach(x => { x.ready = true; });
@@ -2427,7 +2445,9 @@
         else if (x.t.when === 'combat' && (x.creature || board.creatures.length)) fireTrig(x.t, x);
       });
       pool.n += combatTreasure; // 前のターンまでに出たクリーチャーが攻撃して宝物を出したものとする
+      if (lg) lg.ctx = 'ドロー';
       if (!(onPlay && turn === 1) && !necroOn) draw(1); // Necrodominance があればドロー・ステップを飛ばす
+      if (lg) lg.ctx = null;
       chk('ドローのあと');
       if (!landsInHand()) act(false); // 土地がなければ先に探す
       playLand();
@@ -2552,6 +2572,10 @@
       // 目標のクリーチャーに届く手段（目標そのもの・Pact・GSZ・変成）を手札に持ったか、すでに出したか
       if (!g.access && (hand.some(c => c.goal || c.pact || c.gsz || c.transmute != null) || deck.cards.some(c => c.goal && c.name in g.cast))) g.access = turn;
       if (g.trace) g.trace.push({ t: turn, mana: total, left, lands: bf.map(l => (l.card && l.card.name || l.p.name) + (l.sick ? '(T)' : '')), hand: hand.map(c => c.name), cast: g.castNames.splice(0), amulet: untapFx.amulet, drops: 1 + extraDrops });
+      if (lg && lg.cur) {
+        const st = g.storm[g.storm.length - 1];
+        g.log.turns.push({ ...lg.cur, mana: total, left, held: !!held, spells: spellsNow, storm: st == null ? null : st, hand: hand.length, lib: lib.length, landsOut: bf.length });
+      }
       if (turn <= 2 && (castThisTurn > 0 || held)) g.early2 = true; // 2ターン目までに何か動けた（唱えた・構えた）
       g.mana.push(total);
       // 色ごとに出せるマナ（その色だけを出すとしたときの最大。土地とマナを出すパーマネント）
@@ -2575,6 +2599,7 @@
     const ge = Array.from({ length: turns }, () => Array(12).fill(0));
     const castBy = {}, seenBy = {};
     const traces = []; // 確認用: 最初の数ゲームのターンごとの様子（deck.traceN）
+    const logs = []; // 確認用: 最初の数ゲーム（先手）のゲームログ（deck.logN）
     const audit = deck.auditN ? { games: 0, over7: 0, counts: {}, examples: {} } : null; // 確認用の監査（deck.auditN ゲーム）
     const BK = ['creatures', 'power', 'toughness', 't1', 't2', 't3', 'artifact', 'enchantment', 'planeswalker'];
     const board = Array.from({ length: turns }, () => Object.fromEntries(BK.map(k => [k, 0])));
@@ -2609,8 +2634,9 @@
     const names = Object.fromEntries(NT.map(k => [k, {}])); // 種類 → カード名 → ターンごとの「戦場にある」回数
     const keys = new Set(keyNames);
     for (let n = 0; n < iters; n++) {
-      const r = playGame(deck, onPlay, turns, rng, onPlay && n < (deck.traceN || 0), !!audit && n < deck.auditN);
+      const r = playGame(deck, onPlay, turns, rng, onPlay && n < (deck.traceN || 0), !!audit && n < deck.auditN, onPlay && n < (deck.logN || 0));
       if (r.trace) traces.push(r.trace);
+      if (r.log) logs.push(r.log);
       if (r.audit) {
         audit.games++; if (r.audit.over7) audit.over7++;
         const seen = new Set();
@@ -2725,6 +2751,7 @@
       goal: [...new Set(deck.cards.filter(c => c.goal).map(c => c.name))].map(n => ({ name: n, cast: f(castBy[n] || Array(turns).fill(0)), haste: f(hasteAgg[n] || Array(turns).fill(0)) })),
       pactLost: f(lostAgg),
       traces,
+      logs, // 確認用のゲームログ（opts.log ゲーム分、先手）。formatLog で読める文にする
       audit, // 確認用の監査（opts.audit ゲーム分）: 起きてはいけないことの種類ごとの件数と例。over7 はターンの終わりに手札が8枚以上あったゲーム数
       goalAccess: f(accessAgg),
       mull: f(mullAgg), // 7枚・6枚・5枚でキープした率
@@ -2812,6 +2839,7 @@
     deck.groups = opts.groups || {};
     deck.traceN = opts.trace || 0;
     deck.auditN = opts.audit || 0;
+    deck.logN = opts.log || 0;
     // 既定でマリガンする。ただし2ターン目までに使えるカードがデッキに1枚もない（重いカードだけの）デッキには、基準を当てはめない
     const pipN = cost => cost ? cost.generic + Object.values(cost.pips || {}).reduce((a, b) => a + b, 0) : 99;
     const early = deck.cards.some(c => !c.land && ((!c.noCost && c.cmc <= 2) || (c.fast && c.fast.hand) || (c.alts || []).some(o => o.pitch || pipN(o.cost) <= 2) ||
@@ -2860,6 +2888,28 @@
     [pa, ...a.cond].forEach(x => { if (x) ['search', 'draw', 'life', 'extra'].forEach(k => { a[k] += x[k]; }); });
     return [...(sp || a.search ? ['search'] : []), ...['draw', 'life', 'extra'].filter(k => a[k])];
   }
+  // ---------- ゲームログを読める文にする（確認用。C・D で使う） ----------
+  // 1ターン1行: 「3T: 引く Island ｜ Brainstorm で引く A, B, C ｜ 戻す: D, E ｜ 土地 Volcanic Island ｜ 唱える Brainstorm → Lightning Bolt ｜ マナ 3（残り 0）｜ 手札 5」
+  function formatLog(log) {
+    const lines = [];
+    lines.push(`${log.mull ? `マリガン ${log.mull} 回、` : ''}初手: ${log.hand.join(', ')}`);
+    for (const t of log.turns) {
+      const parts = [];
+      t.draws.forEach(d => parts.push(`${d.by === 'ドロー' || !d.by ? '引く' : d.by === '誘発' ? '誘発で引く' : d.by + ' で引く'} ${d.names.join(', ')}`));
+      if (t.lands.length) parts.push(`土地 ${t.lands.join(', ')}`);
+      if (t.cast.length) parts.push(`唱える ${t.cast.join(' → ')}`);
+      const outs = {};
+      t.out.forEach(x => { const [k, v] = x.split(': '); (outs[k] = outs[k] || []).push(v); });
+      Object.entries(outs).forEach(([k, v]) => parts.push(`${k}: ${v.join(', ')}`));
+      parts.push(`マナ ${t.mana}（残り ${t.left}${t.held ? '・妨害を構える' : ''}）`);
+      if (t.spells > 1) parts.push(`呪文 ${t.spells} 回`);
+      if (t.storm != null) parts.push(`ストームの見積もり ${t.storm}`);
+      parts.push(`手札 ${t.hand}・土地 ${t.landsOut}`);
+      lines.push(`${t.t}T: ` + parts.join(' ｜ '));
+    }
+    return lines;
+  }
+
   // ---------- 読み取り表（確認用。2026-12-07 合意の「一人回しの精査」B） ----------
   // カードごとに、一人回しがどう読んだか（reads）と、一人回しで扱う種類の効果が書かれているのに対応する読み取りがない文（unread）を返す。
   // unread は「読み落としの候補」で、一人回しで扱わなくてよい効果も混じる（人が効果文と突き合わせて判断する）
@@ -2940,7 +2990,7 @@
     return out;
   }
 
-  const api = { _test: { prepare: (...a) => prepare(...a), keepable: (...a) => keepable(...a) }, simulate, readTable, landProfile, landTargetOf, ldOf, searchSpec, digSpec, rockSpec, costOf, actionKinds, selfRemovalOf, altCostsOf, selfReduceOf, cyclingOf, keepRates };
+  const api = { _test: { prepare: (...a) => prepare(...a), keepable: (...a) => keepable(...a) }, simulate, readTable, formatLog, landProfile, landTargetOf, ldOf, searchSpec, digSpec, rockSpec, costOf, actionKinds, selfRemovalOf, altCostsOf, selfReduceOf, cyclingOf, keepRates };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else global.ManaSim = api;
 })(typeof window !== 'undefined' ? window : globalThis);
