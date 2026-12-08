@@ -414,7 +414,7 @@ function simOf(ds, archName) {
   // 目標のクリーチャーがあるデッキは、確認用に最初の数ゲームの様子とリストを残す
   // 個別のデッキリストそのものは再配布しない（MTG_decklistcache の利用方針）。一人回しの様子だけを残す
   const goalDebug = r.play.goal && r.play.goal.length ? { traces: r.play.traces } : undefined;
-  return { turns: [3, 4, 5], combos: combos.map(c => c.name), hasDisrupt: r.hasDisrupt, play: side(r.play), draw: side(r.draw), actCards, selfRm, access: r.access, goalDebug };
+  return { turns: [3, 4, 5], combos: combos.map(c => c.name), hasDisrupt: r.hasDisrupt, gyEngine: r.gyEngine || undefined, play: side(r.play), draw: side(r.draw), actCards, selfRm, access: r.access, goalDebug };
 }
 
 // ---------- メイン ----------

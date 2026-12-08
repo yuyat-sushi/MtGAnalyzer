@@ -524,7 +524,7 @@
     const combos = window.Combos ? Combos.detect({ main: state.main }, lands).filter(x => x.complete).map(x => ({ name: x.combo.name, pieces: x.combo.pieces })) : [];
     const opSig = (() => { const o = metaOppSpells(); return o ? o.play.join(',') : '-'; })();
     const sideSig = state.side.filter(e => e.card).map(e => `${e.qty}:${e.card.name}`).sort().join('|');
-    const sig = list.map(e => `${e.qty}:${e.card.name}:${catOf(e)}`).sort().join('|') + '#' + sideSig + '#' + combos.map(c => c.name).join('|') + '#' + opSig + '#v18';
+    const sig = list.map(e => `${e.qty}:${e.card.name}:${catOf(e)}`).sort().join('|') + '#' + sideSig + '#' + combos.map(c => c.name).join('|') + '#' + opSig + '#v19';
     if (simCache.sig !== sig) {
       simCache = { sig, result: null, pending: true };
       box.innerHTML = list.length ? '<p class="hint">一人回し中…</p>' : '';
@@ -711,6 +711,7 @@
       if (r.play.inHand[2] < 0.5) tips.push({ level: 'warn', text: `3ターン目までに妨害を手札に持てていない率が${pctTxt(1 - r.play.inHand[2])}。相手の動きを止めたいなら、妨害の枚数か、引きにいくカードを見直してみて。` });
     } else tips.push({ level: 'info', text: '妨害（大カテゴリが【妨害】のカード）が入っていないよ。相手の動きに干渉しない、速さ勝負のデッキとして回した結果だよ。' });
 
+    if (r.gyEngine) html += `<p class="hint bad-t">このデッキは墓地を使い切るデッキ（Bazaar of Baghdad・発掘）なので、一人回しの数字は参考になりません。今の一人回しは Bazaar の起動・発掘・墓地から戻るクリーチャーを扱っていません（墓地をカード単位で扱う改修は v1.0 の後の予定）。</p>`;
     if (r.hasStorm) html += `<p class="hint">ストームは、儀式・Lotus Petal・サーチ・唱え直し（Past in Flames・Beseech the Mirror から Gaea's Will）を普段は溜めておき、そのターンに決めに行ったら撃てるか・ストームはいくつかを見積もっています（ターンごとに別々の見積もりで、実際には撃ちません）。キャントリップで引くカードは数えないので、少し低めに出るよ。${r.play.stormGW ? `「素引き」の行は、${r.play.stormGW.names.join('・')}を最初の手札に持っていたゲームだけの率です（マリガンしなかった場合の参考）。` : ''}${r.play.breachLoop ? '「Breach のループ」は、Underworld Breach と自分を削れる勝ち手段（Brain Freeze）と、脱出するたびにそのコスト以上のマナが出るカード（Black Lotus・儀式）がそろって、墓地を補充しながら脱出を続けられる率です（ストームは実質無限なので、ストームの表とは分けています）。' : ''}${(r.stormNoBlock || []).length ? `${r.stormNoBlock.join('・')}のコピーが効くのは、相手のブロッカーの数までです。` : ''}</p>`;
     html += `<p class="hint">相手が何もしない前提で、マリガンなし・7枚キープで${r.iters.toLocaleString()}回一人回しした結果。妨害のインスタント・ソーサリーは唱えずに構えたものとして数え（妨害のパーマネントは唱えて盤面に置きます）、効果を読み取れないカードは「唱えた」ことだけを記録しています。カードの使い方は簡単なルールで決めているので、上手な人が回すより少し低めに出ることがあるよ。</p>`;
     box.innerHTML = html;
@@ -1138,6 +1139,7 @@
         ${m.sim.play.storm ? brow('ストームを撃てた率', (s, i) => m.sim[s].storm[i].can, pct) : ''}
         ${m.sim.play.breachLoop ? brow('Breach のループが成立', (s, i) => m.sim[s].breachLoop[i], pct) : ''}
         ${m.sim.hasDisrupt ? brow('妨害を構える', (s, i) => m.sim[s].held[i], pct) : ''}
+        ${m.sim.gyEngine ? `<tr><td colspan="4" class="muted">墓地を使い切るデッキ（Bazaar of Baghdad・発掘）なので、この表は参考になりません（一人回しで扱っていない）</td></tr>` : ''}
         ${m.sim.combos && m.sim.combos.length ? brow('コンボがそろう', (s, i) => m.sim[s].combo[i], pct) : ''}
         </table></div>`;
       const body = `<div class="mu-body">

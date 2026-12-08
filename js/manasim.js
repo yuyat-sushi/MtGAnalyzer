@@ -614,7 +614,7 @@
       const t = { draw, life };
       // 引いて捨てる（Seasoned Cryomancer・Fear of Missing Out・Wistfulness）。「if {U}{U} was spent」のような条件は満たす前提
       const dc = body.match(/\bdiscards? (a|one|two|three) cards?/i);
-      if (dc && draw) t.discard = TRIG_NUM[dc[1].toLowerCase()] || 1;
+      if (dc && draw) { t.discard = TRIG_NUM[dc[1].toLowerCase()] || 1; if (/\bdiscards? [^.]*\bthen draws?\b/i.test(body)) t.discardFirst = true; } // Seasoned Pyromancer は捨ててから引く
       if (/triggers only once each turn/i.test(line)) t.oncePerTurn = true;
       if (selfEtb) { t.when = 'self'; t.etb = true; t.once = true; out.push(t); continue; }
       if (/^\s*At the beginning of your upkeep/i.test(head)) t.when = 'upkeep';
@@ -919,6 +919,8 @@
       info.ld = land ? null : ldOf(c);
       // 土地破壊の呪文は構えずに、唱えられるときに唱える
       info.disrupt = !info.key && !info.ld && info.cat === 'disrupt' && /\b(Instant|Sorcery)\b/.test(frontType(c));
+      // ソーサリーの手札破壊（Thoughtseize・Duress など）は構えずに、マナが余っていれば早めに唱える（2026-12-08 合意）
+      if (info.disrupt && /\bSorcery\b/.test(frontType(c)) && /\btarget (?:opponent|player)(?: reveals (?:their|his or her) hand| discards?)|\blook at target (?:opponent|player)'s hand/i.test(frontOracle(c))) { info.disrupt = false; info.handAttack = true; }
       for (let i = 0; i < e.qty; i++) cards.push(info);
     }
     const lands = cards.filter(x => x.land);
@@ -1148,7 +1150,7 @@
     const fireTrig = (t, key) => {
       if (t.oncePerTurn) { const k = key || t; if (firedTurn.get(k) === turn) return; firedTurn.set(k, turn); }
       if (lg) lg.ctx = '誘発';
-      if (t.draw) { const h0 = hand.length; draw(t.draw); ev.draw += hand.length - h0; if (t.discard) discardN(Math.min(t.discard, hand.length)); } if (t.life) ev.life += t.life;
+      if (t.draw) { if (t.discardFirst) discardN(Math.min(t.discard, hand.length)); const h0 = hand.length; draw(t.draw); ev.draw += hand.length - h0; if (t.discard && !t.discardFirst) discardN(Math.min(t.discard, hand.length)); } if (t.life) ev.life += t.life;
     };
     // 唱えた呪文が誘発の条件（呪文の種類・マナ総量）に合うか
     const castMatches = (t, c) => {
@@ -1830,7 +1832,7 @@
       castThisTurn++;
       g.cycled[c.name] = (g.cycled[c.name] || 0) + 1;
       if (cy.spec) { const i = pickTarget(cy.spec, 'hand'); if (i >= 0) { hand.push(takeFromLib(i)); ev.search++; } }
-      else { draw(1); ev.draw++; }
+      else { if (lg) lg.ctx = 'サイクリング'; draw(1); ev.draw++; }
       return true;
     };
     // 目標のクリーチャー（Primeval Titan）が出たとき: 土地を2枚（速攻を与える土地を優先）。速攻を与える土地が使えて{R}{R}を払えれば、
@@ -2489,25 +2491,9 @@
       hand.forEach(c => seenNames.add(nk(c.name)));
       Object.keys(g.cast).forEach(n => seenNames.add(nk(n)));
       bf.forEach(l => l.card && seenNames.add(nk(l.card.name)));
-      // マナ拒否型の土地（Wasteland など）: このターン使わずに残っていて、失っても次のターンに手札の呪文を唱えるマナが足りるなら起動する
-      for (let i = bf.length - 1; i >= 0; i--) {
-        const l = bf[i];
-        if (!l.p.wasteland || l.sick || l.used > 0) continue;
-        const rockNext = rocks.reduce((s2, r) => s2 + r.amt, 0);
-        const drops = hand.filter(c => c.land);
-        const nextMana = list => {
-          const b = list.map(x => ({ p: x.p, condOn: x.condOn, dev: x.dev }));
-          let best = manaOf(b);
-          drops.forEach(c => { best = Math.max(best, manaOf(b.concat([{ p: c.p, sick: entersTapped(c.p, b) }]))); });
-          return best + rockNext;
-        };
-        const withL = nextMana(bf), without = nextMana(bf.filter(x => x !== l));
-        const need = Math.max(0, ...hand.filter(c => !c.land && !c.noCost && Math.round(c.cmc) <= withL).map(c => Math.round(c.cmc)));
-        if (without < need) continue;
-        bf.splice(i, 1);
-        gy.n++;
-        ev.ld++;
-      }
+      // マナ拒否型の土地（Wasteland など）: 一人回しでは起動せずに土地として残す（いつ割るかは相手しだいなので。2026-12-08 合意）。
+      // 起動できる状態（召喚酔いでなく、このターン使っていない）のものが戦場にあれば、土地破壊の手段として1回数える
+      if (bf.some(l => l.p.wasteland && !l.sick && !(l.used > 0))) ev.ld++;
       const cr = board.creatures;
       // 自分で時間カウンターを減らせる待機カード（Greater Gargadon）: 残りの時間カウンターと、生け贄にできるパーマネント（土地・クリーチャー・アーティファクト）の数
       g.selfTime.push(Object.fromEntries(suspended.filter(x => x.c.selfTime).map(x => [x.c.name, x.n])));
@@ -2878,7 +2864,9 @@
     });
     const keyCmc = Object.fromEntries(keyNames.map(n => { const c = deck.cards.find(x => x.name === n); return [n, c ? c.cmc : 0]; }));
     const hasStorm = deck.stormDeck;
-    return { turns, iters, play, draw, tron, accel, hasDisrupt, hasStorm, stormNoBlock: deck.stormNoBlock, oppSpells: deck.oppSpells, keyNames, keyCmc, autoKey, keyTurn: T, enablers, access, mulligan: deck.mulligan, mullSkipped: deck.mullSkipped };
+    // 墓地を使い切るデッキ（Bazaar of Baghdad・発掘）は、墓地をカード単位で覚えていない今の一人回しではまともに回せない（2026-12-08 合意: 画面に注記）
+    const gyEngine = deck.cards.filter(c => /\bDredge \d/.test(frontOracle(c.card)) || /^Bazaar of Baghdad$/.test(c.name)).length >= 4;
+    return { turns, iters, play, draw, tron, accel, hasDisrupt, hasStorm, gyEngine, stormNoBlock: deck.stormNoBlock, oppSpells: deck.oppSpells, keyNames, keyCmc, autoKey, keyTurn: T, enablers, access, mulligan: deck.mulligan, mullSkipped: deck.mullSkipped };
   }
 
   // カードが行う行動（行動干渉が効くもの）: fetch / search / draw / life / extra の配列
@@ -2895,7 +2883,7 @@
     lines.push(`${log.mull ? `マリガン ${log.mull} 回、` : ''}初手: ${log.hand.join(', ')}`);
     for (const t of log.turns) {
       const parts = [];
-      t.draws.forEach(d => parts.push(`${d.by === 'ドロー' || !d.by ? '引く' : d.by === '誘発' ? '誘発で引く' : d.by + ' で引く'} ${d.names.join(', ')}`));
+      t.draws.forEach(d => parts.push(`${d.by === 'ドロー' || !d.by ? '引く' : d.by === '誘発' || d.by === 'サイクリング' ? d.by + 'で引く' : d.by + ' で引く'} ${d.names.join(', ')}`));
       if (t.lands.length) parts.push(`土地 ${t.lands.join(', ')}`);
       if (t.cast.length) parts.push(`唱える ${t.cast.join(' → ')}`);
       const outs = {};
@@ -2968,7 +2956,7 @@
       if (ks.length) r.push('パーマネント: ' + ks.join('・'));
     }
     if ((i.trigs || []).length) r.push('誘発: ' + i.trigs.map(t => `${t.when}${t.draw ? ` 引く${t.draw}` : ''}${t.discard ? ` 捨てる${t.discard}` : ''}${t.life ? ` ライフ${t.life}` : ''}`).join('・'));
-    const flags = ['tutorFind', 'tutorHand', 'tutorCast', 'pact', 'gsz', 'transmute', 'wish', 'gifts', 'scapeshift', 'cascade', 'discover', 'susp', 'noCost', 'flashback', 'recast', 'breach', 'storm', 'stormRole', 'wheel', 'adNaus', 'necro', 'jeska', 'tide', 'led', 'leyline', 'extraNow', 'untapLands', 'bargain', 'disrupt', 'impact', 'ld', 'goal', 'selfMill', 'oppGy', 'enabler', 'endTurn', 'riddler', 'moxD'];
+    const flags = ['tutorFind', 'tutorHand', 'tutorCast', 'pact', 'gsz', 'transmute', 'wish', 'gifts', 'scapeshift', 'cascade', 'discover', 'susp', 'noCost', 'flashback', 'recast', 'breach', 'storm', 'stormRole', 'wheel', 'adNaus', 'necro', 'jeska', 'tide', 'led', 'leyline', 'extraNow', 'untapLands', 'bargain', 'disrupt', 'impact', 'ld', 'goal', 'selfMill', 'oppGy', 'enabler', 'endTurn', 'riddler', 'moxD', 'handAttack'];
     const on = flags.filter(k => i[k] && !(Array.isArray(i[k]) && !i[k].length)).map(k => k === 'stormRole' ? `stormRole=${i.stormRole}` : k);
     if (on.length) r.push('ほか: ' + on.join(' '));
     return r;
