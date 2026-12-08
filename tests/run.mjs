@@ -849,6 +849,30 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   check('ゲームログ', 'Brainstorm で引いたカードと戻したカードが書かれる', /Brainstorm で引く [^｜]+｜/.test(all) && /戻す: /.test(all), all.slice(0, 600));
 }
 
+// ---------- ゲームログで見つかったもの（2026-12-08 合意） ----------
+{
+  const deck = l => l.map(([q, n, cat]) => { const c = typeof n === 'string' ? card(n) : n; return { qty: q, card: c, cat: cat || (/Land/.test(c.typeLine) ? 'land' : 'x') }; });
+  // Wasteland・Strip Mine は起動せずに土地として残す。土地破壊の手段としては数える
+  const ws = ManaSim.simulate(deck([[12, 'Wasteland'], [12, 'Strip Mine'], [36, 'Fireblast']]), { iters: 300, seed: 4 });
+  check('ログの指摘', 'Wasteland・Strip Mine を割らずに残す（5ターン目の土地が4枚以上）', ws.play.lands[4].n > 3.5, ws.play.lands[4].n);
+  check('ログの指摘', '起動できる Wasteland は土地破壊の手段として数える', ws.play.acts[2].ld > 0.5, ws.play.acts[2].ld);
+  // ソーサリーの手札破壊は構えずに唱える
+  const ts = ManaSim.simulate(deck([[4, 'Thoughtseize', 'disrupt'], [4, 'Duress', 'disrupt'], [20, 'Swamp'], [32, 'Fireblast']]), { iters: 300, seed: 4 });
+  check('ログの指摘', 'Thoughtseize・Duress は早めに唱える（3ターン目までに唱えた割合が5割以上）', (ts.play.castBy.Thoughtseize || [])[2] > 0.5 * (ts.play.seenBy.Thoughtseize || [])[2], JSON.stringify([ts.play.castBy.Thoughtseize, ts.play.seenBy.Thoughtseize]));
+  // Seasoned Pyromancer は捨ててから引く
+  const sp = ManaSim._test.prepare(deck([[4, 'Seasoned Pyromancer']])).cards[0];
+  check('ログの指摘', 'Seasoned Pyromancer は2枚捨ててから2枚引く', sp.trigs.some(t => t.when === 'self' && t.draw === 2 && t.discard === 2 && t.discardFirst), JSON.stringify(sp.trigs));
+  // 墓地を使い切るデッキ（Bazaar・発掘）は注記
+  const dredger = { name: 'Test Dredger', typeLine: 'Creature — Zombie', oracle: 'Dredge 5', manaCost: '{3}{B}', cmc: 4, colors: ['B'], layout: 'normal', power: '2', toughness: '2' };
+  const dr = ManaSim.simulate(deck([[4, 'Bazaar of Baghdad'], [8, dredger], [20, 'Swamp'], [28, 'Fireblast']]), { iters: 50, seed: 1 });
+  check('ログの指摘', 'Bazaar・発掘のデッキは gyEngine', dr.gyEngine === true && !ws.gyEngine);
+  // ログ: サイクリングで引いたカード
+  const cycler = { name: 'Test Cycler', typeLine: 'Creature — Beast', oracle: 'Cycling {1}', manaCost: '{7}{B}', cmc: 8, colors: ['B'], layout: 'normal', power: '5', toughness: '5', keywords: ['Cycling'] };
+  const cyc = ManaSim.simulate(deck([[12, cycler], [20, 'Swamp'], [28, 'Fireblast']]), { iters: 30, seed: 2, log: 10 });
+  const cl = cyc.play.logs.flatMap(l => ManaSim.formatLog(l));
+  check('ログの指摘', 'サイクリングで引いたカードは「サイクリングで引く」と書く', cl.some(x => /サイクリングで引く/.test(x)), cl.slice(0, 8).join('\n'));
+}
+
 // ---------- 結果 ----------
 for (const r of results) console.log(r);
 console.log(`\n${pass} passed, ${fail} failed` + (todoFail + todoPass ? `, todo ${todoFail}（通るようになった todo: ${todoPass}）` : ''));
