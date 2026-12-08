@@ -1,6 +1,6 @@
 {
  "format": "Standard",
- "generatedAt": "2026-12-07T17:40:54.040Z",
+ "generatedAt": "2026-12-08T09:46:13.712Z",
  "cards": [
   {
    "name": "Multiversal Passage",
@@ -18,17 +18,17 @@
     "Grixis (Unknown)",
     "Boros Momo",
     "Rakdos Lizards",
-    "Izzet Looting",
     "Mardu Discard",
+    "Izzet Looting",
     "Grixis Elementals系（推定）",
     "Temur Omniscience",
     "Naya Midrange系（推定）",
     "4 Color Omniscience",
     "Rakdos Discard",
-    "Jeskai Momo",
-    "Rakdos Aggro",
     "Dimir Oculus",
+    "Jeskai Momo",
     "4 Color (Unknown)",
+    "Rakdos Aggro",
     "Mardu (Unknown)"
    ],
    "castRate": null
@@ -48,16 +48,16 @@
     "Jeskai Artifacts系（推定）",
     "Izzet (Unknown)",
     "Dimir Midrange系（推定）",
-    "Reanimator",
-    "Izzet Looting",
     "Grixis Midrange系（推定）",
     "Dimir Control系（推定）",
+    "Izzet Looting",
+    "Reanimator",
     "Grixis Elementals系（推定）",
     "Temur Omniscience",
     "4 Color Omniscience",
     "Jeskai Lessons",
-    "Jeskai Manufacturing",
     "Temur Landfall",
+    "Jeskai Manufacturing",
     "Temur Temur Battlecrier"
    ],
    "castRate": null
@@ -79,14 +79,14 @@
     "Temur Omniscience",
     "4 Color Omniscience",
     "Rakdos Discard",
-    "Jeskai Momo",
-    "Jeskai Manufacturing",
-    "Rakdos Aggro",
     "Dimir Oculus",
+    "Jeskai Momo",
     "Temur Landfall",
     "Esper SelfBounce",
     "4 Color (Unknown)",
+    "Rakdos Aggro",
     "Mardu (Unknown)",
+    "Jeskai Manufacturing",
     "Temur Temur Battlecrier"
    ],
    "castRate": null
@@ -105,17 +105,17 @@
     "Dimir Elementals系（推定）",
     "Dimir Midrange系（推定）",
     "Rakdos Lizards",
-    "Reanimator",
-    "Mardu Discard",
     "Grixis Midrange系（推定）",
-    "Dimir Excruciator",
+    "Mardu Discard",
     "Dimir Control系（推定）",
+    "Reanimator",
     "Grixis Elementals系（推定）",
+    "Dimir Excruciator",
     "Rakdos Discard",
-    "Mono Black (Unknown)",
-    "Rakdos Aggro",
     "Dimir Oculus",
     "Golgari (Unknown)",
+    "Mono Black (Unknown)",
+    "Rakdos Aggro",
     "Mardu (Unknown)"
    ],
    "castRate": null
@@ -134,17 +134,17 @@
     "Grixis (Unknown)",
     "Boros Momo",
     "Rakdos Lizards",
-    "Izzet Looting",
     "Mardu Discard",
+    "Izzet Looting",
     "Mono Red Aggro",
     "Rakdos Discard",
-    "Jeskai Momo",
-    "Jeskai Manufacturing",
-    "Rakdos Aggro",
     "Mono Red (Unknown)",
+    "Jeskai Momo",
     "Temur Landfall",
     "4 Color (Unknown)",
-    "Mardu (Unknown)"
+    "Rakdos Aggro",
+    "Mardu (Unknown)",
+    "Jeskai Manufacturing"
    ],
    "castRate": null
   },
@@ -163,13 +163,13 @@
     "Jeskai Artifacts系（推定）",
     "Boros Dragons",
     "Selesnya Midrange系（推定）",
-    "Boros Dwarves",
     "Selesnya Landfall",
+    "Boros Dwarves",
     "Boros Momo",
     "Naya Midrange系（推定）",
     "Jeskai Momo",
-    "Jeskai Manufacturing",
-    "Esper SelfBounce"
+    "Esper SelfBounce",
+    "Jeskai Manufacturing"
    ],
    "castRate": null
   },
@@ -191,14 +191,42 @@
     "Dimir Midrange",
     "Dimir Elementals系（推定）",
     "Dimir Midrange系（推定）",
-    "Mardu Discard",
     "Grixis Midrange系（推定）",
-    "Dimir Excruciator",
+    "Mardu Discard",
     "Dimir Control系（推定）",
     "Grixis Elementals系（推定）",
+    "Dimir Excruciator",
     "Rakdos Discard",
+    "Golgari (Unknown)",
+    "Mono Black (Unknown)"
+   ],
+   "castRate": 0
+  },
+  {
+   "name": "Bitter Triumph",
+   "type": "Instant",
+   "reads": [
+    "コスト {1}{B}",
+    "ほか: disrupt"
+   ],
+   "unread": [
+    {
+     "kind": "戻す・捨てる",
+     "text": "As an additional cost to cast this spell, discard a card or pay 3 life."
+    }
+   ],
+   "decks": [
+    "Dimir Midrange",
+    "Lifegain",
+    "Dimir Elementals系（推定）",
+    "Dimir Midrange系（推定）",
+    "Grixis Midrange系（推定）",
+    "Dimir Control系（推定）",
+    "Grixis Elementals系（推定）",
+    "Dimir Excruciator",
+    "Dimir Oculus",
     "Mono Black (Unknown)",
-    "Golgari (Unknown)"
+    "Esper SelfBounce"
    ],
    "castRate": 0
   },
@@ -225,33 +253,6 @@
    "castRate": null
   },
   {
-   "name": "Bitter Triumph",
-   "type": "Instant",
-   "reads": [
-    "コスト {1}{B}",
-    "ほか: disrupt"
-   ],
-   "unread": [
-    {
-     "kind": "戻す・捨てる",
-     "text": "As an additional cost to cast this spell, discard a card or pay 3 life."
-    }
-   ],
-   "decks": [
-    "Dimir Midrange",
-    "Lifegain",
-    "Dimir Elementals系（推定）",
-    "Dimir Midrange系（推定）",
-    "Grixis Midrange系（推定）",
-    "Dimir Excruciator",
-    "Dimir Control系（推定）",
-    "Grixis Elementals系（推定）",
-    "Dimir Oculus",
-    "Esper SelfBounce"
-   ],
-   "castRate": 0
-  },
-  {
    "name": "Gloomlake Verge",
    "type": "Land",
    "reads": [
@@ -264,9 +265,9 @@
     "4c Control",
     "Dimir Midrange系（推定）",
     "Grixis Midrange系（推定）",
-    "Dimir Excruciator",
     "Dimir Control系（推定）",
     "Grixis Elementals系（推定）",
+    "Dimir Excruciator",
     "Dimir Oculus",
     "Esper SelfBounce"
    ],
@@ -304,11 +305,11 @@
     "Dimir Midrange",
     "Dimir Elementals系（推定）",
     "Dimir Midrange系（推定）",
-    "Reanimator",
     "Grixis Midrange系（推定）",
-    "Dimir Excruciator",
     "Dimir Control系（推定）",
+    "Reanimator",
     "Grixis Elementals系（推定）",
+    "Dimir Excruciator",
     "Dimir Oculus",
     "Esper SelfBounce"
    ],
@@ -327,8 +328,8 @@
     "Boros Dwarves",
     "Rakdos Lizards",
     "Reanimator",
-    "Dimir Excruciator",
     "Grixis Elementals系（推定）",
+    "Dimir Excruciator",
     "Temur Omniscience",
     "4 Color Omniscience"
    ],
@@ -394,9 +395,9 @@
     "Boros Momo",
     "Mardu Discard",
     "Jeskai Momo",
-    "Jeskai Manufacturing",
     "4 Color (Unknown)",
-    "Mardu (Unknown)"
+    "Mardu (Unknown)",
+    "Jeskai Manufacturing"
    ],
    "castRate": null
   },
@@ -507,9 +508,9 @@
     "Boros Dwarves",
     "Boros Momo",
     "Mardu Discard",
-    "Jeskai Manufacturing",
     "4 Color (Unknown)",
-    "Mardu (Unknown)"
+    "Mardu (Unknown)",
+    "Jeskai Manufacturing"
    ],
    "castRate": null
   },
@@ -525,8 +526,8 @@
     "Dimir Elementals系（推定）",
     "Dimir Midrange系（推定）",
     "Grixis Midrange系（推定）",
-    "Dimir Excruciator",
     "Dimir Control系（推定）",
+    "Dimir Excruciator",
     "Dimir Oculus"
    ],
    "castRate": null
@@ -609,8 +610,8 @@
     "Dimir Elementals系（推定）",
     "Dimir Midrange系（推定）",
     "Grixis Midrange系（推定）",
-    "Dimir Excruciator",
     "Dimir Control系（推定）",
+    "Dimir Excruciator",
     "Golgari (Unknown)"
    ],
    "castRate": 0
@@ -642,9 +643,9 @@
    "decks": [
     "Mardu Discard",
     "Rakdos Discard",
-    "Rakdos Aggro",
     "Dimir Oculus",
     "Esper SelfBounce",
+    "Rakdos Aggro",
     "Mardu (Unknown)"
    ],
    "castRate": 0.95
@@ -661,8 +662,8 @@
     "Dimir Elementals系（推定）",
     "Dimir Midrange系（推定）",
     "Grixis Midrange系（推定）",
-    "Dimir Excruciator",
-    "Dimir Control系（推定）"
+    "Dimir Control系（推定）",
+    "Dimir Excruciator"
    ],
    "castRate": null
   },
@@ -676,10 +677,10 @@
    "unread": [],
    "decks": [
     "Dimir Elementals系（推定）",
-    "Reanimator",
     "Izzet Looting",
-    "Dimir Excruciator",
+    "Reanimator",
     "Grixis Elementals系（推定）",
+    "Dimir Excruciator",
     "Dimir Oculus"
    ],
    "castRate": 0.78
@@ -697,8 +698,8 @@
     "Dimir Midrange系（推定）",
     "Grixis Midrange系（推定）",
     "Dimir Control系（推定）",
-    "Mono Black (Unknown)",
-    "Golgari (Unknown)"
+    "Golgari (Unknown)",
+    "Mono Black (Unknown)"
    ],
    "castRate": 0
   },
@@ -749,8 +750,8 @@
     "Dimir Elementals系（推定）",
     "Dimir Midrange系（推定）",
     "Grixis Midrange系（推定）",
-    "Dimir Excruciator",
     "Grixis Elementals系（推定）",
+    "Dimir Excruciator",
     "Dimir Oculus"
    ],
    "castRate": null
@@ -766,8 +767,8 @@
    "decks": [
     "Dimir Elementals系（推定）",
     "Izzet Looting",
-    "Dimir Excruciator",
     "Grixis Elementals系（推定）",
+    "Dimir Excruciator",
     "Temur Omniscience",
     "4 Color Omniscience"
    ],
@@ -1123,10 +1124,25 @@
    "decks": [
     "Dimir Elementals系（推定）",
     "Reanimator",
-    "Dimir Excruciator",
-    "Grixis Elementals系（推定）"
+    "Grixis Elementals系（推定）",
+    "Dimir Excruciator"
    ],
    "castRate": 0.98
+  },
+  {
+   "name": "Emeritus of Ideation // Ancestral Recall",
+   "type": "Creature — Human Wizard ",
+   "reads": [
+    "コスト {3}{U}{U}"
+   ],
+   "unread": [],
+   "decks": [
+    "Dimir Elementals系（推定）",
+    "Dimir Midrange系（推定）",
+    "Grixis Elementals系（推定）",
+    "Dimir Excruciator"
+   ],
+   "castRate": 0.48
   },
   {
    "name": "Great Hall of the Biblioplex",
@@ -1176,7 +1192,7 @@
     "Grixis Midrange系（推定）",
     "Dimir Control系（推定）"
    ],
-   "castRate": 0.94
+   "castRate": 0.93
   },
   {
    "name": "Momo, Friendly Flier",
@@ -1207,7 +1223,7 @@
     "Mono Red Aggro",
     "Jeskai Momo"
    ],
-   "castRate": 0.39
+   "castRate": 0.37
   },
   {
    "name": "Nurturing Pixie",
@@ -1323,8 +1339,8 @@
    "decks": [
     "Dimir Elementals系（推定）",
     "Reanimator",
-    "Dimir Excruciator",
-    "Grixis Elementals系（推定）"
+    "Grixis Elementals系（推定）",
+    "Dimir Excruciator"
    ],
    "castRate": 0.75
   },
@@ -1511,20 +1527,6 @@
     "Temur Landfall"
    ],
    "castRate": 0.97
-  },
-  {
-   "name": "Emeritus of Ideation // Ancestral Recall",
-   "type": "Creature — Human Wizard ",
-   "reads": [
-    "コスト {3}{U}{U}"
-   ],
-   "unread": [],
-   "decks": [
-    "Dimir Midrange系（推定）",
-    "Dimir Excruciator",
-    "Grixis Elementals系（推定）"
-   ],
-   "castRate": 0.5
   },
   {
    "name": "Escape Tunnel",
@@ -1812,7 +1814,7 @@
     "Boros Dragons",
     "Mono Red (Unknown)"
    ],
-   "castRate": 0.66
+   "castRate": 0.67
   },
   {
    "name": "Soulstone Sanctuary",
@@ -1857,7 +1859,7 @@
     "Dimir Elementals系（推定）",
     "Dimir Excruciator"
    ],
-   "castRate": 0.92
+   "castRate": 0.93
   },
   {
    "name": "Traumatic Critique",
@@ -2090,8 +2092,8 @@
    ],
    "unread": [],
    "decks": [
-    "Dimir Excruciator",
-    "Dimir Control系（推定）"
+    "Dimir Control系（推定）",
+    "Dimir Excruciator"
    ],
    "castRate": 0
   },
@@ -2799,7 +2801,7 @@
     "Jund Sacrifice",
     "Mono Red (Unknown)"
    ],
-   "castRate": 0.85
+   "castRate": 0.89
   },
   {
    "name": "Thor, God of Thunder",
@@ -2839,7 +2841,7 @@
     "Mono Red Aggro",
     "Mono Red (Unknown)"
    ],
-   "castRate": 0.95
+   "castRate": 0.94
   },
   {
    "name": "Uldaros Theorix",
@@ -2858,7 +2860,7 @@
     "Dimir Elementals系（推定）",
     "Dimir Excruciator"
    ],
-   "castRate": 0.14
+   "castRate": 0.17
   },
   {
    "name": "United Battlefront",
@@ -3204,7 +3206,7 @@
    "decks": [
     "Jund Sacrifice"
    ],
-   "castRate": 0.9
+   "castRate": 0.91
   },
   {
    "name": "Bloodthorn Flail",
@@ -3326,7 +3328,7 @@
    "decks": [
     "Azorius Control系（推定）"
    ],
-   "castRate": 0.68
+   "castRate": 0.67
   },
   {
    "name": "Carnivorous Cultivator // Enroot",
@@ -3482,7 +3484,7 @@
    "decks": [
     "Mono Black (Unknown)"
    ],
-   "castRate": 0.93
+   "castRate": 0.89
   },
   {
    "name": "Cunning Coyote",
@@ -3599,7 +3601,7 @@
    "decks": [
     "Mono Black (Unknown)"
    ],
-   "castRate": 0.98
+   "castRate": 0.97
   },
   {
    "name": "Devastating Onslaught",
@@ -3843,7 +3845,7 @@
    "decks": [
     "Mono Red Aggro"
    ],
-   "castRate": 0.97
+   "castRate": 0.98
   },
   {
    "name": "Emeritus of Abundance // Regrowth",
@@ -4208,7 +4210,7 @@
    "decks": [
     "Mono Black (Unknown)"
    ],
-   "castRate": 0.98
+   "castRate": 0.95
   },
   {
    "name": "Greedy Freebooter",
@@ -4229,7 +4231,7 @@
    "decks": [
     "Jund Sacrifice"
    ],
-   "castRate": 0.98
+   "castRate": 0.97
   },
   {
    "name": "Grim Bauble",
@@ -4566,7 +4568,7 @@
    "decks": [
     "Mono Black (Unknown)"
    ],
-   "castRate": 0.96
+   "castRate": 0.99
   },
   {
    "name": "Lightning Helix",
@@ -4623,7 +4625,7 @@
    "decks": [
     "Jund Sacrifice"
    ],
-   "castRate": 0.94
+   "castRate": 0.95
   },
   {
    "name": "Long River's Pull",
@@ -4717,7 +4719,7 @@
    "decks": [
     "Jund Sacrifice"
    ],
-   "castRate": 0.88
+   "castRate": 0.91
   },
   {
    "name": "Magmatic Hellkite",
@@ -4748,6 +4750,18 @@
     "Rakdos Lizards"
    ],
    "castRate": 0.93
+  },
+  {
+   "name": "Meticulous Archive",
+   "type": "Land — Plains Island",
+   "reads": [
+    "土地 1マナ [UW] タップイン"
+   ],
+   "unread": [],
+   "decks": [
+    "Azorius Control系（推定）"
+   ],
+   "castRate": null
   },
   {
    "name": "Michelangelo, Weirdness to 11",
@@ -4903,7 +4917,7 @@
    "decks": [
     "Jund Sacrifice"
    ],
-   "castRate": 0.95
+   "castRate": 0.97
   },
   {
    "name": "Ojer Axonil, Deepest Might // Temple of Power",
@@ -5439,7 +5453,7 @@
    "decks": [
     "Mono Black (Unknown)"
    ],
-   "castRate": 0.97
+   "castRate": 0.96
   },
   {
    "name": "Sygg, Wanderwine Wisdom // Sygg, Wanderbrine Shield",
@@ -5495,7 +5509,7 @@
    "decks": [
     "Mono Red Aggro"
    ],
-   "castRate": 0.93
+   "castRate": 0.91
   },
   {
    "name": "Tezzeret, Cruel Captain",
@@ -5598,7 +5612,7 @@
    "decks": [
     "Jund Sacrifice"
    ],
-   "castRate": 0.95
+   "castRate": 0.96
   },
   {
    "name": "The Wondrous Wasp",
@@ -5763,7 +5777,7 @@
    "decks": [
     "Jund Sacrifice"
    ],
-   "castRate": 0.95
+   "castRate": 0.93
   },
   {
    "name": "Valley Flamecaller",
@@ -5798,6 +5812,19 @@
     "Golgari (Unknown)"
    ],
    "castRate": 0.81
+  },
+  {
+   "name": "Vraska's Final Mercy",
+   "type": "Sorcery",
+   "reads": [
+    "コスト {B}{B}",
+    "ほか: disrupt"
+   ],
+   "unread": [],
+   "decks": [
+    "Mono Black (Unknown)"
+   ],
+   "castRate": 0
   },
   {
    "name": "Way of the Pyromancer",
@@ -5905,7 +5932,7 @@
    "decks": [
     "Jund Sacrifice"
    ],
-   "castRate": 0.83
+   "castRate": 0.82
   },
   {
    "name": "Yuriko, Hope from the Shadows",
