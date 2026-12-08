@@ -779,7 +779,7 @@
   },
   {
    "name": "Jund Biotech",
-   "share": 0.018,
+   "share": 0.016,
    "comboCards": [
     "Biotech Specialist",
     "Experimental Synthesizer",
@@ -1127,7 +1127,7 @@
    },
    {
     "name": "Shambling Ghast",
-    "decks": 36,
+    "decks": 35,
     "oracle": "When this creature dies, choose one —\n• Target creature an opponent controls gets -1/-1 until end of turn.\n• Create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
     "detail": [
      "removal:minus:creature"
@@ -1135,7 +1135,7 @@
    },
    {
     "name": "Torch the Tower",
-    "decks": 31,
+    "decks": 30,
     "oracle": "Bargain (You may sacrifice an artifact, enchantment, or token as you cast this spell.)\nTorch the Tower deals 2 damage to target creature or planeswalker. If this spell was bargained, instead it deals 3 damage to that permanent and you scry 1.\nIf a permanent dealt damage by Torch the Tower would die this turn, exile it instead.",
     "detail": [
      "removal:damage:creature/planeswalker"
@@ -1210,7 +1210,7 @@
    },
    {
     "name": "Shrapnel Blast",
-    "decks": 22,
+    "decks": 21,
     "oracle": "As an additional cost to cast this spell, sacrifice an artifact.\nShrapnel Blast deals 5 damage to any target.",
     "detail": [
      "removal:damage:creature/planeswalker/battle/player"
@@ -1835,7 +1835,7 @@
   "discard": [
    {
     "name": "Thoughtseize",
-    "decks": 183,
+    "decks": 182,
     "oracle": "Target player reveals their hand. You choose a nonland card from it. That player discards that card. You lose 2 life.",
     "detail": [
      "discard:discard:hand"
@@ -2228,8 +2228,8 @@
   "combat": []
  },
  "format": "Pioneer",
- "generatedAt": "2026-12-07T17:40:49.168Z",
- "decks": 611,
+ "generatedAt": "2026-12-08T13:09:36.094Z",
+ "decks": 610,
  "otherOnly": [
   {
    "name": "Sigarda's Aid",
@@ -2434,20 +2434,6 @@
    ]
   },
   {
-   "name": "The Sackville-Bagginses",
-   "decks": 53,
-   "roles": [
-    "draw",
-    "reach",
-    "fastmana"
-   ],
-   "tags": [
-    "draw@once_trigger",
-    "mana@once_trigger",
-    "drain@other_trigger"
-   ]
-  },
-  {
    "name": "Valgavoth, Terror Eater",
    "decks": 53,
    "roles": [
@@ -2460,6 +2446,20 @@
     "resilience@static",
     "gyhate@static",
     "altcost@static"
+   ]
+  },
+  {
+   "name": "The Sackville-Bagginses",
+   "decks": 52,
+   "roles": [
+    "draw",
+    "reach",
+    "fastmana"
+   ],
+   "tags": [
+    "draw@once_trigger",
+    "mana@once_trigger",
+    "drain@other_trigger"
    ]
   },
   {
@@ -2744,7 +2744,7 @@
   "disrupt": [
    {
     "name": "Thoughtseize",
-    "decks": 183,
+    "decks": 182,
     "roles": [
      "discard"
     ]
@@ -3024,7 +3024,7 @@
    },
    {
     "name": "The Sackville-Bagginses",
-    "decks": 53,
+    "decks": 52,
     "roles": [
      "draw",
      "reach",
@@ -3033,7 +3033,7 @@
    },
    {
     "name": "Deadly Dispute",
-    "decks": 52,
+    "decks": 51,
     "roles": [
      "draw",
      "fastmana"
@@ -3045,14 +3045,6 @@
     "roles": [
      "selfmill",
      "ramp"
-    ]
-   },
-   {
-    "name": "Greedy Freebooter",
-    "decks": 45,
-    "roles": [
-     "topmanip",
-     "fastmana"
     ]
    },
    {
@@ -3069,6 +3061,14 @@
     "roles": [
      "topmanip",
      "protection"
+    ]
+   },
+   {
+    "name": "Greedy Freebooter",
+    "decks": 44,
+    "roles": [
+     "topmanip",
+     "fastmana"
     ]
    },
    {
@@ -3160,14 +3160,6 @@
     ]
    },
    {
-    "name": "Voldaren Epicure",
-    "decks": 41,
-    "roles": [
-     "reach",
-     "beater"
-    ]
-   },
-   {
     "name": "Fleeting Spirit",
     "decks": 41,
     "roles": [
@@ -3180,6 +3172,14 @@
     "roles": [
      "beater",
      "protection"
+    ]
+   },
+   {
+    "name": "Voldaren Epicure",
+    "decks": 40,
+    "roles": [
+     "reach",
+     "beater"
     ]
    },
    {
@@ -3547,7 +3547,7 @@
    },
    {
     "name": "Biotech Specialist",
-    "decks": 47,
+    "decks": 46,
     "roles": [
      "tokens",
      "reach"
@@ -3668,7 +3668,7 @@
    },
    {
     "name": "Experimental Synthesizer",
-    "decks": 14,
+    "decks": 13,
     "roles": [
      "tokens",
      "draw"
@@ -3676,7 +3676,7 @@
    },
    {
     "name": "Oni-Cult Anvil",
-    "decks": 14,
+    "decks": 13,
     "roles": [
      "tokens",
      "reach",
@@ -3798,17 +3798,6 @@
    ]
   },
   {
-   "name": "Voldaren Epicure",
-   "decks": 41,
-   "roles": [
-    "reach",
-    "beater"
-   ],
-   "tags": [
-    "drain@etb"
-   ]
-  },
-  {
    "name": "Fleeting Spirit",
    "decks": 41,
    "roles": [
@@ -3828,6 +3817,17 @@
    ],
    "tags": [
     "protection@activated"
+   ]
+  },
+  {
+   "name": "Voldaren Epicure",
+   "decks": 40,
+   "roles": [
+    "reach",
+    "beater"
+   ],
+   "tags": [
+    "drain@etb"
    ]
   },
   {
@@ -4242,11 +4242,11 @@
  "unknownCards": [],
  "unclassifiedDecks": 20,
  "illegalDecks": {
-  "count": 551,
+  "count": 550,
   "byCard": [
    {
     "name": "Badgermole Cub",
-    "decks": 285
+    "decks": 284
    },
    {
     "name": "Monstrous Rage",
