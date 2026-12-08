@@ -2865,7 +2865,8 @@
     const keyCmc = Object.fromEntries(keyNames.map(n => { const c = deck.cards.find(x => x.name === n); return [n, c ? c.cmc : 0]; }));
     const hasStorm = deck.stormDeck;
     // 墓地を使い切るデッキ（Bazaar of Baghdad・発掘）は、墓地をカード単位で覚えていない今の一人回しではまともに回せない（2026-12-08 合意: 画面に注記）
-    const gyEngine = deck.cards.filter(c => /\bDredge \d/.test(frontOracle(c.card)) || /^Bazaar of Baghdad$/.test(c.name)).length >= 4;
+    // Bazaar of Baghdad があるか、発掘を持つクリーチャーが4枚以上（Life from the Loam だけの Lands などは含めない。2026-12-08）
+    const gyEngine = deck.cards.some(c => c.name === 'Bazaar of Baghdad') || deck.cards.filter(c => /\bDredge \d/.test(frontOracle(c.card)) && /\bCreature\b/.test(frontType(c.card))).length >= 4;
     return { turns, iters, play, draw, tron, accel, hasDisrupt, hasStorm, gyEngine, stormNoBlock: deck.stormNoBlock, oppSpells: deck.oppSpells, keyNames, keyCmc, autoKey, keyTurn: T, enablers, access, mulligan: deck.mulligan, mullSkipped: deck.mullSkipped };
   }
 

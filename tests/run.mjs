@@ -866,6 +866,10 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   const dredger = { name: 'Test Dredger', typeLine: 'Creature — Zombie', oracle: 'Dredge 5', manaCost: '{3}{B}', cmc: 4, colors: ['B'], layout: 'normal', power: '2', toughness: '2' };
   const dr = ManaSim.simulate(deck([[4, 'Bazaar of Baghdad'], [8, dredger], [20, 'Swamp'], [28, 'Fireblast']]), { iters: 50, seed: 1 });
   check('ログの指摘', 'Bazaar・発掘のデッキは gyEngine', dr.gyEngine === true && !ws.gyEngine);
+  const loam = { name: 'Test Loam', typeLine: 'Sorcery', oracle: 'Return up to two target land cards from your graveyard to your hand.\nDredge 3', manaCost: '{1}{G}', cmc: 2, colors: ['G'], layout: 'normal' };
+  const lands = ManaSim.simulate(deck([[4, loam], [24, 'Forest'], [32, 'Fireblast']]), { iters: 20, seed: 1 });
+  const dredgeOnly = ManaSim.simulate(deck([[8, dredger], [24, 'Swamp'], [28, 'Fireblast']]), { iters: 20, seed: 1 });
+  check('ログの指摘', 'Life from the Loam だけ（発掘を持つソーサリー）は gyEngine にしない。発掘クリーチャー4枚以上ならする', !lands.gyEngine && dredgeOnly.gyEngine === true);
   // ログ: サイクリングで引いたカード
   const cycler = { name: 'Test Cycler', typeLine: 'Creature — Beast', oracle: 'Cycling {1}', manaCost: '{7}{B}', cmc: 8, colors: ['B'], layout: 'normal', power: '5', toughness: '5', keywords: ['Cycling'] };
   const cyc = ManaSim.simulate(deck([[12, cycler], [20, 'Swamp'], [28, 'Fireblast']]), { iters: 30, seed: 2, log: 10 });
