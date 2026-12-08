@@ -456,3 +456,13 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 .land-props { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 12px; }
 .land-props .lp-title { width: 100%; color: var(--muted); }
 .land-props .lp-item { display: inline-flex; gap: 4px; align-items: center; }
+
+/* 一人回しの例（1ゲーム分のログ） */
+.sim-example { margin: 10px 0; border: 1px solid var(--line, #3a3a48); border-radius: 8px; padding: 6px 10px; }
+.sim-example summary { cursor: pointer; font-weight: 600; }
+.sim-example .ex-bar { display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
+.sim-example .ex-log { font-size: 13px; line-height: 1.55; }
+.sim-example .ex-row { display: grid; grid-template-columns: 2.6em 1fr; gap: 6px; padding: 3px 0; border-bottom: 1px dashed rgba(128,128,128,.25); }
+.sim-example .ex-head { font-weight: 600; }
+.sim-example .ex-t { color: var(--gold, #c9a227); font-weight: 600; }
+.sim-example .ex-sep { opacity: .5; }
