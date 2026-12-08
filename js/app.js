@@ -497,6 +497,33 @@
   // ---------- マナシミュレーション（js/manasim.js） ----------
   // 計算に少し時間がかかるので、デッキが変わったら後から計算して描き直す
   let simCache = { sig: null, result: null, pending: false };
+  // 一人回しの例（1ゲーム分のログ。2026-12-08 合意の「一人回しの精査」D）: 開いたときだけ1ゲーム回す
+  let simEx = { open: false, onPlay: true, seed: 1, key: null, lines: null };
+  function simExampleHTML() {
+    if (!simCache.ents) return '';
+    let body = '';
+    if (simEx.open) {
+      const key = `${simCache.sig}|${simEx.onPlay}|${simEx.seed}`;
+      if (simEx.key !== key) {
+        simEx.key = key; simEx.lines = null;
+        try {
+          const rr = ManaSim.simulate(simCache.ents, { ...simCache.simOpts, iters: 1, log: 1, seed: simEx.seed });
+          const lg = rr && (simEx.onPlay ? rr.play : rr.draw).logs[0];
+          simEx.lines = lg ? ManaSim.formatLog(lg) : [];
+        } catch (err) { console.error(err); simEx.lines = []; }
+      }
+      const rows = (simEx.lines || []).map(l => {
+        const m = l.match(/^(\d+T): (.*)$/);
+        return m ? `<div class="ex-row"><span class="ex-t">${m[1]}</span><span>${m[2].split(' ｜ ').map(esc).join('<span class="ex-sep"> ｜ </span>')}</span></div>`
+          : `<div class="ex-row ex-head"><span class="ex-t"></span><span>${esc(l)}</span></div>`;
+      }).join('');
+      body = `<div class="ex-bar"><button type="button" data-ex="side">${simEx.onPlay ? '後手にする' : '先手にする'}</button><button type="button" data-ex="next">別のゲームを見る</button></div>
+        <div class="ex-log">${rows || '<p class="hint">ログを作れなかったよ</p>'}</div>
+        <p class="hint">確率は同じルールで ${simCache.result ? simCache.result.iters.toLocaleString() : ''} ゲーム回した平均で、これはそのうちの1ゲームの例です（マリガンなし・7枚キープ）。引いた・置いた・唱えたカードと、戻した・捨てたカード、そのターンに出せたマナと残ったマナを1ターン1行で書いています。</p>`;
+    }
+    return `<details class="sim-example"${simEx.open ? ' open' : ''}><summary>一人回しの例を見る（${simEx.onPlay ? '先手' : '後手'}）</summary>${body}</details>`;
+  }
+
   const pctTxt = x => `${Math.round(x * 100)}%`;
   /** フォーマットの上位デッキが1〜6ターン目に唱える呪文の数（シェアで重み付けした平均）。ベンチマークがなければ null */
   function metaOppSpells() {
@@ -543,10 +570,11 @@
           // サイドボード: Wish で持ってくるストームの勝ち手段を見る
           const side = state.side.filter(e => e.card).map(e => ({ qty: e.qty, card: e.card }));
           r = ManaSim.simulate(ents, { combos, groups, oppSpells, side });
+          simCache.ents = ents; simCache.simOpts = { combos, oppSpells, side };
           if (r) { r.oneMull = ManaSim.simulate(ents, { combos, iters: 600, forceMull: 1, side }); r.keep = ManaSim.keepRates(ents); }
         } catch (err) { console.error(err); }
         if (r) r.comboNames = combos.map(c => c.name);
-        simCache = { sig, result: r, pending: false };
+        simCache = { sig, result: r, pending: false, ents: simCache.ents, simOpts: simCache.simOpts };
         renderAnalysis();
       }, 30);
       return [];
@@ -713,8 +741,18 @@
 
     if (r.gyEngine) html += `<p class="hint bad-t">このデッキは墓地を使い切るデッキ（Bazaar of Baghdad・発掘）なので、一人回しの数字は参考になりません。今の一人回しは Bazaar の起動・発掘・墓地から戻るクリーチャーを扱っていません（墓地をカード単位で扱う改修は v1.0 の後の予定）。</p>`;
     if (r.hasStorm) html += `<p class="hint">ストームは、儀式・Lotus Petal・サーチ・唱え直し（Past in Flames・Beseech the Mirror から Gaea's Will）を普段は溜めておき、そのターンに決めに行ったら撃てるか・ストームはいくつかを見積もっています（ターンごとに別々の見積もりで、実際には撃ちません）。キャントリップで引くカードは数えないので、少し低めに出るよ。${r.play.stormGW ? `「素引き」の行は、${r.play.stormGW.names.join('・')}を最初の手札に持っていたゲームだけの率です（マリガンしなかった場合の参考）。` : ''}${r.play.breachLoop ? '「Breach のループ」は、Underworld Breach と自分を削れる勝ち手段（Brain Freeze）と、脱出するたびにそのコスト以上のマナが出るカード（Black Lotus・儀式）がそろって、墓地を補充しながら脱出を続けられる率です（ストームは実質無限なので、ストームの表とは分けています）。' : ''}${(r.stormNoBlock || []).length ? `${r.stormNoBlock.join('・')}のコピーが効くのは、相手のブロッカーの数までです。` : ''}</p>`;
-    html += `<p class="hint">相手が何もしない前提で、マリガンなし・7枚キープで${r.iters.toLocaleString()}回一人回しした結果。妨害のインスタント・ソーサリーは唱えずに構えたものとして数え（妨害のパーマネントは唱えて盤面に置きます）、効果を読み取れないカードは「唱えた」ことだけを記録しています。カードの使い方は簡単なルールで決めているので、上手な人が回すより少し低めに出ることがあるよ。</p>`;
+    html += `<p class="hint">相手が何もしない前提で、マリガンなし・7枚キープで${r.iters.toLocaleString()}回一人回しした結果。妨害のインスタント・ソーサリーは唱えずに構えたものとして数え（ソーサリーの手札破壊は早めに唱え、妨害のパーマネントは唱えて盤面に置きます）、効果を読み取れないカードは「唱えた」ことだけを記録しています。カードの使い方は簡単なルールで決めているので、上手な人が回すより少し低めに出ることがあるよ。</p>`;
+    html += simExampleHTML();
     box.innerHTML = html;
+    const det = box.querySelector('.sim-example');
+    if (det) {
+      det.addEventListener('toggle', () => { if (det.open !== simEx.open) { simEx.open = det.open; renderAnalysis(); } });
+      det.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => {
+        if (b.dataset.ex === 'side') simEx.onPlay = !simEx.onPlay;
+        else simEx.seed = (simEx.seed * 7919 + 17) % 1000003 || 1;
+        renderAnalysis();
+      });
+    }
     return tips;
   }
 

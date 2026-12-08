@@ -2585,7 +2585,7 @@
     const ge = Array.from({ length: turns }, () => Array(12).fill(0));
     const castBy = {}, seenBy = {};
     const traces = []; // 確認用: 最初の数ゲームのターンごとの様子（deck.traceN）
-    const logs = []; // 確認用: 最初の数ゲーム（先手）のゲームログ（deck.logN）
+    const logs = []; // 確認用: 最初の数ゲームのゲームログ（deck.logN。先手・後手それぞれ）
     const audit = deck.auditN ? { games: 0, over7: 0, counts: {}, examples: {} } : null; // 確認用の監査（deck.auditN ゲーム）
     const BK = ['creatures', 'power', 'toughness', 't1', 't2', 't3', 'artifact', 'enchantment', 'planeswalker'];
     const board = Array.from({ length: turns }, () => Object.fromEntries(BK.map(k => [k, 0])));
@@ -2620,7 +2620,7 @@
     const names = Object.fromEntries(NT.map(k => [k, {}])); // 種類 → カード名 → ターンごとの「戦場にある」回数
     const keys = new Set(keyNames);
     for (let n = 0; n < iters; n++) {
-      const r = playGame(deck, onPlay, turns, rng, onPlay && n < (deck.traceN || 0), !!audit && n < deck.auditN, onPlay && n < (deck.logN || 0));
+      const r = playGame(deck, onPlay, turns, rng, onPlay && n < (deck.traceN || 0), !!audit && n < deck.auditN, n < (deck.logN || 0));
       if (r.trace) traces.push(r.trace);
       if (r.log) logs.push(r.log);
       if (r.audit) {
@@ -2737,7 +2737,7 @@
       goal: [...new Set(deck.cards.filter(c => c.goal).map(c => c.name))].map(n => ({ name: n, cast: f(castBy[n] || Array(turns).fill(0)), haste: f(hasteAgg[n] || Array(turns).fill(0)) })),
       pactLost: f(lostAgg),
       traces,
-      logs, // 確認用のゲームログ（opts.log ゲーム分、先手）。formatLog で読める文にする
+      logs, // 確認用のゲームログ（opts.log ゲーム分。先手・後手それぞれ）。formatLog で読める文にする
       audit, // 確認用の監査（opts.audit ゲーム分）: 起きてはいけないことの種類ごとの件数と例。over7 はターンの終わりに手札が8枚以上あったゲーム数
       goalAccess: f(accessAgg),
       mull: f(mullAgg), // 7枚・6枚・5枚でキープした率
@@ -2839,7 +2839,8 @@
     const seenCurve = new Set();
     deck.curveCards = deck.cards.filter(c => !c.land && Math.round(c.cmc) >= 1 && !seenCurve.has(c.name) && seenCurve.add(c.name))
       .map(c => ({ c, t: Math.min(turns, Math.round(c.cmc)), ct: c.cyc ? Math.max(1, Math.min(turns, c.cyc.mv)) : null, qty: deck.cards.filter(x => x.name === c.name).length }));
-    const seed = hashStr(entries.filter(e => e.card).map(e => e.qty + e.card.name).sort().join('|') + '#' + keyNames.join('|'));
+    // 乱数はデッキから決める（同じデッキなら同じ結果）。opts.seed で別の乱数にずらせる（一人回しの例の「別のゲームを見る」など）
+    const seed = (hashStr(entries.filter(e => e.card).map(e => e.qty + e.card.name).sort().join('|') + '#' + keyNames.join('|')) + (opts.seed || 0)) >>> 0;
     deck.mullSamples = [];
     const play = run(deck, true, turns, iters, seed, keyNames);
     play.mullSamples = deck.mullSamples;
