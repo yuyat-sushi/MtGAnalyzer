@@ -11,6 +11,9 @@
   const IMG_W = 84, IMG_ART = 54, IMG_BAR = 14, IMG_H = IMG_ART + IMG_BAR;
   let IMG = false;
   let NODE_H = TXT_H;
+  // 描き直しても保つ状態: 選んでいるカード、タッチで配置を編集中か
+  let selName = null;
+  let editing = false;
   const MAX_TXT = 118;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const chW = ch => (/[\x00-\x7f]/.test(ch) ? 7 : 12);
@@ -35,9 +38,12 @@
   function layout(nodes, edges, catIndex) {
     const linked = new Set(edges.flatMap(e => [e.from, e.to]));
     const A = nodes.filter(n => linked.has(n.name)), B = nodes.filter(n => !linked.has(n.name));
-    const rowH = NODE_H + 14;
-    const cols = Math.max(1, Math.floor(W / (IMG ? IMG_W + 14 : 160)));
-    const loneH = B.length ? Math.ceil(B.length / cols) * rowH + 30 : 0;
+    // 関係のないカードの段。狭い画面では隙間を詰め、名前表示は一番長い名前に合わせて列を増やす
+    const narrow = W < 600;
+    const rowH = NODE_H + (narrow ? 8 : 14);
+    const cellW = IMG ? IMG_W + (narrow ? 6 : 14) : Math.min(160, Math.max(60, ...B.map(nodeW)) + (narrow ? 8 : 12));
+    const cols = Math.max(1, Math.floor(W / cellW));
+    const loneH = B.length ? Math.ceil(B.length / cols) * rowH + (narrow ? 22 : 30) : 0;
     const per = (W < 600 ? 36 : 26) * (IMG ? 1.9 : 1);
     const top = Math.max(300, Math.min(IMG ? 2200 : 1400, 120 + A.length * per));
     const H = top + loneH;
@@ -103,7 +109,7 @@
     }
     // 関係のないカード: カテゴリ順・MV順で下に並べる
     B.forEach((n, i) => {
-      pos[n.name] = { x: (i % cols) * (W / cols) + W / cols / 2, y: top + 24 + Math.floor(i / cols) * rowH + NODE_H / 2 };
+      pos[n.name] = { x: (i % cols) * (W / cols) + W / cols / 2, y: top + (narrow ? 18 : 24) + Math.floor(i / cols) * rowH + NODE_H / 2 };
     });
     return { pos, H, top, loneCount: B.length };
   }
@@ -118,10 +124,12 @@
 
   /**
    * opts: {
-   *   nodes: [{ name, qty, label, color, cat, img }], image: 画像で描くか, edges: [{from,to,type,note}], types: [{id,label,color,directed}],
+   *   nodes: [{ name, qty, label, color, cat, catLabel, img }], image: 画像で描くか, edges: [{from,to,type,note}], types: [{id,label,color,directed}],
    *   broad: {name: [txt]}, saved: {name: [x,y]} | null, hidden: Set(type),
-   *   catIndex(node), onMove(posMap), onSelect(name, el), onToggle(type, on), onReset(), onHover(name|null, ev),
-   *   onMode(image: bool), onLongPress(name)
+   *   catIndex(node), onMove(posMap), onEdit(name, el): 役割を編集, onZoom(name): カードを拡大,
+   *   onToggle(type, on), onReset(), onHover(name|null, ev), onMode(image: bool)
+   * タップ（クリック）でカードを選ぶと線を強調し、下のパネルにつながりと「役割を編集」「拡大」を出す。
+   * マウスはいつでもドラッグで動かせる。タッチはふだんはページのスクロールを優先し、「配置を編集」中だけドラッグで動かす
    * }
    */
   function render(rootEl, opts) {
@@ -206,20 +214,26 @@
       ${edges.filter(e => e.type === t.id).map(e => `<div>${esc(byName[e.from].label)} ${t.directed ? '→' : '⇄'} ${esc(byName[e.to].label)} <span class="muted">${esc(e.note)}</span></div>`).join('')}</div>`).join('')
       + (opts.broad && Object.keys(opts.broad).length ? `<div class="map-list-group"><div class="map-list-head">線を省いたつながり（＊）</div>${Object.entries(opts.broad).filter(([nm]) => byName[nm]).map(([nm, l]) => `<div>${esc(byName[nm].label)} <span class="muted">${l.map(esc).join('／')}</span></div>`).join('')}</div>` : '');
 
+    if (selName && !byName[selName]) selName = null;
+
     rootEl.innerHTML = `<div class="map-wrap">
       <div class="map-tools"><div class="map-legend">${legend}</div><div class="map-btns">
         <div class="seg map-mode"><button type="button" data-mode="image" class="seg-btn${IMG ? " active" : ""}">画像</button><button type="button" data-mode="text" class="seg-btn${IMG ? "" : " active"}">名前</button></div>
+        <button type="button" class="map-edit${editing ? ' primary' : ''}" data-map="edit" aria-pressed="${editing}" title="タッチでカードをドラッグして動かせるようにする">${editing ? '編集を終わる' : '配置を編集'}</button>
         <button type="button" class="map-reset" data-map="reset" title="ドラッグで動かした位置を最初の並びに戻す">配置を戻す</button></div></div>
-      <svg class="map-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMin meet">
+      <svg class="map-svg${editing ? ' editing' : ''}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMin meet">
         <defs>${markers}${IMG ? `<clipPath id="map-clip-art" clipPathUnits="userSpaceOnUse"><rect x="${-IMG_W / 2}" y="${-IMG_H / 2}" width="${IMG_W}" height="${IMG_ART}" rx="6"></rect></clipPath>` : ''}</defs>
-        ${L.loneCount && !opts.saved ? `<text x="8" y="${L.top + 10}" class="map-note">関係の見つからないカード</text>` : ''}
+        ${L.loneCount && !opts.saved ? `<text x="8" y="${L.top + (W < 600 ? 8 : 10)}" class="map-note">関係の見つからないカード</text>` : ''}
         <g class="map-edges">${edgeSvg}</g><g class="map-nodes">${nodeSvg}</g>
       </svg>
-      <p class="hint">カードはドラッグで動かせます。タップ（クリック）で役割を編集${IMG ? '、長押しでカードを拡大' : ''}。線の上にカーソルを置くと理由が出ます。＊は線を省いたつながりがあるカード。</p>
+      <div class="map-panel" hidden></div>
+      <p class="hint map-hint-mouse">カードはドラッグで動かせます。クリックでつながりを表示（役割の編集・拡大もここから）。線の上にカーソルを置くと理由が出ます。＊は線を省いたつながりがあるカード。</p>
+      <p class="hint map-hint-touch">${editing ? 'カードをドラッグして動かせます。終わったら「編集を終わる」。' : 'タップでつながりを表示（役割の編集・拡大もここから）、長押しでカードを拡大。動かすときは「配置を編集」。'}＊は線を省いたつながりがあるカード。</p>
       <details class="map-list"><summary>関係の一覧（${edges.length}本）</summary>${listHTML || '<div class="muted">関係は見つかりませんでした</div>'}</details>
     </div>`;
 
     const svg = rootEl.querySelector('svg');
+    const panel = rootEl.querySelector('.map-panel');
     const edgeEls = [...svg.querySelectorAll('.map-edge')];
     const nodeEls = Object.fromEntries([...svg.querySelectorAll('.map-node')].map(g => [g.dataset.name, g]));
     const redraw = name => {
@@ -233,8 +247,46 @@
         el.classList.toggle('on', !!on);
         if (on) { nb.add(el.dataset.from); nb.add(el.dataset.to); }
       });
-      Object.entries(nodeEls).forEach(([nm, g]) => g.classList.toggle('on', nb.has(nm)));
+      Object.entries(nodeEls).forEach(([nm, g]) => {
+        g.classList.toggle('on', nb.has(nm));
+        g.classList.toggle('sel', nm === selName);
+      });
     };
+
+    // 選んだカードのパネル: つながり（理由つき）と「役割を編集」「拡大」
+    const showPanel = () => {
+      if (!selName) { panel.hidden = true; panel.innerHTML = ''; return; }
+      const n = byName[selName];
+      const mine = edges.filter(e => e.from === selName || e.to === selName);
+      const rows = mine.map(e => {
+        const t = tmap[e.type], other = e.from === selName ? e.to : e.from;
+        const arrow = !t.directed ? '⇄' : e.from === selName ? '→' : '←';
+        return `<li class="${hidden.has(e.type) ? 'off' : ''}"><span class="map-sw" style="background:${t.color}"></span><span class="map-p-type" style="color:${t.color}">${esc(t.label)}</span>
+          ${arrow} <button type="button" class="link" data-goto="${esc(other)}">${esc(byName[other].label)}</button> <span class="muted">${esc(e.note)}</span></li>`;
+      }).join('');
+      const broad = (opts.broad && opts.broad[selName]) || [];
+      panel.innerHTML = `<div class="map-p-head"><span class="map-p-dot" style="background:${n.color}"></span><b>${esc(n.label)}</b> <span class="muted">×${n.qty}${n.catLabel ? '・' + esc(n.catLabel) : ''}</span>
+          <button type="button" class="map-p-close" data-p="close" aria-label="閉じる">×</button></div>
+        ${rows ? `<ul class="map-p-list">${rows}</ul>` : '<div class="muted">線でつながっているカードはありません</div>'}
+        ${broad.length ? `<div class="map-p-broad muted">＊ ${broad.map(esc).join('／')}</div>` : ''}
+        <div class="map-p-btns"><button type="button" data-p="edit">役割を編集</button>${opts.onZoom ? '<button type="button" data-p="zoom">拡大</button>' : ''}</div>`;
+      panel.hidden = false;
+    };
+    const select = name => {
+      selName = name || null;
+      focus(selName);
+      showPanel();
+    };
+    panel.addEventListener('click', ev => {
+      const b = ev.target.closest('button');
+      if (!b || !selName) return;
+      if (b.dataset.goto) select(b.dataset.goto);
+      else if (b.dataset.p === 'close') select(null);
+      else if (b.dataset.p === 'edit' && opts.onEdit) opts.onEdit(selName, b);
+      else if (b.dataset.p === 'zoom') opts.onZoom(selName);
+    });
+    if (selName) select(selName);
+
     const toSvg = ev => {
       const m = svg.getScreenCTM();
       if (!m) return { x: 0, y: 0 };
@@ -242,31 +294,37 @@
       return { x: pt.x, y: pt.y };
     };
 
+    // drag.canMove: マウス、またはタッチで「配置を編集」中。そうでないタッチはスクロールに任せ、タップと長押しだけ拾う
     let drag = null;
     svg.addEventListener('pointerdown', ev => {
       const g = ev.target.closest('.map-node');
-      if (!g) return;
+      if (!g) { drag = { bg: true, sx: ev.clientX, sy: ev.clientY, moved: false }; return; }
       const name = g.dataset.name, p0 = toSvg(ev);
-      drag = { name, g, dx: pos[name].x - p0.x, dy: pos[name].y - p0.y, sx: ev.clientX, sy: ev.clientY, moved: false, id: ev.pointerId };
-      // 長押し（タッチ）でカードを拡大。拡大したときはタップ扱いにしない
-      if (ev.pointerType !== 'mouse' && opts.onLongPress) {
+      const touch = ev.pointerType !== 'mouse';
+      const canMove = !touch || editing;
+      drag = { name, g, dx: pos[name].x - p0.x, dy: pos[name].y - p0.y, sx: ev.clientX, sy: ev.clientY, moved: false, canMove };
+      // 長押し（タッチ・編集中でないとき）でカードを拡大
+      if (touch && !editing && opts.onZoom) {
         const d = drag;
-        d.timer = setTimeout(() => { if (drag === d && !d.moved) { d.long = true; opts.onLongPress(name); } }, 500);
+        d.timer = setTimeout(() => { if (drag === d && !d.moved) { d.long = true; opts.onZoom(name); } }, 500);
       }
-      g.setPointerCapture(ev.pointerId);
-      focus(name);
-      ev.preventDefault();
+      if (canMove) {
+        g.setPointerCapture(ev.pointerId);
+        focus(name);
+        ev.preventDefault();
+      }
     });
     svg.addEventListener('pointermove', ev => {
       if (!drag) {
         const g = ev.pointerType === 'mouse' && ev.target.closest('.map-node');
-        focus(g ? g.dataset.name : null);
+        focus(g ? g.dataset.name : selName);
         if (opts.onHover) opts.onHover(g ? g.dataset.name : null, ev);
         return;
       }
-      if (!drag.moved && Math.hypot(ev.clientX - drag.sx, ev.clientY - drag.sy) < 5) return;
+      if (!drag.moved && Math.hypot(ev.clientX - drag.sx, ev.clientY - drag.sy) < (drag.canMove ? 5 : 10)) return;
       drag.moved = true;
       clearTimeout(drag.timer);
+      if (!drag.canMove) return; // スクロール中
       if (opts.onHover) opts.onHover(null, ev);
       const p = toSvg(ev), n = byName[drag.name];
       const x = Math.min(W - n.w / 2, Math.max(n.w / 2, p.x + drag.dx));
@@ -280,16 +338,21 @@
       if (!drag) return;
       const d = drag; drag = null;
       clearTimeout(d.timer);
-      if (d.long) { /* 長押しで拡大した */ } else if (d.moved) {
+      const tap = ev.type === 'pointerup' && !d.moved;
+      if (d.bg) { if (tap) select(null); return; }
+      if (d.long) { /* 長押しで拡大した */ } else if (d.moved && d.canMove) {
         const out = {};
         for (const n of nodes) out[n.name] = [Math.round(pos[n.name].x / W * 1000), Math.round(pos[n.name].y)];
         if (opts.onMove) opts.onMove(out);
-      } else if (ev.type === 'pointerup' && opts.onSelect) opts.onSelect(d.name, d.g);
-      if (ev.pointerType !== 'mouse') setTimeout(() => focus(null), 1500);
+        focus(selName);
+      } else if (tap) select(d.name === selName ? null : d.name);
+      else focus(selName);
     };
     svg.addEventListener('pointerup', end);
     svg.addEventListener('pointercancel', end);
-    svg.addEventListener('pointerleave', () => { if (!drag) { focus(null); if (opts.onHover) opts.onHover(null); } });
+    svg.addEventListener('pointerleave', ev => { if (!drag && ev.pointerType === 'mouse') { focus(selName); if (opts.onHover) opts.onHover(null); } });
+    // 長押しで出るメニュー（Android）を出さない
+    svg.addEventListener('contextmenu', ev => { if (ev.target.closest('.map-node')) ev.preventDefault(); });
 
     rootEl.querySelector('.map-legend').addEventListener('change', ev => {
       const t = ev.target.dataset.type;
@@ -298,6 +361,15 @@
     rootEl.querySelector('.map-mode').addEventListener('click', ev => {
       const m = ev.target.dataset.mode;
       if (m && (m === 'image') !== IMG && opts.onMode) opts.onMode(m === 'image');
+    });
+    rootEl.querySelector('[data-map="edit"]').addEventListener('click', ev => {
+      editing = !editing;
+      const b = ev.currentTarget;
+      b.textContent = editing ? '編集を終わる' : '配置を編集';
+      b.classList.toggle('primary', editing);
+      b.setAttribute('aria-pressed', String(editing));
+      svg.classList.toggle('editing', editing);
+      rootEl.querySelector('.map-hint-touch').innerHTML = (editing ? 'カードをドラッグして動かせます。終わったら「編集を終わる」。' : 'タップでつながりを表示（役割の編集・拡大もここから）、長押しでカードを拡大。動かすときは「配置を編集」。') + '＊は線を省いたつながりがあるカード。';
     });
     rootEl.querySelector('[data-map="reset"]').addEventListener('click', () => { if (opts.onReset) opts.onReset(); });
   }
