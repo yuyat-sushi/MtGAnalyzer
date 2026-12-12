@@ -410,14 +410,33 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 .bd-more summary { font-size: 12px; cursor: pointer; color: var(--text); }
 
 /* ---------- ウェブマップ ---------- */
-.map-wrap { display: flex; flex-direction: column; gap: 6px; }
-.map-tools { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
-.map-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; }
+/* ---- ウェブマップ（画面いっぱいのオーバーレイ） ---- */
+body.map-open { overflow: hidden; }
+.map-overlay { position: fixed; inset: 0; z-index: 45; background: var(--bg); }
+.map-overlay[hidden] { display: none; }
+.map-wrap { position: relative; height: 100%; display: flex; flex-direction: column; }
+.map-bar { display: flex; align-items: center; gap: 6px; padding: 6px 8px; padding-top: max(6px, env(safe-area-inset-top)); border-bottom: 1px solid var(--line); background: var(--panel); }
+.map-title { font-size: 14px; margin-right: auto; white-space: nowrap; }
+.map-btn { font-size: 12px; padding: 4px 10px; }
+.map-close { font-size: 16px; line-height: 1; padding: 6px 10px; }
+.map-bar2 { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; padding: 4px 8px; border-bottom: 1px solid var(--line); background: var(--panel); font-size: 12px; }
+.map-legend-box { flex: 1 1 90px; min-width: 0; }
+.map-legend-box[open] { flex-basis: 100%; order: 2; }
+.map-legend-box summary { cursor: pointer; color: var(--muted); padding: 4px 0; white-space: nowrap; }
+.map-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; padding: 2px 0 4px; }
 .map-type { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap; }
 .map-type.none { opacity: .4; cursor: default; }
-.map-sw { display: inline-block; width: 16px; height: 4px; border-radius: 2px; }
-.map-reset { font-size: 12px; padding: 3px 10px; }
-.map-btns { display: flex; gap: 6px; align-items: center; }
+.map-sw { display: inline-block; width: 16px; height: 4px; border-radius: 2px; flex: none; }
+.map-zoom { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.map-zoom .map-btn { padding: 2px 8px; }
+.map-zoom-range { width: 110px; accent-color: var(--gold); }
+.map-zoom-val { min-width: 3.2em; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* マップの範囲はブラウザのスクロール・ピンチ拡大を止め、ドラッグを自分で拾う */
+.map-view { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; background: var(--panel-2); touch-action: none; }
+.map-svg { display: block; margin: 0 auto; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: none; cursor: grab; }
+.map-svg:active { cursor: grabbing; }
+.map-bg { fill: transparent; }
+.map-hint { font-size: 11px; padding: 3px 8px; padding-bottom: max(3px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--panel); }
 .map-node.img .map-card-bg { fill: #111; }
 .map-node.img .map-bar { fill: rgba(10, 12, 18, .88); }
 .map-node.img .map-bar-text { font-size: 10px; fill: var(--text); }
@@ -425,14 +444,10 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 .map-node.img .map-qty { font-size: 11px; }
 .map-node.img .map-star { font-size: 10px; fill: var(--gold); }
 .map-node image { pointer-events: none; }
-.map-svg { -webkit-touch-callout: none; width: 100%; height: auto; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; user-select: none; -webkit-user-select: none; }
 .map-edge { fill: none; stroke-width: 1.8; opacity: .75; transition: opacity .12s; }
-/* SVG の中の要素には touch-action が効かないブラウザがあるので、マップ全体で切り替える（編集中だけスクロールを止める） */
 .map-node { cursor: grab; transition: opacity .12s; }
-.map-svg.editing { touch-action: none; border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold-dim); }
 .map-node.sel .map-card-bg, .map-node.sel > rect:first-of-type { stroke-width: 3; }
 .map-node.sel { filter: drop-shadow(0 0 4px var(--gold)); }
-.map-node:active { cursor: grabbing; }
 .map-node text { fill: var(--text); font-size: 12px; pointer-events: none; }
 .map-node .map-qty { fill: var(--gold); font-weight: 700; }
 .map-note { fill: var(--muted); font-size: 11px; }
@@ -440,13 +455,14 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 .map-svg.focus .map-edge.on { opacity: 1; stroke-width: 2.6; }
 .map-svg.focus .map-node { opacity: .3; }
 .map-svg.focus .map-node.on { opacity: 1; }
-.map-list { font-size: 12px; }
-.map-list summary { cursor: pointer; color: var(--muted); }
+/* 選んだカードのパネル（マップの下に重ねる）と関係の一覧 */
+.map-panel, .map-listbox { position: absolute; left: 8px; right: 8px; bottom: 34px; max-height: 45%; overflow: auto; background: var(--panel); border: 1px solid var(--gold-dim); border-radius: 10px; padding: 8px 10px; font-size: 13px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.5); max-width: 640px; margin: 0 auto; }
+.map-listbox { top: 100px; max-height: none; overscroll-behavior: contain; font-size: 12px; z-index: 2; }
+.map-panel[hidden], .map-listbox[hidden] { display: none; }
+.map-listbox-head { display: flex; align-items: center; gap: 6px; }
+.map-listbox-head .map-close { margin-left: auto; }
 .map-list-group { margin: 6px 0 0 4px; display: flex; flex-direction: column; gap: 2px; }
 .map-list-head { font-weight: 700; }
-.map-edit { font-size: 12px; padding: 3px 10px; }
-.map-panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 13px; display: flex; flex-direction: column; gap: 6px; }
-.map-panel[hidden] { display: none; }
 .map-p-head { display: flex; align-items: center; gap: 6px; }
 .map-p-head b { font-size: 14px; }
 .map-p-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
@@ -461,14 +477,18 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 .map-hint-touch { display: none; }
 @media (hover: none) {
   .map-hint-mouse { display: none; }
-  .map-hint-touch { display: block; }
+  .map-hint-touch { display: inline; }
 }
-@media (hover: hover) and (pointer: fine) { .map-edit { display: none; } }
 @media (pointer: coarse) {
   .map-legend { gap: 2px 12px; font-size: 13px; }
   .map-type { padding: 7px 0; }
   .map-type input { width: 18px; height: 18px; margin: 0; }
-  .map-reset, .map-edit { padding: 8px 12px; font-size: 13px; }
+  .map-btn { padding: 8px 12px; font-size: 13px; }
+  .map-zoom .map-btn { padding: 6px 12px; font-size: 15px; }
+  .map-zoom-range { width: 84px; }
+  .map-zoom .map-btn { padding: 6px 10px; }
+  .map-zoom-val { min-width: 2.8em; }
+  .map-close { padding: 8px 12px; font-size: 18px; }
   .map-mode .seg-btn { padding: 8px 12px; }
   .map-p-btns button { padding: 8px 14px; }
   .map-p-list li { padding: 3px 0; }
