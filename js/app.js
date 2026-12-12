@@ -242,6 +242,7 @@
     renderLegality();
     renderList($('#deckList'), state.main, 'main', true);
     renderList($('#sideList'), state.side, 'side', false);
+    if (mapOpen) drawMap();
     renderAnalysis();
   }
 
@@ -274,7 +275,6 @@
   }
 
   function renderList(root, list, zone, grouped) {
-    if (grouped && groupMode === 'map' && list.length && window.WebMap && window.Relations) return renderMap(root, list);
     if (!list.length) {
       root.innerHTML = `<div class="empty">${zone === 'main' ? 'カードを検索して追加するか、MTGO形式のデッキをインポートしてね' : 'サイドボードは空です'}</div>`;
       return;
@@ -310,6 +310,29 @@
   }
 
   // ---------- ウェブマップ（js/relations.js・js/webmap.js） ----------
+  // デッキリストの上に画面いっぱいのオーバーレイで出す。✕・Esc・戻る（Android）で閉じる
+  let mapOpen = false;
+  function openMap() {
+    if (!window.WebMap || !window.Relations) return;
+    if (!state.main.some(e => e.card)) { toast('メインデッキにカードがないよ'); return; }
+    mapOpen = true;
+    $('#mapOverlay').hidden = false;
+    document.body.classList.add('map-open');
+    try { history.pushState({ mtgaMap: 1 }, ''); } catch (e) { /* noop */ }
+    drawMap();
+  }
+  function closeMap(fromHistory) {
+    if (!mapOpen) return;
+    mapOpen = false;
+    $('#mapOverlay').hidden = true;
+    $('#mapOverlay').innerHTML = '';
+    $('#rolePop').hidden = true;
+    hidePreview();
+    document.body.classList.remove('map-open');
+    if (!fromHistory && history.state && history.state.mtgaMap) { try { history.back(); } catch (e) { /* noop */ } }
+  }
+  function drawMap() { renderMap($('#mapOverlay'), state.main); }
+
   function renderMap(root, list) {
     const ents = list.filter(e => e.card);
     const lands = state.main.filter(e => rolesOf(e).includes('land')).reduce((s, e) => s + e.qty, 0);
@@ -327,6 +350,7 @@
       onMove: p => { state.mapPos = p; saveCurrent(); },
       onEdit: (name, el) => openRoleEditor('main', name, el),
       onToggle: (t, on) => { if (on) mapHidden.delete(t); else mapHidden.add(t); draw(); },
+      onClose: () => closeMap(),
       onReset: () => { state.mapPos = null; saveCurrent(); draw(); },
       onMode: img => { mapImage = img; try { localStorage.setItem(STORE_MAP_IMAGE, img ? '1' : '0'); } catch (e) { /* noop */ } draw(); },
       onZoom: name => { const e = findEntry('main', name); if (e && e.card) openZoom(e.card, false); },
@@ -338,7 +362,7 @@
     });
     draw();
     const missing = list.filter(e => !e.card).length;
-    if (missing) root.insertAdjacentHTML('beforeend', `<p class="hint">カードの情報を取得できていない${missing}種はマップに出していません。</p>`);
+    if (missing) root.querySelector('.map-hint').insertAdjacentHTML('beforeend', `<span>（カードの情報を取得できていない${missing}種は出していません）</span>`);
   }
 
   function rowHTML(e, zone) {
@@ -1464,7 +1488,7 @@
       document.querySelectorAll('.menu-pop.open').forEach(m => { if (!btn || m.id !== btn.dataset.menu) m.classList.remove('open'); });
       if (btn) { const m = document.getElementById(btn.dataset.menu); m.classList.toggle('open'); if (m.id === 'saveMenu') renderSaved(); }
       else if (!ev.target.closest('.menu-pop')) { /* 外側クリックで閉じる */ }
-      if (!ev.target.closest('#rolePop') && !ev.target.closest('[data-act="roles"]') && !ev.target.closest('.map-node')) $('#rolePop').hidden = true;
+      if (!ev.target.closest('#rolePop') && !ev.target.closest('[data-act="roles"]') && !ev.target.closest('.map-node') && !ev.target.closest('[data-p="edit"]')) $('#rolePop').hidden = true;
     });
     const closeMenus = () => document.querySelectorAll('.menu-pop.open').forEach(m => m.classList.remove('open'));
 
@@ -1535,10 +1559,13 @@
     };
 
     // グループ切替
-    document.querySelectorAll('.seg-btn').forEach(b => b.onclick = () => {
-      document.querySelectorAll('.seg-btn').forEach(x => x.classList.toggle('active', x === b));
+    // 「マップ」はリストを切り替えず、上にオーバーレイで出す
+    document.querySelectorAll('.deck-head .seg-btn').forEach(b => b.onclick = () => {
+      if (b.dataset.group === 'map') { openMap(); return; }
+      document.querySelectorAll('.deck-head .seg-btn').forEach(x => x.classList.toggle('active', x === b));
       groupMode = b.dataset.group; render();
     });
+    window.addEventListener('popstate', () => { if (mapOpen) closeMap(true); });
 
     // デッキ行の操作
     const onList = ev => {
@@ -1628,7 +1655,13 @@
       if (act === 'main' || act === 'side') { if (zoomCard) addCard(zoomCard, act); closeZoom(); }
       else if (act === 'close' || ev.target === $('#zoom')) closeZoom();
     };
-    document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeZoom(); });
+    // Esc: 拡大 → 役割の編集 → マップの順に閉じる
+    document.addEventListener('keydown', ev => {
+      if (ev.key !== 'Escape') return;
+      if (!$('#zoom').hidden) closeZoom();
+      else if (!$('#rolePop').hidden) $('#rolePop').hidden = true;
+      else if (mapOpen) closeMap();
+    });
 
     // API統計
     Scryfall.onStats(s => {
