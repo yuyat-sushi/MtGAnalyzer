@@ -432,8 +432,9 @@ body.map-open { overflow: hidden; }
 .map-zoom-range { width: 110px; accent-color: var(--gold); }
 .map-zoom-val { min-width: 3.2em; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
 /* マップの範囲はブラウザのスクロール・ピンチ拡大を止め、ドラッグを自分で拾う */
-.map-view { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; background: var(--panel-2); touch-action: none; }
-.map-svg { display: block; margin: 0 auto; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: none; cursor: grab; }
+.map-view { flex: 1; min-height: 0; overflow: auto; cursor: grab; overscroll-behavior: contain; background: var(--panel-2); touch-action: none; }
+.map-canvas { width: max-content; min-width: 100%; min-height: 100%; box-sizing: border-box; display: flex; align-items: flex-start; justify-content: center; }
+.map-svg { display: block; flex: none; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: none; cursor: grab; }
 .map-svg:active { cursor: grabbing; }
 .map-bg { fill: transparent; }
 .map-hint { font-size: 11px; padding: 3px 8px; padding-bottom: max(3px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--panel); }

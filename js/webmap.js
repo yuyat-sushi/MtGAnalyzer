@@ -7,7 +7,8 @@
 (function (root) {
   'use strict';
 
-  let W = 900; // 描くたびに表示幅に合わせる（文字の大きさを実寸に保つ）
+  let W = 900; // 並べる基準の幅。描くたびに表示幅に合わせる（文字の大きさを実寸に保つ）。保存する横の位置はこの幅に対する千分率
+  const IMG_MIN_W = 700; // 画像表示はスマホでもこの幅で並べ、横スクロールで見る（狭い画面に詰め込まない）
   // ノードの大きさ。画像表示ではカードの上半分（名前とイラスト）＋名前の帯、名前表示では横長の箱
   const TXT_H = 28;
   const IMG_W = 84, IMG_ART = 54, IMG_BAR = 14, IMG_H = IMG_ART + IMG_BAR;
@@ -19,6 +20,7 @@
   const ZMIN = 0.3, ZMAX = 2;
   let keepScroll = null;
   let legendOpen = false;
+  const EDGE_PAD = 20; // いちばん右のカードの外の余白
   const MAX_TXT = 118;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const chW = ch => (/[\x00-\x7f]/.test(ch) ? 7 : 12);
@@ -50,8 +52,7 @@
     const cols = Math.max(1, Math.floor(W / cellW));
     const loneH = B.length ? Math.ceil(B.length / cols) * rowH + (narrow ? 22 : 30) : 0;
     const per = (W < 600 ? 36 : 26) * (IMG ? 1.9 : 1);
-    const top = Math.max(300, Math.min(IMG ? 2200 : 1400, 120 + A.length * per));
-    const H = top + loneH;
+    let top = Math.max(300, Math.min(IMG ? 2200 : 1400, 120 + A.length * per));
     const pos = {};
     const rand = rng(A.length * 7 + edges.length);
     const nCat = Math.max(1, ...A.map(n => catIndex(n) + 1));
@@ -112,6 +113,14 @@
       }
       if (!moved) break;
     }
+    // 上下の余った空白を詰める（幅の広い表示で、上に大きな空白が残らないように）
+    if (A.length) {
+      const ys = A.map(n => pos[n.name].y);
+      const shift = Math.min(...ys) - (NODE_H / 2 + 8);
+      if (shift > 0) A.forEach(n => { pos[n.name].y -= shift; });
+      top = Math.min(top, Math.max(...A.map(n => pos[n.name].y)) + NODE_H / 2 + 16);
+    } else top = 0;
+    const H = top + loneH;
     // 関係のないカード: カテゴリ順・MV順で下に並べる
     B.forEach((n, i) => {
       pos[n.name] = { x: (i % cols) * (W / cols) + W / cols / 2, y: top + (narrow ? 18 : 24) + Math.floor(i / cols) * rowH + NODE_H / 2 };
@@ -143,18 +152,21 @@
     // 描き直す前のスクロール位置を覚えておく（線の種類の切り替えなどで位置が飛ばないように）
     const oldView = rootEl.querySelector('.map-view');
     if (oldView) keepScroll = { l: oldView.scrollLeft, t: oldView.scrollTop };
-    W = Math.max(320, Math.min(1100, Math.round(rootEl.clientWidth || 900)));
     IMG = !!opts.image;
+    W = Math.max(IMG ? IMG_MIN_W : 320, Math.min(1100, Math.round(rootEl.clientWidth || 900)));
     NODE_H = IMG ? IMG_H : TXT_H;
     const L = layout(nodes, edges, opts.catIndex);
     const pos = {};
     let H = L.H;
-    // 保存する位置は、横は幅に対する割合（千分率）、縦はそのまま
+    // 保存する位置は、横は基準の幅に対する割合（千分率。右に広げた分は 1000 を超える）、縦はそのまま
+    // 地図の横幅 CW は基準の幅か、いちばん右のカードまで
+    let CW = W;
     for (const n of nodes) {
       const s = opts.saved && opts.saved[n.name];
       const hw = nodeW(n) / 2;
-      pos[n.name] = s ? { x: Math.min(W - hw, Math.max(hw, s[0] / 1000 * W)), y: s[1] } : { ...L.pos[n.name] };
+      pos[n.name] = s ? { x: Math.max(hw, s[0] / 1000 * W), y: Math.max(NODE_H / 2, s[1]) } : { ...L.pos[n.name] };
       H = Math.max(H, pos[n.name].y + NODE_H);
+      CW = Math.max(CW, pos[n.name].x + hw + EDGE_PAD);
     }
     const byName = Object.fromEntries(nodes.map(n => [n.name, n]));
     const tmap = Object.fromEntries(types.map(t => [t.id, t]));
@@ -243,14 +255,14 @@
           <button type="button" class="map-btn" data-zoom="fit" title="マップ全体が画面に収まる倍率にする">全体</button>
         </div>
       </div>
-      <div class="map-view">
-        <svg class="map-svg" viewBox="0 0 ${W} ${H}" width="${W * zoom}" height="${H * zoom}">
+      <div class="map-view"><div class="map-canvas">
+        <svg class="map-svg" viewBox="0 0 ${CW} ${H}" width="${CW * zoom}" height="${H * zoom}">
           <defs>${markers}${IMG ? `<clipPath id="map-clip-art" clipPathUnits="userSpaceOnUse"><rect x="${-IMG_W / 2}" y="${-IMG_H / 2}" width="${IMG_W}" height="${IMG_ART}" rx="6"></rect></clipPath>` : ''}</defs>
           <rect class="map-bg" x="0" y="0" width="100%" height="100%"></rect>
           ${L.loneCount && !opts.saved ? `<text x="8" y="${L.top + (W < 600 ? 8 : 10)}" class="map-note">関係の見つからないカード</text>` : ''}
           <g class="map-edges">${edgeSvg}</g><g class="map-nodes">${nodeSvg}</g>
         </svg>
-      </div>
+      </div></div>
       <div class="map-hint muted"><span class="map-hint-mouse">無地をドラッグでスクロール、カードをドラッグで移動。クリックでつながり。線にカーソルで理由。＊は線を省いたつながり</span><span class="map-hint-touch">無地をドラッグでスクロール、カードをドラッグで移動。タップでつながり、長押しで拡大。＊は線を省いたつながり</span></div>
       <div class="map-panel" hidden></div>
       <div class="map-listbox" hidden><div class="map-listbox-head"><b>関係の一覧（${edges.length}本）</b><button type="button" class="map-close" data-map="list-close" aria-label="一覧を閉じる">✕</button></div>${listHTML || '<div class="muted">関係は見つかりませんでした</div>'}</div>
@@ -258,11 +270,21 @@
 
     const svg = rootEl.querySelector('svg');
     const view = rootEl.querySelector('.map-view');
+    const canvas = rootEl.querySelector('.map-canvas');
+    // 地図のまわりの余白（画面の大きさの約35%）。端のカードも画面の真ん中あたりまで寄せて見られる
+    const PADX = Math.round(view.clientWidth * 0.35), PADY = Math.round(view.clientHeight * 0.35);
+    canvas.style.padding = `${PADY}px ${PADX}px`;
+    // 地図（svg）の左上が、スクロールする範囲のどこにあるか（svg に offsetLeft はないので矩形から求める）
+    const svgOff = () => {
+      const a = svg.getBoundingClientRect(), b = view.getBoundingClientRect();
+      return { x: a.left - b.left - view.clientLeft + view.scrollLeft, y: a.top - b.top - view.clientTop + view.scrollTop };
+    };
     const panel = rootEl.querySelector('.map-panel');
     const listBox = rootEl.querySelector('.map-listbox');
     const edgeEls = [...svg.querySelectorAll('.map-edge')];
     const nodeEls = Object.fromEntries([...svg.querySelectorAll('.map-node')].map(g => [g.dataset.name, g]));
     if (keepScroll) { view.scrollLeft = keepScroll.l; view.scrollTop = keepScroll.t; keepScroll = null; }
+    else { const o = svgOff(); view.scrollLeft = o.x; view.scrollTop = o.y; } // 最初は地図の左上から
 
     const redraw = name => {
       edgeEls.forEach(el => { if (!name || el.dataset.from === name || el.dataset.to === name) el.setAttribute('d', pathOf(vis[+el.dataset.i])); });
@@ -283,14 +305,19 @@
 
     // ---- 拡大・縮小（スライダー）。画面の真ん中を基準にする ----
     const range = rootEl.querySelector('.map-zoom-range'), zval = rootEl.querySelector('.map-zoom-val');
-    const setSize = () => { svg.setAttribute('width', (W * zoom).toFixed(1)); svg.setAttribute('height', (H * zoom).toFixed(1)); };
+    const setSize = () => {
+      svg.setAttribute('viewBox', `0 0 ${CW} ${H}`);
+      svg.setAttribute('width', (CW * zoom).toFixed(1)); svg.setAttribute('height', (H * zoom).toFixed(1));
+    };
+    // 画面の座標と地図の座標の行き来（地図の左上は余白の分ずれている）
     const setZoom = (z, keepCenter = true) => {
       z = Math.min(ZMAX, Math.max(ZMIN, Math.round(z * 100) / 100));
-      const cx = (view.scrollLeft + view.clientWidth / 2) / zoom, cy = (view.scrollTop + view.clientHeight / 2) / zoom;
+      const o0 = svgOff();
+      const cx = (view.scrollLeft + view.clientWidth / 2 - o0.x) / zoom, cy = (view.scrollTop + view.clientHeight / 2 - o0.y) / zoom;
       zoom = z;
       setSize();
       range.value = pct(z); zval.textContent = pct(z) + '%';
-      if (keepCenter) { view.scrollLeft = cx * z - view.clientWidth / 2; view.scrollTop = cy * z - view.clientHeight / 2; }
+      if (keepCenter) { const o = svgOff(); view.scrollLeft = o.x + cx * z - view.clientWidth / 2; view.scrollTop = o.y + cy * z - view.clientHeight / 2; }
     };
     range.addEventListener('input', () => setZoom(+range.value / 100));
     rootEl.querySelector('.map-zoom').addEventListener('click', ev => {
@@ -298,7 +325,12 @@
       if (!b) return;
       if (b.dataset.zoom === 'in') setZoom(zoom + 0.1);
       else if (b.dataset.zoom === 'out') setZoom(zoom - 0.1);
-      else { setZoom(Math.min(1, view.clientWidth / W, view.clientHeight / H), false); view.scrollLeft = 0; view.scrollTop = 0; }
+      else {
+        setZoom(Math.min(1, (view.clientWidth - 16) / CW, (view.clientHeight - 16) / H), false);
+        const o = svgOff();
+        view.scrollLeft = o.x + CW * zoom / 2 - view.clientWidth / 2;
+        view.scrollTop = o.y + H * zoom / 2 - view.clientHeight / 2;
+      }
     });
 
     // 選んだカードのパネル: つながり（理由つき）と「役割を編集」「拡大」
@@ -323,7 +355,8 @@
     // カードが画面の外なら見える位置までスクロールする（パネルの相手のカードへ移ったとき）
     const reveal = name => {
       const p = pos[name];
-      const x = p.x * zoom, y = p.y * zoom, pad = 40 * zoom + 20;
+      const o = svgOff();
+      const x = o.x + p.x * zoom, y = o.y + p.y * zoom, pad = 40 * zoom + 20;
       const vh = view.clientHeight - (panel.hidden ? 0 : panel.offsetHeight);
       if (x < view.scrollLeft + pad || x > view.scrollLeft + view.clientWidth - pad) view.scrollLeft = x - view.clientWidth / 2;
       if (y < view.scrollTop + pad || y > view.scrollTop + vh - pad) view.scrollTop = y - vh / 2;
@@ -354,9 +387,11 @@
     // ---- ドラッグ: 無地はスクロール、カードは移動（マウスもタッチも同じ）----
     // マップの範囲は touch-action: none（ブラウザのスクロール・ピンチ拡大を止める）にして、指の動きを自分で拾う
     let drag = null;
-    svg.addEventListener('pointerdown', ev => {
+    view.addEventListener('pointerdown', ev => {
       if (ev.pointerType === 'mouse' && ev.button !== 0) return;
       if (drag) return; // 2本目の指は無視する
+      // PC のスクロールバーをつかんだときはブラウザに任せる
+      if (ev.target === view && (ev.offsetX >= view.clientWidth || ev.offsetY >= view.clientHeight)) return;
       const g = ev.target.closest('.map-node');
       const touch = ev.pointerType !== 'mouse';
       if (!g) {
@@ -371,10 +406,10 @@
         }
         focus(name);
       }
-      svg.setPointerCapture(ev.pointerId);
+      view.setPointerCapture(ev.pointerId);
       ev.preventDefault();
     });
-    svg.addEventListener('pointermove', ev => {
+    view.addEventListener('pointermove', ev => {
       if (!drag) {
         const g = ev.pointerType === 'mouse' && ev.target.closest('.map-node');
         focus(g ? g.dataset.name : selName);
@@ -396,11 +431,15 @@
       if (ev.clientY > r.bottom - edge) view.scrollTop += step; else if (ev.clientY < r.top + edge) view.scrollTop -= step;
       if (ev.clientX > r.right - edge) view.scrollLeft += step; else if (ev.clientX < r.left + edge) view.scrollLeft -= step;
       const p = toSvg(ev), n = byName[drag.name];
-      const x = Math.min(W - n.w / 2, Math.max(n.w / 2, p.x + drag.dx));
+      // 左と上は地図の端まで。右と下に持っていくと地図が広がる
+      const x = Math.max(n.w / 2, p.x + drag.dx);
       const y = Math.max(NODE_H / 2, p.y + drag.dy);
       pos[drag.name] = { x, y };
       drag.g.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)})`);
-      if (y + NODE_H > H) { H = y + NODE_H; svg.setAttribute('viewBox', `0 0 ${W} ${H}`); setSize(); }
+      let grow = false;
+      if (y + NODE_H > H) { H = y + NODE_H; grow = true; }
+      if (x + n.w / 2 + EDGE_PAD > CW) { CW = x + n.w / 2 + EDGE_PAD; grow = true; }
+      if (grow) setSize();
       redraw(drag.name);
     });
     const end = ev => {
@@ -417,11 +456,11 @@
       } else if (tap) select(d.name === selName ? null : d.name);
       else focus(selName);
     };
-    svg.addEventListener('pointerup', end);
-    svg.addEventListener('pointercancel', end);
-    svg.addEventListener('pointerleave', ev => { if (!drag && ev.pointerType === 'mouse') { focus(selName); if (opts.onHover) opts.onHover(null); } });
+    view.addEventListener('pointerup', end);
+    view.addEventListener('pointercancel', end);
+    view.addEventListener('pointerleave', ev => { if (!drag && ev.pointerType === 'mouse') { focus(selName); if (opts.onHover) opts.onHover(null); } });
     // 長押しで出るメニュー（Android）を出さない
-    svg.addEventListener('contextmenu', ev => ev.preventDefault());
+    view.addEventListener('contextmenu', ev => ev.preventDefault());
 
     rootEl.querySelector('.map-legend').addEventListener('change', ev => {
       const t = ev.target.dataset.type;
