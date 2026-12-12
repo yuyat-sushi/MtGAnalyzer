@@ -88,7 +88,7 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   const has = (from, to, type) => edges.some(e => e.from.split(' // ')[0] === from && e.to.split(' // ')[0] === to && e.type === type);
   const yes = (from, to, type, todo) => check('ウェブマップ', `${from} → ${to}（${type}）`, has(from, to, type), '', todo);
   const no = (from, to, type) => check('ウェブマップ', `${from} → ${to}（${type}）は結ばない`, !has(from, to, type));
-  // マナの噛み合い
+  // マナ基盤
   yes('Sacred Foundry', 'Arena of Glory', 'mana'); yes('Mountain', 'Arena of Glory', 'mana'); yes('Elegant Parlor', 'Arena of Glory', 'mana');
   yes('Plains', 'Glacial Fortress', 'mana'); no('Mountain', 'Glacial Fortress', 'mana');
   yes("Urza's Mine", "Urza's Tower", 'mana');

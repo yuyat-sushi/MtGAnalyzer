@@ -14,9 +14,9 @@
   const TYPES = [
     { id: 'search', label: 'サーチ・アクセス', color: '#4c9be8', directed: true },
     { id: 'cost', label: 'コスト軽減', color: '#e8a33c', directed: true },
-    { id: 'mana', label: 'マナの噛み合い', color: '#3fb27f', directed: true },
+    { id: 'mana', label: 'マナ基盤', color: '#3fb27f', directed: true },
     { id: 'token', label: 'トークンと生け贄', color: '#b072e0', directed: true },
-    { id: 'trigger', label: '誘発の噛み合い', color: '#e0629a', directed: true },
+    { id: 'trigger', label: 'シナジー', color: '#e0629a', directed: true },
     { id: 'energy', label: 'エネルギー', color: '#e6d340', directed: true },
     { id: 'graveyard', label: '墓地', color: '#8a8f9c', directed: true },
     { id: 'combo', label: 'コンボ', color: '#e5484d', directed: false }
@@ -315,7 +315,7 @@
         if (hits.length > BROAD * 2) addBroad(e.name, `呪文を軽くする（${hits.length}種）`);
         else hits.forEach(x => add(e.name, x.name, 'cost', '呪文を軽くする'));
       }
-      // ---- マナの噛み合い ----
+      // ---- マナ基盤 ----
       if (f.untapTapped) linkFrom(e.name, cards.filter(x => F.get(x.name).entersTapped || F.get(x.name).bounceLand), 'mana', 'タップ状態で出てもすぐ使える');
       if (f.devotion) {
         const cols = devotionColors(f.devotion);
@@ -343,7 +343,7 @@
         const src = k === 'creature' ? tokenMakers('creature') : k === 'artifact' ? tokenMakers('artifact') : k === 'land' ? [] : cards.filter(x => F.get(x.name).tokens.length);
         src.forEach(x => add(x.name, e.name, 'token', `生け贄にする（${{ creature: 'クリーチャー', artifact: 'アーティファクト', permanent: 'パーマネント', token: 'トークン', 'nonland permanent': 'パーマネント' }[k] || k}）`));
       }
-      // ---- 誘発の噛み合い ----
+      // ---- シナジー ----
       for (const k of new Set(f.etbPayoff)) {
         const tk = k === 'creature' ? 'creature' : k === 'artifact' ? 'artifact' : null;
         const all = cards.filter(x => (k === 'permanent' ? isPermanent(x.card) : isType(x.card, k[0].toUpperCase() + k.slice(1))) || (tk && F.get(x.name).tokens.includes(tk)));
