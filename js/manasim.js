@@ -807,8 +807,10 @@
       info.scapeshift = !land && /sacrifice any number of lands/i.test(frontOracle(c)); // 一人回しでは唱えない（未対応）
       info.gsz = !land && /search your library for a green creature card with mana value X or less[^.]*onto the battlefield/i.test(frontOracle(c));
       // 上 N 枚からパーマネントを1枚手札に（Malevolent Rumble）
-      const dp = !land && frontOracle(c).match(/look at the top (\w+) cards of your library\. You may reveal a permanent card from among them and put it into your hand/i);
+      // 今の Oracle は「Reveal the top four cards of your library. You may put a permanent card from among them into your hand. Put the rest into your graveyard.」
+      const dp = !land && frontOracle(c).match(/(?:look at|reveal) the top (\w+) cards of your library\. You may (?:reveal a permanent card from among them and put it|put a permanent card from among them) into your hand/i);
       info.digPerm = dp ? num(dp[1].toLowerCase()) : 0;
+      info.digPermGy = !!info.digPerm && /\bPut the rest into your graveyard\b/i.test(frontOracle(c));
       if (info.digPerm) info.dig = null;
       // 変成（Tolaria West）: 手札から捨てて、同じMVのカードを探す
       const tm = frontOracle(c).match(/Transmute ((?:\{[^}]+\})+)/i);
@@ -872,6 +874,16 @@
       info.recast = land ? null : /\bcast spells from your graveyard\b/i.test(frontOracle(c)) ? 'all' : /\binstant and sorcery cards? in your graveyard gains? flashback\b/i.test(frontOracle(c)) ? 'is' : null;
       // tutorHand: 好きなカードを手札に持ってくる（Demonic Tutor・Infernal Tutor の暗黒）
       info.tutorHand = !land && !info.tutorCast && /\bsearch your library for a card, (?:reveal it, )?put (?:that card|it) into your hand\b/i.test(frontOracle(c));
+      // 暗黒（Infernal Tutor）: 手札が0枚のときだけ好きなカードを探せる。手札を空にするには Lion's Eye Diamond を対応して割るか、ほかのカードを使い切る
+      info.hellbent = info.tutorHand && /\bHellbent\b[^\n]*\bno cards in hand\b/i.test(frontOracle(c));
+      // マナ・アーティファクトの条件: 金属術（Mox Opal: アーティファクト3つ以上）、刻印（Chrome Mox: 手札の土地でない・アーティファクトでないカードを追放し、その色を出す）
+      if (info.rock) {
+        info.rock.metal = /\bMetalcraft\b|\bthree or more artifacts\b/i.test(frontOracle(c));
+        info.rock.imprint = /\bexiled card's colors?\b/i.test(frontOracle(c));
+      }
+      // スレッショルドで増える儀式（Cabal Ritual: 墓地7枚以上で {B}{B}{B}{B}{B}）。増える分
+      const th = !land && info.fast && info.fast.hand && info.fast.hand.kind === 'ritual' && frontOracle(c).match(/\bThreshold\b[^\n]*?Add ((?:\{[^}]+\})+) instead/i);
+      info.thresh = th ? Math.max(0, (th[1].split('}').length - 1) - (c.cmc || 0) - info.fast.hand.amt) : 0;
       // tutorFind: 色・種類つきで手札に持ってくるサーチ（Merchant Scroll: 青いインスタント）。{ color, type }
       const tf = !land && !info.tutorCast && !info.tutorHand && frontOracle(c).match(/\bsearch your library for an? (?:(white|blue|black|red|green) )?(instant|sorcery|artifact|creature|enchantment|planeswalker) card, (?:reveal (?:it|that card), )?put (?:that card|it) into your hand\b/i);
       info.tutorFind = tf ? { color: tf[1] ? COLOR_WORDS[tf[1].toLowerCase()] : null, type: tf[2][0].toUpperCase() + tf[2].slice(1).toLowerCase() } : null;
@@ -887,6 +899,8 @@
       // wish: ゲームの外（サイドボード）からカードを持ってくる（Burning Wish: ソーサリー ／ Cunning Wish: インスタント ／ Wish: なんでも）
       const wm = !land && frontOracle(c).match(/reveal an? (\w+) card you own from outside the game and put it into your hand/i);
       info.wish = wm ? wm[1].toLowerCase() : (!land && /you may play a card you own from outside the game this turn/i.test(frontOracle(c)) ? 'any' : null);
+      // Extrapolate the Impossible: 違う名前の2枚を見せ、相手が選んだ1枚を手札に（'pick2'。相手は弱いほうを選ぶ）
+      if (!info.wish && !land && /reveal exactly two cards you own with different names from outside the game\. An opponent chooses one/i.test(frontOracle(c))) info.wish = 'pick2';
       // 土地のアンタップ（Frantic Search: 3、Snap: 2、Time Spiral: 6、Turnabout: すべて）
       const ut = !land && frontOracle(c).match(/\buntap up to (\w+) lands\b|\buntap all (?:tapped )?lands you control\b|\buntap all tapped permanents of (?:that|the chosen) type\b/i);
       info.untapLands = ut ? (ut[1] ? num(ut[1].toLowerCase()) : 99) : 0;
@@ -1383,6 +1397,19 @@
     };
     const missingTron = () => tron.filter(t => !bf.some(l => l.p.every || l.p.typeStr.includes(t)) && !hand.some(c => c.land && (c.p.every || c.p.typeStr.includes(t))));
     const missingOnBf = () => tron.filter(t => !bf.some(l => l.p.every || l.p.typeStr.includes(t)));
+    // Chrome Mox で刻印するカード: 手札では使えないもの（素引きした Gaea's Will）→ 構える妨害の重複 → 軽い呪文の順。
+    // ストームの燃料・勝ち手段・サーチは刻印しない
+    const imprintPick = mox => {
+      const ok = hand.filter(x => x !== mox && !x.land && !x.rock && !/\bArtifact\b/.test(frontType(x.card)) && (x.card.colors || []).length);
+      const score = x => {
+        if (x.noCost && x.susp) return 100;
+        if (x.stormRole || (x.fast && x.fast.hand) || x.tutorHand || x.tutorCast || x.adNaus || x.key) return -100;
+        if (x.disrupt || x.handAttack) return 20 - costN(x);
+        return 10 - costN(x);
+      };
+      const best = ok.map(x => ({ x, s: score(x) })).filter(o => o.s > -100).sort((a, b) => b.s - a.s)[0];
+      return best ? best.x : null;
+    };
     const value = c => {
       if (c.land) {
         if (tron.length && missingTron().some(t => c.p.every || c.p.typeStr.includes(t))) return 3;
@@ -1395,10 +1422,13 @@
     };
 
     // ---- マナの支払い ----
+    // マナを出せるパーマネントか（召喚酔いでない・金属術はアーティファクト3つ以上）
+    const rockOn = r => !r.sick && !(r.metal && countFor('artifact') < 3);
     const sources = () => {
       const out = [];
       bf.forEach(l => { if (!l.sick) out.push({ ref: l, amt: landMana(l.p, bf, l) - l.used, colors: landColors(l, bf) }); });
-      rocks.forEach(r => { if (!r.sick) out.push({ ref: r, amt: r.amt - r.used, colors: r.colors }); });
+      // 金属術（Mox Opal）はアーティファクトが3つ以上あるときだけ
+      rocks.forEach(r => { if (rockOn(r)) out.push({ ref: r, amt: r.amt - r.used, colors: r.colors }); });
       if (floated) out.push({ ref: floated, amt: floated.amt - floated.used, colors: ['W', 'U', 'B', 'R', 'G'] });
       // 即席マナは最後に使う（宝物、手札のエルフの指導霊・Lotus Petal・儀式）
       if (pool.n - pool.used > 0) out.push({ ref: pool, amt: pool.n - pool.used, colors: ['W', 'U', 'B', 'R', 'G'], fast: true });
@@ -1982,12 +2012,16 @@
           if (x.perm && x.perm.amulet) return untapFx.amulet ? 3 : 50;
           if (x.perm && (x.perm.extraDrops || x.perm.putLand)) return 30;
           if (x.land) return landsInHand() ? 4 : 40;
+          // ストームのデッキ: 決めに行くターンのマナ（Lion's Eye Diamond・Lotus Petal・Mox）を土地より優先（手札に土地があるとき）
+          if (deck.stormDeck && ((x.fast && x.fast.hand) || x.rock)) return (x.led ? 12 : 10) + (x.fast && x.fast.hand ? x.fast.hand.amt : 0);
           return x.cmc;
         };
         let bi = -1, bv = -1;
         top.forEach((x, i) => { const v = sc2(x); if (v > bv) { bv = v; bi = i; } });
         if (bi >= 0 && bv >= 0) hand.push(top.splice(bi, 1)[0]);
-        lib.push(...top);
+        // 残りは墓地へ（今の Malevolent Rumble）か、ライブラリーの下へ
+        if (rb.digPermGy) top.forEach(x => { gy.n++; if (!x.land && /\b(Instant|Sorcery)\b/.test(frontType(x.card))) { gy.is++; gyList.push(x); } });
+        else lib.push(...top);
         return true;
       }
       // 1e. Tolaria West の変成: 目標を確定できるほかの手段がなく、置ける土地がほかにあるとき、捨てて Summoner's Pact（MV0）を探す
@@ -2030,16 +2064,24 @@
       // 3. マナを出すパーマネント
       // Mox Diamond は土地を1枚捨てる。このターンに置く土地とは別に捨てられる土地があるときだけ
       const moxOk = c => !c.moxD || hand.filter(x => x.land).length > (landDrop ? 1 : 0);
-      const rc = hand.find(c => c.rock && moxOk(c) && canPay(effCost(c)));
+      // Chrome Mox は刻印するカード（土地でもアーティファクトでもない色のあるカード）があるときだけ。ストームのデッキの Mox Opal は決めに行くターンまで持っておく（stormHold）
+      // 伝説のマナ・アーティファクト（Mox Opal）は2枚目を出さない（レジェンド・ルール）
+      const legendOut = c => /\bLegendary\b/.test(frontType(c.card)) && rocks.some(r => r.name === c.name);
+      const rc = hand.find(c => c.rock && !c.stormHold && moxOk(c) && !legendOut(c) && (!c.rock.imprint || imprintPick(c)) && canPay(effCost(c)));
       if (rc && rc.moxD) {
         const ls = hand.filter(x => x.land); let worst = ls[0], ws = Infinity;
         ls.forEach(x => { const sc = scoreLand(x); if (sc < ws) { ws = sc; worst = x; } });
         fromHand(worst, 'Mox Diamond'); gy.n++;
       }
-      if (rc) { castFromHand(rc); rocks.push({ amt: rc.rock.amt, colors: rc.rock.colors, sick: rc.rock.creature, used: 0 }); return true; }
+      if (rc) {
+        let colors = rc.rock.colors;
+        if (rc.rock.imprint) { const x = imprintPick(rc); fromHand(x, '刻印'); colors = (x.card.colors || []).slice(); }
+        castFromHand(rc); rocks.push({ name: rc.name, amt: rc.rock.amt, colors, sick: rc.rock.creature, used: 0, metal: !!rc.rock.metal }); return true;
+      }
       // 4. 土地がないときの占術・キャントリップ
       // 妨害のドローは、軽いもの（2マナ以下: Prismari Charm など）は今までどおりキャントリップとして唱え、重いものは構える
-      const digs = hand.filter(c => c.dig && !c.search && (!c.stormHold || (c.jeska && oppHand() <= costN(c))) && !(c.disrupt && costN(c) > 2) && (c.dig.draw || c.dig.scry || c.dig.dig || c.dig.impulse) && !(c.needOwnCreature && !board.creatures.length) && (canPay(effCost(c)) || altOpt(c)));
+      // マナ・コストのないカード（Ancestral Vision）は手札から唱えられない（待機は別の手順）
+      const digs = hand.filter(c => c.dig && !c.noCost && !c.search && (!c.stormHold || (c.jeska && oppHand() <= costN(c))) && !(c.disrupt && costN(c) > 2) && (c.dig.draw || c.dig.scry || c.dig.dig || c.dig.impulse) && !(c.needOwnCreature && !board.creatures.length) && (canPay(effCost(c)) || altOpt(c)));
       const castDig = (c, alt) => {
         castFromHand(c, alt !== undefined ? alt : canPay(effCost(c)) ? null : altOpt(c));
         const d = c.dig;
@@ -2188,7 +2230,7 @@
       breachLoop = false;
       necroExile();
       const srcs = sources();
-      const st = { R: srcs.reduce((s, x) => s + x.amt, 0), led: 0, n: spellsNow, cols: new Set(srcs.flatMap(x => x.colors)) };
+      const st = { R: srcs.reduce((s, x) => s + x.amt, 0), led: 0, ledN: 0, n: spellsNow, cols: new Set(srcs.flatMap(x => x.colors)) };
       const addCols = cs => cs.forEach(k => st.cols.add(k));
       const okCol = c => colPips(c).every(k => st.cols.has(k));
       const h = hand.filter(c => !c.land);
@@ -2208,7 +2250,9 @@
         if (c.tide) return { R: R - costN(c) + Math.max(0, bf.filter(l => !l.sick && !l.used && (l.p.every || l.p.typeStr.includes(c.tide))).length - 1), n: 1 };
         // 土地のアンタップ（Frantic Search・Snap・Turnabout）: 戻る土地の数だけ増える（Snap は自分のクリーチャーが要る）
         if (c.untapLands) { if (c.needOwnCreature && !board.creatures.length) return null; return { R: R - costN(c) + Math.min(c.untapLands, bf.filter(l => !l.sick).length), n: 1 }; }
-        return { R: R + (fh ? fh.amt : 0), n: 1 };
+        // スレッショルド（Cabal Ritual）: 墓地が7枚以上なら増える（このターンに使った儀式・Petal も墓地に行く）
+        const th = c.thresh && gy.n + used.length >= 7 ? c.thresh : 0;
+        return { R: R + (fh ? fh.amt : 0) + th, n: 1 };
       };
       const burn = (list, onUse) => {
         let pend = list.slice();
@@ -2217,13 +2261,23 @@
           for (const c of byCost(pend)) {
             const r = fuel(c, st.R);
             if (!r) continue;
-            st.R = r.R; st.n += r.n; st.led += r.led || 0;
+            st.R = r.R; st.n += r.n; st.led += r.led || 0; if (c.led) st.ledN++;
             addCols(c.fast && c.fast.hand ? c.fast.hand.colors : c.tide ? ['U'] : c.jeska ? ['R'] : ['W', 'U', 'B', 'R', 'G']);
             pend.splice(pend.indexOf(c), 1); onUse(c); progress = true;
           }
         }
       };
       burn(h.filter(isFuel), c => used.push(c));
+      // Mox Opal（金属術。ストームのデッキでは決めに行くターンまで持っている）: 唱えてストーム1つ。
+      // このターンの Petal・LED が戦場にあるうちにタップすれば、アーティファクト3つ以上でマナが出る（伝説なので1枚だけ）
+      const metalCast = () => {
+        const m = h.find(c => c.rock && c.rock.metal && c.stormHold);
+        if (!m) return;
+        h.splice(h.indexOf(m), 1); st.n++;
+        const arts = countFor('artifact') + used.filter(c => c.fast && c.fast.hand && c.fast.hand.kind === 'petal').length + 1;
+        if (arts >= 3) { st.R += m.rock.amt; addCols(m.rock.colors); }
+      };
+      metalCast();
       // 大量ドロー（ライブラリーは見るだけで動かさない）: 引いた儀式・Petal はそのまま使い、勝ち手段も撃ち方に入る
       let li = 0;
       const pull = x => { if (!x.land) h.push(x); return x; };
@@ -2312,7 +2366,8 @@
       if (sc) routes.push({ need: costN(sc), pips: colPips(sc), add: 0, by: null });
       const lf = byCost(libShots)[0];
       if (lf) {
-        h.filter(c => c.tutorHand).forEach(t => routes.push({ need: costN(t) + costN(lf), pips: [...colPips(t), ...colPips(lf)], add: 1, by: t }));
+        // 暗黒（Infernal Tutor）は手札が0枚で解決する必要がある（hb）。LED を対応して割れば手札を捨てられる
+        h.filter(c => c.tutorHand).forEach(t => routes.push({ need: costN(t) + costN(lf), pips: [...colPips(t), ...colPips(lf)], add: 1, by: t, hb: !!t.hellbent }));
         // 色・種類つきのサーチ（Merchant Scroll で Brain Freeze）
         h.filter(c => c.tutorFind).forEach(t => { const x = byCost(libShots.filter(y => findOk(t.tutorFind, y)))[0]; if (x) routes.push({ need: costN(t) + costN(x), pips: [...colPips(t), ...colPips(x)], add: 1, by: t }); });
         h.filter(c => c.tutorCast).forEach(t => {
@@ -2320,13 +2375,67 @@
           routes.push(free != null ? { need: costN(t) + free, pips: colPips(t), add: 1, by: t } : { need: costN(t) + costN(lf), pips: [...colPips(t), ...colPips(lf)], add: 1, by: t });
         });
       }
+      // Extrapolate the Impossible（pick2）: 違う名前の2枚（勝ち手段・交換でタダで唱えるサーチ）を見せ、相手は重いほうを渡す
+      h.filter(c => c.wish === 'pick2').forEach(w => {
+        const op = [];
+        deck.sideShots.forEach(x => op.push({ name: x.name, need: costN(x), pips: colPips(x), add: 0 }));
+        deck.sideTutors.forEach(x => {
+          const bc = bargainCost(x);
+          if (bc != null && libShots.some(y => Math.round(y.cmc) <= x.tutorCast.mvMax)) op.push({ name: x.name, need: costN(x) + bc, pips: colPips(x), add: 1 });
+        });
+        const byName = new Map();
+        op.sort((a, b) => a.need - b.need).forEach(o => { if (!byName.has(o.name)) byName.set(o.name, o); });
+        const two = [...byName.values()].slice(0, 2);
+        if (two.length < 2) return;
+        const worse = two[1].need > two[0].need || (two[1].need === two[0].need && two[1].add < two[0].add) ? two[1] : two[0];
+        routes.push({ need: costN(w) + worse.need, pips: [...colPips(w), ...worse.pips], add: 1 + worse.add, by: w });
+      });
       // Wish でサイドボードから持ってくる
-      h.filter(c => c.wish).forEach(w => {
+      h.filter(c => c.wish && c.wish !== 'pick2').forEach(w => {
         const s0 = byCost(deck.sideShots.filter(x => deck.wishOk(w.wish, x)))[0];
         if (s0) routes.push({ need: costN(w) + costN(s0), pips: [...colPips(w), ...colPips(s0)], add: 1, by: w });
       });
-      if (!routes.length) return null;
-      const route = routes.sort((a, b) => a.need - b.need)[0];
+      // Infernal Tutor（暗黒）→ Beseech the Mirror（交換）→ Gaea's Will → 墓地から唱え直す → 墓地の Infernal Tutor（暗黒）で勝ち手段（2026-12-13 合意）。
+      // 手札は LED を Tutor に対応して割って捨てる（手札がほかに残っていなければ LED は要らない）。LED のマナはそのあとの支払いに使える。
+      // 捨てた手札・このターンの儀式・Petal・LED・墓地のインスタント・ソーサリーを1枚1回ずつ唱え直す
+      const gwChain = () => {
+        const t = byCost(h.filter(c => c.tutorHand && c.hellbent && okCol(c)))[0];
+        const bs = t && lib.find(x => x.tutorCast && x.tutorCast.bargain);
+        const gw = bs && lib.find(x => x.recast === 'all' && x.noCost && Math.round(x.cmc || 0) <= bs.tutorCast.mvMax);
+        if (!t || !bs || !gw || !lf) return null;
+        const rest = h.filter(c => c !== t && !used.includes(c));
+        if (!st.ledN && (rest.length || landsInHand())) return null;
+        const bc = bargainCost(bs);
+        if (bc == null || st.R < costN(t)) return null;
+        let R = st.R - costN(t) + st.led - costN(bs) - bc, n = 3; // Tutor・Beseech・Gaea's Will
+        if (R < 0) return null;
+        const pool0 = [...used.filter(c => !(c.fast && c.fast.hand && c.fast.hand.kind === 'exile')), ...gyList, ...rest].filter(c => !c.land && !c.noCost);
+        const finalNeed = costN(t) + costN(lf); // 墓地の Infernal Tutor（手札0枚）→ 勝ち手段
+        const arts = () => countFor('artifact');
+        let artsNow = arts();
+        let pend = pool0.filter(c => isFuel(c) || (c.rock && !c.rock.creature));
+        for (let progress = true; progress;) {
+          progress = false;
+          for (const c of byCost(pend)) {
+            const fh = c.fast && c.fast.hand;
+            if (c.led) { R += fh.amt; artsNow++; }
+            else if (c.rock && !fh) { if (R < costN(c)) continue; artsNow++; R += (c.rock.metal && artsNow < 3 ? 0 : c.rock.amt) - costN(c); }
+            else { const r = fuel(c, R); if (!r) continue; R = r.R; if (fh && fh.kind === 'petal') artsNow++; }
+            n++; pend.splice(pend.indexOf(c), 1); progress = true;
+          }
+        }
+        for (const c of byCost(pool0.filter(c => !pend.includes(c) && !isFuel(c) && !(c.rock && !c.rock.creature) && c.stormRole !== 'finish'))) {
+          if (R - costN(c) < finalNeed) break;
+          R -= costN(c); n++;
+        }
+        if (R < finalNeed) return null;
+        return st.n + n + 1;
+      };
+      const chainRes = gwChain();
+      if (!routes.length) return chainRes;
+      // 暗黒の撃ち方は、LED を割れないときは後回し（ほかの撃ち方があればそちら）
+      const route = routes.sort((a, b) => ((a.hb && !st.ledN) - (b.hb && !st.ledN)) || a.need - b.need)[0];
+      const castNow = new Set(); // 手札から唱えたカード（暗黒の判定用）
       // 墓地から唱え直す: このターンの儀式・Petal と、それまでに墓地に置いたインスタント・ソーサリー
       const recast = (scope, cost, add) => {
         let R = st.R - cost, n = add;
@@ -2342,14 +2451,14 @@
       };
       const opts = [];
       if (recastNow) opts.push(recast(recastNow, 0, 0));
-      h.filter(c => c.recast && !c.noCost && okCol(c)).forEach(c => opts.push(recast(c.recast, costN(c), 1)));
+      h.filter(c => c.recast && !c.noCost && okCol(c)).forEach(c => { const o = recast(c.recast, costN(c), 1); if (o) o.by = c; opts.push(o); });
       // Beseech the Mirror で Gaea's Will を探してタダで唱える（撃ち方に使っていない Beseech があるとき）
       h.filter(c => c.tutorCast && c !== route.by && okCol(c)).forEach(t => {
         const bc = bargainCost(t);
         if (bc != null && lib.some(x => x.recast === 'all' && Math.round(x.cmc) <= t.tutorCast.mvMax)) opts.push(recast('all', costN(t) + bc, 2));
       });
       const best = opts.filter(o => o && o.R + st.led >= route.need).sort((a, b) => b.n - a.n)[0];
-      if (best) { st.R = best.R; st.n += best.n; }
+      if (best) { st.R = best.R; st.n += best.n; if (best.by) castNow.add(best.by); }
       // 脱出（Underworld Breach）: 追放するのは土地・役に立たないカードから。マナが増える・減らないもの（Black Lotus・Petal・儀式）、
       // 勝ち手段、軽い呪文（2マナ以下）は残して脱出に使う。マナが増えるものから脱出し、そのあと撃つ分を残して軽い呪文でストームを稼ぐ
       if (breachOn) {
@@ -2380,7 +2489,7 @@
       // 手札の残りの呪文（キャントリップ・妨害など）も、撃つ分のマナを残して軽い順に唱える
       for (const c of byCost(h.filter(c => !isFuel(c) && !c.noCost && !STORM_SHOT.includes(c.stormRole) && c !== route.by && !(c.recast && best)))) {
         if (st.R - costN(c) + st.led < route.need || !okCol(c)) continue;
-        st.R -= costN(c); st.n++;
+        st.R -= costN(c); st.n++; castNow.add(c);
       }
       // 墓地のフラッシュバック（ストームが1つ増えるので、撃つ分のマナを残して唱える）
       const fbN = c => { const k = c.flashback; return k.generic + Object.values(k.pips).reduce((a, b) => a + b, 0); };
@@ -2388,8 +2497,10 @@
         if (st.R - fbN(c) + st.led < route.need) break;
         st.R -= fbN(c); st.n++;
       }
-      if (st.R + st.led < route.need || !route.pips.every(k => st.cols.has(k))) return null;
-      return st.n + route.add;
+      // 暗黒: LED を割らないなら、手札（土地も含む）が撃ち方の Tutor のほかに残っていてはいけない
+      const hbOk = !route.hb || st.ledN > 0 || (!landsInHand() && !h.some(c => c !== route.by && !used.includes(c) && !castNow.has(c)));
+      const res = st.R + st.led < route.need || !route.pips.every(k => st.cols.has(k)) || !hbOk ? null : st.n + route.add;
+      return res == null ? chainRes : chainRes == null ? res : Math.max(res, chainRes);
     };
 
     // 力線: 最初の手札にあれば戦場に置いて始める
@@ -2481,7 +2592,7 @@
       if (au && hand.filter(c => !impulse.has(c)).length > 7) au.over7++;
       g.oppCast.push(oppCastTotal);
       // 集計: 出せるマナ（使った分も含む）、何もできなかったか、使い残し、妨害を構えられたか
-      const total = manaOf(bf) + rocks.reduce((s, r) => s + (r.sick ? 0 : r.amt), 0) + (floated ? floated.amt : 0);
+      const total = manaOf(bf) + rocks.reduce((s, r) => s + (rockOn(r) ? r.amt : 0), 0) + (floated ? floated.amt : 0);
       const left = sources().filter(x => !x.fast).reduce((s, x) => s + x.amt, 0);
       // 主力以外の呪文を我慢すれば構えられたか（使ったマナを好きな色で戻して判定する近似）
       if (otherSpent) floated = { amt: (floated ? floated.amt - floated.used : 0) + otherSpent, used: 0 };
@@ -2505,7 +2616,7 @@
         artifact: board.artifact, enchantment: board.enchantment, planeswalker: board.planeswalker
       });
       // 土地: 枚数・基本土地・名前と、土地への対策が効いたときのマナ（元のプロフィールで計算）
-      const rockMana = rocks.reduce((s, r) => s + (r.sick ? 0 : r.amt), 0);
+      const rockMana = rocks.reduce((s, r) => s + (rockOn(r) ? r.amt : 0), 0);
       const origBf = bf.map(l => ({ p: l.orig || l.p, sick: l.sick, condOn: l.condOn, dev: l.dev }));
       const isBasic = l => /\bBasic\b/.test(l.p.typeStr);
       const live = origBf.filter(l => !l.sick);
@@ -2567,7 +2678,7 @@
       // 色ごとに出せるマナ（その色だけを出すとしたときの最大。土地とマナを出すパーマネント）
       const cm = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
       bf.forEach(l => { if (l.sick) return; const a = landMana(l.p, bf, l); landColors(l, bf).forEach(k => { cm[k] += a; }); });
-      rocks.forEach(r => { if (!r.sick) r.colors.forEach(k => { cm[k] += r.amt; }); });
+      rocks.forEach(r => { if (rockOn(r)) r.colors.forEach(k => { cm[k] += r.amt; }); });
       g.colorMana.push(cm);
       g.unused.push(held ? 0 : left);
       g.held.push(held);
@@ -2809,13 +2920,17 @@
     deck.stormNoBlock = [...new Set(deck.cards.filter(c => c.stormRole && /\bcan't block\b/i.test(frontOracle(c.card))).map(c => c.name))];
     // ストームで勝つデッキ（勝ち手段・始動役・エンジンのストームのカードがある）は、儀式・サーチ・唱え直しを決めに行くターンまで溜める
     // サイドボードの勝ち手段・エンジンのストームのカード（Wish で持ってくる）
-    const wishOk = (w, x) => w === 'any' || (w === 'noncreature' ? !x.creature : new RegExp(`\\b${w}\\b`, 'i').test(frontType(x.card)));
+    const wishOk = (w, x) => w === 'any' || w === 'pick2' || (w === 'noncreature' ? !x.creature : new RegExp(`\\b${w}\\b`, 'i').test(frontType(x.card)));
     const side = (opts.side || []).filter(e => e.card && e.qty > 0);
-    const sideCards = side.length ? prepare(side.map(e => ({ qty: 1, card: e.card, cat: 'x' })), []).cards.filter(x => x.stormRole === 'finish' || x.stormRole === 'engine') : [];
+    const sidePrep = side.length ? prepare(side.map(e => ({ qty: 1, card: e.card, cat: 'x' })), []).cards : [];
+    const sideCards = sidePrep.filter(x => x.stormRole === 'finish' || x.stormRole === 'engine');
     deck.sideShots = deck.cards.some(c => c.wish) ? sideCards.filter(x => deck.cards.some(c => c.wish && wishOk(c.wish, x))) : [];
+    // Extrapolate the Impossible（pick2）: サイドの勝ち手段に加えて、交換でタダで唱えるサーチ（Beseech the Mirror）も見せられる。違う名前が2枚そろえば使える
+    deck.sideTutors = deck.cards.some(c => c.wish === 'pick2') ? sidePrep.filter(x => x.tutorCast) : [];
+    deck.pick2Ok = new Set([...deck.sideShots, ...deck.sideTutors].map(x => x.name)).size >= 2;
     deck.wishOk = wishOk;
     deck.stormDeck = deck.cards.some(c => STORM_SHOT.includes(c.stormRole)) || deck.sideShots.length > 0;
-    deck.cards.forEach(c => { c.stormHold = deck.stormDeck && !c.land && !!((c.fast && c.fast.hand) || c.tutorCast || c.tutorHand || (c.recast && !c.noCost) || c.manaNeutral || c.tide || c.untapLands || c.jeska || c.adNaus || c.wheel || c.breach || c.tutorFind || c.gifts || (c.wish && deck.sideShots.length)); });
+    deck.cards.forEach(c => { c.stormHold = deck.stormDeck && !c.land && !!((c.fast && c.fast.hand) || c.tutorCast || c.tutorHand || (c.recast && !c.noCost) || c.manaNeutral || c.tide || c.untapLands || c.jeska || c.adNaus || c.wheel || c.breach || c.tutorFind || c.gifts || (c.rock && c.rock.metal) || (c.wish && (c.wish === 'pick2' ? deck.pick2Ok : deck.sideShots.length))); });
     deck.hasBreach = deck.stormDeck && deck.cards.some(c => c.breach);
     // 墓地から唱え直すカード（Gaea's Will）を素引きした手札かどうかで、ストームの結果を分けて出す
     deck.gwNames = deck.stormDeck ? [...new Set(deck.cards.filter(c => c.recast && c.noCost).map(c => c.name))] : [];
@@ -2958,7 +3073,7 @@
       if (ks.length) r.push('パーマネント: ' + ks.join('・'));
     }
     if ((i.trigs || []).length) r.push('誘発: ' + i.trigs.map(t => `${t.when}${t.draw ? ` 引く${t.draw}` : ''}${t.discard ? ` 捨てる${t.discard}` : ''}${t.life ? ` ライフ${t.life}` : ''}`).join('・'));
-    const flags = ['tutorFind', 'tutorHand', 'tutorCast', 'pact', 'gsz', 'transmute', 'wish', 'gifts', 'scapeshift', 'cascade', 'discover', 'susp', 'noCost', 'flashback', 'recast', 'breach', 'storm', 'stormRole', 'wheel', 'adNaus', 'necro', 'jeska', 'tide', 'led', 'leyline', 'extraNow', 'untapLands', 'bargain', 'disrupt', 'impact', 'ld', 'goal', 'selfMill', 'oppGy', 'enabler', 'endTurn', 'riddler', 'moxD', 'handAttack'];
+    const flags = ['tutorFind', 'tutorHand', 'hellbent', 'tutorCast', 'pact', 'gsz', 'transmute', 'wish', 'gifts', 'scapeshift', 'cascade', 'discover', 'susp', 'noCost', 'flashback', 'recast', 'breach', 'storm', 'stormRole', 'wheel', 'adNaus', 'necro', 'jeska', 'tide', 'led', 'leyline', 'extraNow', 'untapLands', 'bargain', 'disrupt', 'impact', 'ld', 'goal', 'selfMill', 'oppGy', 'enabler', 'endTurn', 'riddler', 'moxD', 'handAttack'];
     const on = flags.filter(k => i[k] && !(Array.isArray(i[k]) && !i[k].length)).map(k => k === 'stormRole' ? `stormRole=${i.stormRole}` : k);
     if (on.length) r.push('ほか: ' + on.join(' '));
     return r;
