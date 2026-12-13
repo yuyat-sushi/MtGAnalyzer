@@ -2064,10 +2064,13 @@
       // 3. マナを出すパーマネント
       // Mox Diamond は土地を1枚捨てる。このターンに置く土地とは別に捨てられる土地があるときだけ
       const moxOk = c => !c.moxD || hand.filter(x => x.land).length > (landDrop ? 1 : 0);
-      // Chrome Mox は刻印するカード（土地でもアーティファクトでもない色のあるカード）があるときだけ。ストームのデッキの Mox Opal は決めに行くターンまで持っておく（stormHold）
+      // Chrome Mox は刻印するカード（土地でもアーティファクトでもない色のあるカード）があるときだけ。
+      // Mox Opal（金属術）は出した時点で金属術が成立する（戦場のアーティファクト＋自分で3つ以上）ときだけ出し、成立しなければ手札に残す
+      // （ストームのデッキでは決めに行くターンの見積もりで、その場の Petal・LED と合わせて唱える。2026-12-14 合意）
       // 伝説のマナ・アーティファクト（Mox Opal）は2枚目を出さない（レジェンド・ルール）
       const legendOut = c => /\bLegendary\b/.test(frontType(c.card)) && rocks.some(r => r.name === c.name);
-      const rc = hand.find(c => c.rock && !c.stormHold && moxOk(c) && !legendOut(c) && (!c.rock.imprint || imprintPick(c)) && canPay(effCost(c)));
+      const metalOk = c => !c.rock.metal || countFor('artifact') + 1 >= 3;
+      const rc = hand.find(c => c.rock && !c.stormHold && moxOk(c) && !legendOut(c) && metalOk(c) && (!c.rock.imprint || imprintPick(c)) && canPay(effCost(c)));
       if (rc && rc.moxD) {
         const ls = hand.filter(x => x.land); let worst = ls[0], ws = Infinity;
         ls.forEach(x => { const sc = scoreLand(x); if (sc < ws) { ws = sc; worst = x; } });
@@ -2268,10 +2271,10 @@
         }
       };
       burn(h.filter(isFuel), c => used.push(c));
-      // Mox Opal（金属術。ストームのデッキでは決めに行くターンまで持っている）: 唱えてストーム1つ。
-      // このターンの Petal・LED が戦場にあるうちにタップすれば、アーティファクト3つ以上でマナが出る（伝説なので1枚だけ）
+      // 手札に残っている Mox Opal（金属術が成立せず出さなかったもの）: 唱えてストーム1つ。
+      // このターンの Petal・LED が戦場にあるうちにタップすれば、アーティファクト3つ以上でマナが出る（伝説なので戦場にない1枚だけ）
       const metalCast = () => {
-        const m = h.find(c => c.rock && c.rock.metal && c.stormHold);
+        const m = h.find(c => c.rock && c.rock.metal && !rocks.some(r => r.name === c.name));
         if (!m) return;
         h.splice(h.indexOf(m), 1); st.n++;
         const arts = countFor('artifact') + used.filter(c => c.fast && c.fast.hand && c.fast.hand.kind === 'petal').length + 1;
@@ -2930,7 +2933,7 @@
     deck.pick2Ok = new Set([...deck.sideShots, ...deck.sideTutors].map(x => x.name)).size >= 2;
     deck.wishOk = wishOk;
     deck.stormDeck = deck.cards.some(c => STORM_SHOT.includes(c.stormRole)) || deck.sideShots.length > 0;
-    deck.cards.forEach(c => { c.stormHold = deck.stormDeck && !c.land && !!((c.fast && c.fast.hand) || c.tutorCast || c.tutorHand || (c.recast && !c.noCost) || c.manaNeutral || c.tide || c.untapLands || c.jeska || c.adNaus || c.wheel || c.breach || c.tutorFind || c.gifts || (c.rock && c.rock.metal) || (c.wish && (c.wish === 'pick2' ? deck.pick2Ok : deck.sideShots.length))); });
+    deck.cards.forEach(c => { c.stormHold = deck.stormDeck && !c.land && !!((c.fast && c.fast.hand) || c.tutorCast || c.tutorHand || (c.recast && !c.noCost) || c.manaNeutral || c.tide || c.untapLands || c.jeska || c.adNaus || c.wheel || c.breach || c.tutorFind || c.gifts || (c.wish && (c.wish === 'pick2' ? deck.pick2Ok : deck.sideShots.length))); });
     deck.hasBreach = deck.stormDeck && deck.cards.some(c => c.breach);
     // 墓地から唱え直すカード（Gaea's Will）を素引きした手札かどうかで、ストームの結果を分けて出す
     deck.gwNames = deck.stormDeck ? [...new Set(deck.cards.filter(c => c.recast && c.noCost).map(c => c.name))] : [];

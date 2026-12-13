@@ -896,6 +896,11 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   const opal = ManaSim.simulate(deck([[4, 'Mox Opal'], [20, 'Swamp'], [36, 'Fireblast']]), { iters: 400, seed: 3 });
   const base = ManaSim.simulate(deck([[20, 'Swamp'], [40, 'Fireblast']]), { iters: 400, seed: 3 });
   check('ANT', 'Mox Opal だけでは金属術が成立せずマナが増えない', Math.abs(opal.play.avg[2] - base.play.avg[2]) < 0.15, JSON.stringify([opal.play.avg[2], base.play.avg[2]]));
+  // 金属術が成立するデッキ（アーティファクトが多いストームのデッキ）では Mox Opal を早めに出してマナを使う（2026-12-14）
+  const artBase = [[12, 'Amulet of Vigor'], [4, 'Tendrils of Agony'], [8, 'Dark Ritual'], [18, 'Swamp']];
+  const artOpal = ManaSim.simulate(deck([...artBase, [4, 'Mox Opal'], [14, 'Fireblast']]), { iters: 400, seed: 9 });
+  const artNone = ManaSim.simulate(deck([...artBase, [18, 'Fireblast']]), { iters: 400, seed: 9 });
+  check('ANT', 'アーティファクトが多いストームのデッキでは Mox Opal を出して4ターン目のマナが増える', artOpal.hasStorm && artOpal.play.avg[3] > artNone.play.avg[3] + 0.15, JSON.stringify([artOpal.play.avg[3], artNone.play.avg[3]]));
   // 刻印: 色のあるカードがなければ Chrome Mox はマナを出さない
   const crNo = ManaSim.simulate(deck([[4, 'Chrome Mox'], [20, 'Wastes'], [36, 'Thought-Knot Seer']]), { iters: 400, seed: 3 });
   const crBase = ManaSim.simulate(deck([[20, 'Wastes'], [40, 'Thought-Knot Seer']]), { iters: 400, seed: 3 });
