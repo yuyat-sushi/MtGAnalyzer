@@ -880,6 +880,55 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   check('ログの指摘', 'サイクリングで引いたカードは「サイクリングで引く」と書く', cl.some(x => /サイクリングで引く/.test(x)), cl.slice(0, 8).join('\n'));
 }
 
+// ---------- ANT の見積もり（2026-12-13）: 暗黒・金属術・刻印・Extrapolate・Gaea's Will の連鎖 ----------
+{
+  const deck = list => list.map(([qty, n, cat]) => ({ qty, card: card(n), cat: cat || (/Land/.test(card(n).typeLine) ? 'land' : 'x') }));
+  const prep = list => ManaSim._test.prepare(deck(list), []).cards;
+  const one = n => prep([[4, n], [4, 'Swamp']]).find(c => c.name === n);
+  eq('ANT', 'Infernal Tutor は暗黒（手札0枚で何でも探せる）', !!(one('Infernal Tutor').tutorHand && one('Infernal Tutor').hellbent), true);
+  eq('ANT', 'Mox Opal は金属術', !!one('Mox Opal').rock.metal, true);
+  eq('ANT', 'Chrome Mox は刻印', !!one('Chrome Mox').rock.imprint, true);
+  eq('ANT', 'Extrapolate the Impossible は2枚から相手が選ぶウィッシュ', one('Extrapolate the Impossible').wish, 'pick2');
+  eq('ANT', 'Malevolent Rumble は上4枚からパーマネントを手札に、残りは墓地', [one('Malevolent Rumble').digPerm, one('Malevolent Rumble').digPermGy], [4, true]);
+  eq('ANT', 'Cabal Ritual はスレッショルドで2つ増える', one('Cabal Ritual').thresh, 2);
+
+  // 金属術: Mox Opal だけではマナが出ない（2枚目は出さない）
+  const opal = ManaSim.simulate(deck([[4, 'Mox Opal'], [20, 'Swamp'], [36, 'Fireblast']]), { iters: 400, seed: 3 });
+  const base = ManaSim.simulate(deck([[20, 'Swamp'], [40, 'Fireblast']]), { iters: 400, seed: 3 });
+  check('ANT', 'Mox Opal だけでは金属術が成立せずマナが増えない', Math.abs(opal.play.avg[2] - base.play.avg[2]) < 0.15, JSON.stringify([opal.play.avg[2], base.play.avg[2]]));
+  // 刻印: 色のあるカードがなければ Chrome Mox はマナを出さない
+  const crNo = ManaSim.simulate(deck([[4, 'Chrome Mox'], [20, 'Wastes'], [36, 'Thought-Knot Seer']]), { iters: 400, seed: 3 });
+  const crBase = ManaSim.simulate(deck([[20, 'Wastes'], [40, 'Thought-Knot Seer']]), { iters: 400, seed: 3 });
+  const crYes = ManaSim.simulate(deck([[4, 'Chrome Mox'], [20, 'Wastes'], [36, 'Fireblast']]), { iters: 400, seed: 3 });
+  check('ANT', 'Chrome Mox は刻印するカードがなければマナを出さない', Math.abs(crNo.play.avg[1] - crBase.play.avg[1]) < 0.15, JSON.stringify([crNo.play.avg[1], crBase.play.avg[1]]));
+  check('ANT', 'Chrome Mox は色のあるカードを刻印してマナを出す', crYes.play.avg[1] > crBase.play.avg[1] + 0.2, JSON.stringify([crYes.play.avg[1], crBase.play.avg[1]]));
+
+  // 暗黒: 手札に唱えられないカード（待機できない Ancestral Vision）が残ると Infernal Tutor で勝ち手段を探せない。LED を割れば探せる
+  const hbList = extra => [[4, 'Infernal Tutor'], [1, 'Tendrils of Agony'], [8, 'Dark Ritual'], [20, 'Swamp'], ...extra];
+  const hbNo = ManaSim.simulate(deck(hbList([[27, 'Ancestral Vision']])), { iters: 400, seed: 5 });
+  const hbLed = ManaSim.simulate(deck(hbList([[4, "Lion's Eye Diamond"], [23, 'Ancestral Vision']])), { iters: 400, seed: 5 });
+  check('ANT', '手札が残ると暗黒で探せない（4ターン目に撃てる率は Tendrils を引いた分だけ）', hbNo.play.storm[3].can < 0.15, JSON.stringify(hbNo.play.storm[3]));
+  check('ANT', 'マナ・コストのない Ancestral Vision は手札から唱えない（待機できなければ持ったまま）', !(hbNo.play.castBy['Ancestral Vision'] || [0, 0, 0, 0])[3], JSON.stringify(hbNo.play.castBy['Ancestral Vision']));
+  check('ANT', 'LED を対応して割れば暗黒で探せる', hbLed.play.storm[3].can > hbNo.play.storm[3].can + 0.1, JSON.stringify([hbLed.play.storm[3].can, hbNo.play.storm[3].can]));
+
+  // Extrapolate the Impossible: 違う名前の勝ち手段が2枚あれば撃ち方になる。1種類だけなら相手はもう片方（勝ち手段でないカード）を渡す
+  const exMain = deck([[4, 'Extrapolate the Impossible'], [8, 'Dark Ritual'], [20, 'Swamp'], [28, 'Fireblast']]);
+  const ex2 = ManaSim.simulate(exMain, { iters: 400, seed: 6, side: deck([[1, 'Tendrils of Agony'], [1, 'Grapeshot']]) });
+  const ex1 = ManaSim.simulate(exMain, { iters: 400, seed: 6, side: deck([[1, 'Tendrils of Agony'], [1, 'Duress']]) });
+  check('ANT', 'Extrapolate は違う名前の勝ち手段2枚で撃ち方になる', ex2.play.storm[3].can > 0.2, JSON.stringify(ex2.play.storm[3]));
+  check('ANT', 'Extrapolate は勝ち手段が1種類だけなら撃ち方にならない', !ex1.hasStorm || !(ex1.play.storm[3].can > 0), JSON.stringify(ex1.play.storm && ex1.play.storm[3]));
+
+  // ANT（ユーザーのリスト）: Infernal Tutor → Beseech → Gaea's Will の連鎖で3ターン目のストームが伸びる
+  const ant = [[4, 'Polluted Delta'], [3, 'Verdant Catacombs'], [1, 'Swamp'], [1, 'Undercity Sewers'], [1, 'Hedge Maze'], [1, 'Underground Sea'], [1, 'Tropical Island'], [1, 'Bayou'], [2, 'Boseiju, Who Endures'],
+    [3, 'Cabal Therapy', 'disrupt'], [2, 'Duress', 'disrupt'], [3, 'Veil of Summer', 'disrupt'], [4, 'Brainstorm'], [4, 'Dark Ritual'], [1, 'Cabal Ritual'], [4, "Lion's Eye Diamond"], [4, 'Lotus Petal'],
+    [3, 'Chrome Mox'], [2, 'Mox Opal'], [4, 'Infernal Tutor'], [3, 'Extrapolate the Impossible'], [2, "Gaea's Will"], [1, 'Beseech the Mirror'], [1, 'Ad Nauseam'], [1, 'Tendrils of Agony'], [3, 'Malevolent Rumble']];
+  const antSide = deck([[1, 'Duress'], [1, 'Thoughtseize'], [1, 'Beseech the Mirror'], [1, 'Tendrils of Agony']]);
+  const withGW = ManaSim.simulate(deck(ant), { iters: 1500, seed: 7, side: antSide });
+  const noGW = ManaSim.simulate(deck(ant.map(([q, n, c]) => n === "Gaea's Will" ? [q, 'Swamp'] : [q, n, c])), { iters: 1500, seed: 7, side: antSide });
+  check('ANT', 'ANT: 3ターン目に動いてストーム8以上が15%以上', withGW.play.storm[2][8] > 0.15, JSON.stringify(withGW.play.storm[2]));
+  check('ANT', 'ANT: Gaea\'s Will の連鎖で3ターン目のストーム8以上が増える', withGW.play.storm[2][8] > noGW.play.storm[2][8] + 0.04, JSON.stringify([withGW.play.storm[2][8], noGW.play.storm[2][8]]));
+}
+
 // ---------- 結果 ----------
 for (const r of results) console.log(r);
 console.log(`\n${pass} passed, ${fail} failed` + (todoFail + todoPass ? `, todo ${todoFail}（通るようになった todo: ${todoPass}）` : ''));
