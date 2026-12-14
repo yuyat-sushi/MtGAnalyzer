@@ -13,6 +13,12 @@
   const mapHidden = new Set(); // ウェブマップで隠している線の種類
   const STORE_MAP_IMAGE = 'mtga.mapImage'; // ウェブマップを画像で描くか（既定は画像）
   let mapImage = (() => { try { return localStorage.getItem(STORE_MAP_IMAGE) !== '0'; } catch (e) { return true; } })();
+  // 表示言語（カード名・テキスト）。最初はブラウザの言語に合わせる
+  const STORE_LANG = 'mtga.lang';
+  let uiLang = (() => {
+    try { const v = localStorage.getItem(STORE_LANG); if (v === 'ja' || v === 'en') return v; } catch (e) { /* noop */ }
+    return /^ja/i.test(navigator.language || '') ? 'ja' : 'en';
+  })();
 
   function blankDeck() {
     return { name: '', format: 'constructed', meta: 'modern', metaArch: 'auto', main: [], side: [] };
@@ -168,7 +174,33 @@
 
   // ---------- 表示ヘルパ ----------
   function displayName(card) {
-    return card.printedName ? `${card.printedName}` : card.name;
+    if (uiLang !== 'ja') return card.name;
+    const j = Scryfall.jaPeek(card.name);
+    return (j && j.n) || card.printedName || card.name;
+  }
+  window.MtgaDisplayName = displayName; // roles.js のアドバイス文でも同じ名前を使う
+
+  // 日本語表示のとき、デッキのカードの日本語名をまとめて取る（取れなかったものは何度も取りに行かない）
+  const jaTried = new Set();
+  let jaPending = false;
+  function ensureJa() {
+    if (uiLang !== 'ja' || jaPending) return;
+    const names = [...new Set([...state.main, ...state.side].filter(e => e.card).map(e => e.card.name))]
+      .filter(n => !jaTried.has(n) && !Scryfall.jaPeek(n));
+    if (!names.length) return;
+    names.forEach(n => jaTried.add(n));
+    jaPending = true;
+    Scryfall.fetchJa(names).catch(() => null).finally(() => { jaPending = false; render(); });
+  }
+  function setLang(lang) {
+    if (lang === uiLang) return;
+    uiLang = lang;
+    try { localStorage.setItem(STORE_LANG, lang); } catch (e) { /* noop */ }
+    renderLangMenu();
+    render();
+  }
+  function renderLangMenu() {
+    document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === uiLang));
   }
   function esc(s) {
     return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -244,6 +276,7 @@
     renderList($('#sideList'), state.side, 'side', false);
     if (mapOpen) drawMap();
     renderAnalysis();
+    ensureJa();
   }
 
   // 比較するフォーマットで今イリーガルなカードを警告する（デッキからは外さない。改定前のリストとの比較やオリジナルデッキの検討を邪魔しないため）
@@ -368,12 +401,12 @@
   function rowHTML(e, zone) {
     const c = e.card;
     const label = c ? displayName(c) : e.name;
-    const sub = c && c.printedName ? `<small>${esc(c.name)}</small>` : '';
+    const sub = c && label !== c.name ? `<small>${esc(c.name)}</small>` : '';
     return `<div class="row ${e.missing ? 'missing' : ''}" data-zone="${zone}" data-name="${esc(e.name)}">
       <div class="qty">
         <button data-act="dec" title="減らす">−</button><span>${e.qty}</span><button data-act="inc" title="増やす">＋</button>
       </div>
-      <div class="name" data-preview>${esc(label)}${sub}${e.missing ? ' <small>(未取得)</small>' : ''}</div>
+      <div class="name" data-preview data-act="roles" title="クリックで詳細">${esc(label)}${sub}${e.missing ? ' <small>(未取得)</small>' : ''}</div>
       <div class="meta">
         ${c ? manaHTML(c.manaCost) : ''}
         <span class="chips" data-act="roles" title="クリックで役割を編集">${c || e.manualRoles ? chipsHTML(e) : ''}</span>
@@ -1341,7 +1374,7 @@
       const autoCat = (e.manualRoles && e.manualRoles.length) ? Roles.categoryOf(Roles.normalizeRoles(e.manualRoles)) : info.cat;
       const manual = !!((e.manualRoles && e.manualRoles.length) || e.manualCat);
       const C = Roles.CAT_MAP[catOf(e)];
-      pop.innerHTML = `<h4>${esc(e.card ? displayName(e.card) : e.name)}</h4>
+      pop.innerHTML = `${cardTextHTML(e)}
         ${tagListHTML(e.card)}
         <div class="pop-now">
           <div class="muted">今の判定${manual ? '<span class="pop-manual">手動で変更中</span>' : ''}</div>
@@ -1364,6 +1397,12 @@
       pop.querySelector('.pop-edit').addEventListener('toggle', ev => { editOpen = ev.target.open; });
     };
     draw();
+    // 日本語のテキストがまだなければ取りに行き、開いたままなら描き直す
+    if (uiLang === 'ja' && e.card) {
+      const j = Scryfall.jaPeek(e.card.name);
+      if (!j || !('tx' in j)) Scryfall.fetchJa([e.card.name]).catch(() => null).then(() => { if (!pop.hidden && popName === name) draw(); });
+    }
+    popName = name;
     const rect = anchor.getBoundingClientRect();
     pop.hidden = false;
     const top = Math.min(window.innerHeight - pop.offsetHeight - 8, rect.bottom + 4);
@@ -1386,7 +1425,31 @@
       const act = ev.target.dataset.pop;
       if (act === 'reset') { e.manualRoles = null; e.manualCat = null; render(); pop.hidden = true; }
       if (act === 'close') pop.hidden = true;
+      if (act === 'zoom' && e.card) { pop.hidden = true; openZoom(e.card, false); }
     };
+  }
+  let popName = null;
+
+  // 詳細の上半分: 画像・カード名・タイプ・テキスト（日本語表示のときは小さく原語版のオラクルも）
+  function cardTextHTML(e) {
+    const c = e.card;
+    if (!c) return `<h4>${esc(e.name)}</h4>`;
+    const txt = s => esc(s || '').replace(/\n/g, '<br>');
+    const label = displayName(c);
+    const j = uiLang === 'ja' ? Scryfall.jaPeek(c.name) : null;
+    let body;
+    if (uiLang !== 'ja') body = `<div class="pop-text">${txt(c.oracle)}</div>`;
+    else if (j && j.tx) body = `<div class="pop-text">${txt(j.tx)}</div><div class="pop-oracle">${txt(c.oracle)}</div>`;
+    else if (j && 'tx' in j) body = `<div class="pop-text">${txt(c.oracle)}</div><div class="muted pop-note">${j.none ? '日本語版なし' : '日本語のテキストなし'}</div>`;
+    else body = `<div class="muted pop-note">日本語のテキストを読み込み中…</div><div class="pop-oracle">${txt(c.oracle)}</div>`;
+    const type = uiLang === 'ja' && j && j.ty ? j.ty : c.typeLine;
+    return `<div class="pop-head">
+        ${c.imgSmall || c.img ? `<img class="pop-thumb" data-pop="zoom" src="${esc(c.imgSmall || c.img)}" alt="" title="画像を拡大">` : ''}
+        <div class="pop-title"><h4>${esc(label)} ${manaHTML(c.manaCost)}</h4>
+          ${label !== c.name ? `<div class="muted pop-en">${esc(c.name)}</div>` : ''}
+          <div class="muted pop-type">${esc(type || '')}</div></div>
+      </div>
+      ${body}`;
   }
 
   // ---------- 検索 ----------
@@ -1498,6 +1561,8 @@
       if (!ev.target.closest('#rolePop') && !ev.target.closest('[data-act="roles"]') && !ev.target.closest('.map-node') && !ev.target.closest('[data-p="edit"]')) $('#rolePop').hidden = true;
     });
     const closeMenus = () => document.querySelectorAll('.menu-pop.open').forEach(m => m.classList.remove('open'));
+    document.querySelectorAll('[data-lang]').forEach(b => { b.onclick = () => { setLang(b.dataset.lang); closeMenus(); }; });
+    renderLangMenu();
 
     $('#btnNew').onclick = () => {
       if ((state.main.length || state.side.length) && !confirm('現在のデッキを破棄して新規作成しますか？')) return;

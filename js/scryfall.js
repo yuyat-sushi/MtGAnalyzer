@@ -132,8 +132,9 @@
   function clearCache() {
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const k = localStorage.key(i);
-      if (k && k.startsWith(CACHE_PREFIX)) localStorage.removeItem(k);
+      if (k && (k.startsWith(CACHE_PREFIX) || k.startsWith(JA_PREFIX))) localStorage.removeItem(k);
     }
+    jaMem.clear();
     aliasIndex = {};
     saveIndex();
   }
@@ -231,6 +232,7 @@
       const card = slim(raw);
       // 日本語版で取れた場合も、英語名をキーにキャッシュ
       cachePut(card, card.printedName);
+      if (card.printedName && !jaPeek(card.name)) jaPut(card.name, { n: card.printedName });
       return card;
     });
   }
@@ -242,7 +244,60 @@
     return (body && body.data) || [];
   }
 
+  // ---------- 日本語版（カード名・印刷されたテキスト） ----------
+  // 英語名をキーに、いちばん新しい日本語版の印刷から取る。日本語版がないカードは none: true で覚えておく
+  const JA_PREFIX = 'mtga.ja.';
+  const JA_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+  const jaMem = new Map();
+  function jaPeek(name) {
+    const k = norm(name);
+    if (jaMem.has(k)) return jaMem.get(k);
+    let e = null;
+    try { e = JSON.parse(localStorage.getItem(JA_PREFIX + k)); } catch (err) { e = null; }
+    if (e && Date.now() - e.at > JA_TTL_MS) e = null;
+    jaMem.set(k, e);
+    return e;
+  }
+  function jaPut(name, e) {
+    const k = norm(name);
+    e.at = Date.now();
+    jaMem.set(k, e);
+    try { localStorage.setItem(JA_PREFIX + k, JSON.stringify(e)); } catch (err) { /* 容量超過は無視 */ }
+  }
+  function jaFromRaw(raw) {
+    const f = raw.card_faces || [];
+    const name = raw.printed_name || f.map(x => x.printed_name).filter(Boolean).join(' // ') || null;
+    const text = raw.printed_text != null ? raw.printed_text : (f.length ? f.map(x => x.printed_text || '').join('\n//\n') : null);
+    const type = raw.printed_type_line || f.map(x => x.printed_type_line).filter(Boolean).join(' // ') || null;
+    return { n: name, tx: text, ty: type };
+  }
+  /** 英語名の配列 → Map(英語名 → { n, tx, ty, none? })。テキストまで持っているものはキャッシュから返す */
+  async function fetchJa(names) {
+    const out = new Map(), need = [];
+    names.forEach(n => { const h = jaPeek(n); if (h && 'tx' in h) out.set(n, h); else need.push(n); });
+    for (let i = 0; i < need.length; i += 15) {
+      const chunk = need.slice(i, i + 15);
+      const q = 'lang:ja (' + chunk.map(n => '!"' + String(n).replace(/"/g, '') + '"').join(' or ') + ')';
+      let url = API + '/cards/search?unique=prints&order=released&dir=desc&include_multilingual=true&q=' + encodeURIComponent(q);
+      const best = new Map();
+      try {
+        for (let page = 0; url && page < 4; page++) {
+          const { status, body } = await enqueue(url);
+          if (status === 404 || !body || !body.data) break;
+          body.data.forEach(raw => { const k = norm(raw.name); if (!best.has(k)) best.set(k, jaFromRaw(raw)); });
+          url = body.has_more ? body.next_page : null;
+        }
+      } catch (err) { console.warn('[scryfall] 日本語版の取得に失敗', err); continue; }
+      chunk.forEach(n => {
+        const e = best.get(norm(n)) || { n: null, tx: null, ty: null, none: true };
+        jaPut(n, e);
+        out.set(n, e);
+      });
+    }
+    return out;
+  }
+
   pruneCache();
 
-  global.Scryfall = { fetchCardsByName, fetchNamed, search, autocomplete, onStats, clearCache, lookupName, setAliases };
+  global.Scryfall = { fetchCardsByName, fetchNamed, search, autocomplete, onStats, clearCache, lookupName, setAliases, fetchJa, jaPeek };
 })(window);

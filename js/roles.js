@@ -7,6 +7,8 @@
 
   // 効果タグ（js/tags.js）。Node.js では require、ブラウザでは window.Tags
   const Tags = (typeof module !== 'undefined' && module.exports) ? require('./tags.js') : global.Tags;
+  // 表示名（アプリの表示言語に合わせる。Node.js では英語名）
+  const dispName = c => (global && typeof global.MtgaDisplayName === 'function') ? global.MtgaDisplayName(c) : (c.printedName || c.name);
 
   // ---------- 大カテゴリ（主な採用理由。1枚につき1つ） ----------
   const CATEGORIES = [
@@ -519,7 +521,7 @@
     for (const e of entries) {
       const roles = e.roles || ['other'];
       roles.forEach(r => { roleCount[r] = (roleCount[r] || 0) + e.qty; });
-      const cname = e.card ? (e.card.printedName || e.card.name) : (e.name || '?');
+      const cname = e.card ? dispName(e.card) : (e.name || '?');
       roles.forEach(r => (roleCards[r] = roleCards[r] || []).push({ name: cname, qty: e.qty, others: roles.filter(x => x !== r) }));
       // 大カテゴリは1枚につき1つなので、合計がデッキ枚数と一致する
       catCount[e.cat || categoryOf(roles)] += e.qty;
@@ -530,7 +532,7 @@
       const isLand = roles.includes('land');
       if (isLand) roles.filter(r => r !== 'land').forEach(r => {
         landRoleCount[r] = (landRoleCount[r] || 0) + e.qty;
-        (landRoleCards[r] = landRoleCards[r] || []).push(c.printedName || c.name);
+        (landRoleCards[r] = landRoleCards[r] || []).push(dispName(c));
       });
       // 土地を探して戦場に出すカードは、デッキ内で探せる土地の色も色源にする
       const spec = fetchSpec(c);
@@ -538,7 +540,7 @@
       if (spec) {
         const tg = fetchTargets(spec, deckLands.filter(x => x !== c));
         tg.forEach(x => (x.producedMana || []).forEach(col => fetchCols.add(col)));
-        if (!tg.length) fetchMiss.push({ name: c.printedName || c.name, need: fetchNeedLabel(spec) });
+        if (!tg.length) fetchMiss.push({ name: dispName(c), need: fetchNeedLabel(spec) });
       }
       if (isLand) {
         lands += e.qty;
