@@ -160,6 +160,18 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--gold-dim); 
   border-radius: var(--radius); padding: 10px; width: 220px; box-shadow: 0 14px 32px rgba(0,0,0,.5);
 }
 .role-pop h4 { margin: 0 0 6px; font-size: 13px; }
+.role-pop .pop-head { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 6px; }
+.role-pop .pop-thumb { width: 56px; border-radius: 4px; cursor: zoom-in; flex: none; }
+.role-pop .pop-title { min-width: 0; }
+.role-pop .pop-title h4 { margin: 0 0 2px; }
+.role-pop .pop-title h4 .mana img { width: 13px; height: 13px; vertical-align: -2px; }
+.role-pop .pop-en, .role-pop .pop-type { font-size: 11px; }
+.role-pop .pop-text { font-size: 12px; line-height: 1.5; margin: 4px 0; }
+.role-pop .pop-oracle { font-size: 10.5px; line-height: 1.45; color: var(--muted); margin: 4px 0 6px; padding-left: 6px; border-left: 2px solid var(--line, rgba(255,255,255,.12)); }
+.role-pop .pop-note { font-size: 11px; }
+.lang-seg { display: flex; gap: 4px; padding: 2px 10px 6px; }
+.menu-pop .lang-seg button { flex: 1; text-align: center; border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
+.menu-pop .lang-seg button.on { border-color: var(--gold); color: var(--gold); }
 .role-pop label { display: flex; align-items: center; gap: 6px; padding: 3px 0; font-size: 13px; cursor: pointer; }
 .role-pop .sw { width: 10px; height: 10px; border-radius: 3px; }
 .role-pop .pop-actions { display: flex; justify-content: space-between; margin-top: 8px; }
@@ -372,7 +384,8 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 .pop-note { font-size: 11px; margin-bottom: 6px; }
 .pop-group { margin-top: 6px; }
 .pop-group-head { font-size: 11px; font-weight: 700; margin-bottom: 2px; }
-.role-pop { width: 260px; }
+.role-pop { width: 300px; }
+@media (max-width: 720px) { .role-pop { width: auto; } }
 .chip.cat-chip { font-weight: 700; }
 .role-pop .pop-cat { align-items: stretch; }
 .tag-detail { font-size: 11px; color: var(--muted); margin-top: 1px; }
