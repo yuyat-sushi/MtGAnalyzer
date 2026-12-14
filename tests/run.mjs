@@ -385,7 +385,15 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   const noGw = ManaSim.simulate(deck([...base, [4, 'Ponder'], [8, 'Ponder']]), { iters: 600 });
   check('唱え直し', "Beseech the Mirror から Gaea's Will で唱え直してストームが増える", at(gw, 3).avg > at(noGw, 3).avg + 0.3, `${at(noGw, 3).avg.toFixed(1)} → ${at(gw, 3).avg.toFixed(1)}`);
   // Gaea's Will の素引きを分けて出す
-  check("Gaea's Willの素引き", '素引きの有無で分けたストームを出す', !!gw.play.stormGW && gw.play.stormGW.names.includes("Gaea's Will") && gw.play.stormGW.share > 0.1 && gw.play.stormGW.nat[3].can != null, gw.play.stormGW && gw.play.stormGW.share.toFixed(2));
+  {
+    const g = gw.play.stormGW, by = k => g && g.groups.find(o => o.key === k);
+    check("Gaea's Willの素引き", '初手の枚数で分けたストームを出す（なし・残る・探せない）', !!g && g.names.includes("Gaea's Will") && g.copies === 4 && g.groups.map(o => o.key).join() === 'none,some,all' && by('some').share > 0.1 && by('some').rows[3].can != null,
+      g && g.groups.map(o => `${o.key}:${o.share.toFixed(3)}`).join(' '));
+    check("Gaea's Willの素引き", '4枚とも初手に来るのは「残る」よりずっと少ない', !!g && by('all').share < by('some').share / 10, g && `${by('all').share} / ${by('some').share}`);
+    check("Gaea's Willの素引き", '割合の合計は 1', !!g && Math.abs(g.groups.reduce((a, o) => a + o.share, 0) - 1) < 1e-9);
+    const one = ManaSim.simulate(deck([...base, [1, "Gaea's Will"], [11, 'Ponder']]), { iters: 600 }).play.stormGW;
+    check("Gaea's Willの素引き", '1枚だけなら「残る」の行はない', !!one && one.copies === 1 && one.groups.map(o => o.key).join() === 'none,all', one && one.groups.map(o => o.key).join());
+  }
   check("Gaea's Willの素引き", 'Gaea\'s Will がなければ分けない', !noGw.play.stormGW);
   // サーチで勝ち手段を持ってくる
   const tut = ManaSim.simulate(deck([[12, 'Dark Ritual'], [1, 'Tendrils of Agony'], [8, 'Demonic Tutor'], [15, 'Ponder'], [24, 'Swamp']]), { iters: 600 });
