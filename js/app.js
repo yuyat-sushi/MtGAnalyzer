@@ -575,7 +575,7 @@
     const combos = window.Combos ? Combos.detect({ main: state.main }, lands).filter(x => x.complete).map(x => ({ name: x.combo.name, pieces: x.combo.pieces })) : [];
     const opSig = (() => { const o = metaOppSpells(); return o ? o.play.join(',') : '-'; })();
     const sideSig = state.side.filter(e => e.card).map(e => `${e.qty}:${e.card.name}`).sort().join('|');
-    const sig = list.map(e => `${e.qty}:${e.card.name}:${catOf(e)}`).sort().join('|') + '#' + sideSig + '#' + combos.map(c => c.name).join('|') + '#' + opSig + '#v21';
+    const sig = list.map(e => `${e.qty}:${e.card.name}:${catOf(e)}`).sort().join('|') + '#' + sideSig + '#' + combos.map(c => c.name).join('|') + '#' + opSig + '#v22';
     if (simCache.sig !== sig) {
       simCache = { sig, result: null, pending: true };
       box.innerHTML = list.length ? '<p class="hint">一人回し中…</p>' : '';
@@ -746,14 +746,21 @@
       ${r.hasStorm ? row('ストームを撃てた率', t => pctTxt(r.play.storm[t].can)) + row('撃てたときのストーム', t => r.play.storm[t].avg == null ? '-' : r.play.storm[t].avg.toFixed(1)) +
         [4, 6, 8, 10].map(k => row(`ストーム${k}以上`, t => pctTxt(r.play.storm[t][k]))).join('') : ''}
       ${r.hasStorm && r.play.breachLoop ? row('Breach のループが成立', t => pctTxt(r.play.breachLoop[t])) : ''}
-      ${r.hasStorm && r.play.stormGW ? (() => {
-        const g = r.play.stormGW, nm = g.names.join('・'), p = v => v == null ? '-' : pctTxt(v);
-        return row(`${nm}を素引き（${pctTxt(g.share)}）: 撃てた率`, t => p(g.nat[t].can)) + row(`${nm}を素引き: ストーム8以上`, t => p(g.nat[t][8])) +
-          row(`${nm}なし: 撃てた率`, t => p(g.other[t].can)) + row(`${nm}なし: ストーム8以上`, t => p(g.other[t][8]));
-      })() : ''}
       ${r.hasDisrupt ? row('妨害を手札に持つ', t => pctTxt(r.play.inHand[t])) : ''}
       ${r.hasDisrupt ? row('妨害を構えられた', t => pctTxt(r.play.held[t])) : ''}
       </table></div>`;
+    // 最初の手札の Gaea's Will で分けた結果（素引きをマリガンするかの参考）。ゲーム数が少ない行は薄くする
+    if (r.hasStorm && r.play.stormGW) {
+      const g = r.play.stormGW, nm = g.names.join('・'), p = v => v == null ? '-' : pctTxt(v), FEW = 100;
+      const label = { none: 'なし', some: '素引き（残る）', all: g.copies > 1 ? '全部素引き（探せない）' : '素引き（探せない）' };
+      const few = g.groups.some(o => o.games < FEW);
+      const rows = (what, f) => g.groups.map(o => `<tr${o.games < FEW ? ' class="few"' : ''}><td>${label[o.key]}：${what}</td><td>${pctTxt(o.share)}</td>${T6.map(t => `<td>${p(f(o.rows[t]))}</td>`).join('')}</tr>`).join('');
+      html += `<h3>初手の${nm}で分けた結果（先手）</h3>
+        <div class="sim-scroll"><table class="meta-table sim-table gw-table"><tr><th></th><th>割合</th>${T6.map(t => `<th>${t + 1}T</th>`).join('')}</tr>
+        ${rows('撃てた率', o => o.can)}${rows('ストーム8以上', o => o[8])}
+        </table></div>
+        <p class="hint">7枚の初手に${nm}があったゲームとなかったゲームに分けて、上の「ストームを撃てた率」「ストーム8以上」を数え直したものです（「割合」は、そのゲームが全体の何%か）。${g.copies > 1 ? `「残る」は${g.copies}枚のうち一部が初手に来て、ライブラリーにもまだあり Beseech the Mirror などで探せるゲーム、「探せない」は全部が初手に来たゲームです。` : '「探せない」は初手に来て、ライブラリーから探せないゲームです。'}素引きをマリガンするかの判断の参考に。${few ? `薄い行はゲーム数が${FEW}未満なので、参考程度に見てね。` : ''}</p>`;
+    }
     [2, 3].forEach(t => {
       if (t <= r.turns && r.play.idle[t - 1] > 0.25) tips.push({ level: 'warn', text: `${t}ターン目に何も唱えられず、妨害も構えられなかった率が${pctTxt(r.play.idle[t - 1])}（先手）。${t}マナ以下で動けるカードを増やすと安定するよ。` });
     });
@@ -764,7 +771,7 @@
     } else tips.push({ level: 'info', text: '妨害（大カテゴリが【妨害】のカード）が入っていないよ。相手の動きに干渉しない、速さ勝負のデッキとして回した結果だよ。' });
 
     if (r.gyEngine) html += `<p class="hint bad-t">このデッキは墓地を使い切るデッキ（Bazaar of Baghdad・発掘）なので、一人回しの数字は参考になりません。今の一人回しは Bazaar の起動・発掘・墓地から戻るクリーチャーを扱っていません（墓地をカード単位で扱う改修は v1.0 の後の予定）。</p>`;
-    if (r.hasStorm) html += `<p class="hint">ストームは、儀式・Lotus Petal・サーチ・唱え直し（Past in Flames・Beseech the Mirror から Gaea's Will）を普段は溜めておき、そのターンに決めに行ったら撃てるか・ストームはいくつかを見積もっています（ターンごとに別々の見積もりで、実際には撃ちません）。キャントリップで引くカードは数えないので、少し低めに出るよ。${r.play.stormGW ? `「素引き」の行は、${r.play.stormGW.names.join('・')}を最初の手札に持っていたゲームだけの率です（マリガンしなかった場合の参考）。` : ''}${r.play.breachLoop ? '「Breach のループ」は、Underworld Breach と自分を削れる勝ち手段（Brain Freeze）と、脱出するたびにそのコスト以上のマナが出るカード（Black Lotus・儀式）がそろって、墓地を補充しながら脱出を続けられる率です（ストームは実質無限なので、ストームの表とは分けています）。' : ''}${(r.stormNoBlock || []).length ? `${r.stormNoBlock.join('・')}のコピーが効くのは、相手のブロッカーの数までです。` : ''}</p>`;
+    if (r.hasStorm) html += `<p class="hint">ストームは、儀式・Lotus Petal・サーチ・唱え直し（Past in Flames・Beseech the Mirror から Gaea's Will）を普段は溜めておき、そのターンに決めに行ったら撃てるか・ストームはいくつかを見積もっています（ターンごとに別々の見積もりで、実際には撃ちません）。キャントリップで引くカードは数えないので、少し低めに出るよ。${r.play.breachLoop ? '「Breach のループ」は、Underworld Breach と自分を削れる勝ち手段（Brain Freeze）と、脱出するたびにそのコスト以上のマナが出るカード（Black Lotus・儀式）がそろって、墓地を補充しながら脱出を続けられる率です（ストームは実質無限なので、ストームの表とは分けています）。' : ''}${(r.stormNoBlock || []).length ? `${r.stormNoBlock.join('・')}のコピーが効くのは、相手のブロッカーの数までです。` : ''}</p>`;
     html += `<p class="hint">相手が何もしない前提で、マリガンなし・7枚キープで${r.iters.toLocaleString()}回一人回しした結果。妨害のインスタント・ソーサリーは唱えずに構えたものとして数え（ソーサリーの手札破壊は早めに唱え、妨害のパーマネントは唱えて盤面に置きます）、効果を読み取れないカードは「唱えた」ことだけを記録しています。カードの使い方は簡単なルールで決めているので、上手な人が回すより少し低めに出ることがあるよ。</p>`;
     html += simExampleHTML();
     box.innerHTML = html;

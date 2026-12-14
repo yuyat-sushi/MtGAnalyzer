@@ -1152,8 +1152,9 @@
       if (lg && lg.cur && i >= 0 && LOG_OUT.has(why)) lg.cur.out.push(`${why}: ${c.name}`);
       hand.splice(i, 1);
     };
-    // 墓地から唱え直すカード（Gaea's Will）を最初の手札に持っていたか
-    g.gwNat = !!(deck.gwNames && deck.gwNames.length && hand.some(c => deck.gwNames.includes(c.name)));
+    // 墓地から唱え直すカード（Gaea's Will）を最初の手札に持っていたか。none: なし、some: 持っているがライブラリーにも残っている（Beseech the Mirror などで探せる）、
+    // all: 全部最初の手札にある（ライブラリーになく探せない）
+    g.gwHand = deck.gwNames && deck.gwNames.length ? (n => !n ? 'none' : n >= deck.gwCopies ? 'all' : 'some')(hand.filter(c => deck.gwNames.includes(c.name)).length) : null;
     const dev = { W: 0, U: 0, B: 0, R: 0, G: 0 }; // 信心（戦場のパーマネントの色マナ・シンボルの数）
     // そのターンの行動の回数（相手の行動干渉が効くもの）。fetch はフェッチランドの生け贄起動、search は呪文・能力でのサーチ
     let ev = { fetch: 0, search: 0, draw: 0, life: 0, extra: 0, ld: 0, fire: 0 };
@@ -2719,10 +2720,10 @@
     const bargainAgg = Array(turns).fill(0), bargainedAgg = {};
     const spellsAgg = Array(turns).fill(0), spellsGe = Array.from({ length: turns }, () => Object.fromEntries(SK.map(k => [k, 0])));
     const stormAgg = Array.from({ length: turns }, () => Object.assign({ can: 0, sum: 0 }, Object.fromEntries(SK.map(k => [k, 0]))));
-    // Gaea's Will を素引きした手札（nat）とそうでない手札（other）に分けたストーム
     const breachAgg = Array(turns).fill(0); // Breach のループが成立したゲーム数
-    const stormGW = { nat: { games: 0, agg: Array.from({ length: turns }, () => Object.assign({ can: 0, sum: 0 }, Object.fromEntries(SK.map(k => [k, 0])))) },
-      other: { games: 0, agg: Array.from({ length: turns }, () => Object.assign({ can: 0, sum: 0 }, Object.fromEntries(SK.map(k => [k, 0])))) } };
+    // 最初の手札の Gaea's Will（なし・ライブラリーにも残る・全部手札）で分けたストーム
+    const GW_KEYS = ['none', 'some', 'all'];
+    const stormGW = Object.fromEntries(GW_KEYS.map(k => [k, { games: 0, agg: Array.from({ length: turns }, () => Object.assign({ can: 0, sum: 0 }, Object.fromEntries(SK.map(k => [k, 0])))) }]));
     const curveAgg = {}; // カード名 → { ok, mana, color, miss: {色: 回数}, cyc, either }
     const cycledAgg = {}; // カード名 → サイクリングした回数
     const viaAgg = {};
@@ -2766,7 +2767,7 @@
       r.storm.forEach((v, t) => { if (v == null) return; const o = stormAgg[t]; o.can++; o.sum += v; SK.forEach(k => { if (v >= k) o[k]++; }); });
       (r.breach || []).forEach((v, t) => { if (v) breachAgg[t]++; });
       if (deck.gwNames && deck.gwNames.length) {
-        const side = r.gwNat ? stormGW.nat : stormGW.other;
+        const side = stormGW[r.gwHand];
         side.games++;
         r.storm.forEach((v, t) => { if (v == null) return; const o = side.agg[t]; o.can++; o.sum += v; SK.forEach(k => { if (v >= k) o[k]++; }); });
       }
@@ -2836,13 +2837,17 @@
       spells: { avg: f(spellsAgg), ge: spellsGe.map(o => Object.fromEntries(SK.map(k => [k, o[k] / iters]))) },
       // ストームのカードをそのターンの最後に撃てた率（can）、撃ったときのストームの平均（avg）、ストームが N 以上になった率（ゲーム全体に対して）
       storm: stormAgg.map(o => Object.assign({ can: o.can / iters, avg: o.can ? o.sum / o.can : null }, Object.fromEntries(SK.map(k => [k, o[k] / iters])))),
-      // Gaea's Will を素引きした手札かどうかで分けたストーム（率はそれぞれの手札の数に対して）。share: 素引きした手札の割合
       // Underworld Breach のループ（Brain Freeze＋Black Lotus など）が成立した率（Breach 入りのストームのデッキだけ）
       breachLoop: deck.hasBreach ? breachAgg.map(n => n / iters) : null,
+      // 最初の手札の Gaea's Will で分けたストーム（率はそれぞれのゲームの数に対して）。groups の key: none なし・some 素引きしたがライブラリーにも残る・all 全部素引き（探せない）。
+      // some は2枚以上入れているときだけ。share: 全体のうちそのゲームの割合、games: ゲーム数
       stormGW: deck.gwNames && deck.gwNames.length ? {
-        names: deck.gwNames, share: stormGW.nat.games / iters,
-        nat: stormGW.nat.agg.map(o => Object.assign({ can: stormGW.nat.games ? o.can / stormGW.nat.games : null, avg: o.can ? o.sum / o.can : null }, Object.fromEntries(SK.map(k => [k, stormGW.nat.games ? o[k] / stormGW.nat.games : null])))),
-        other: stormGW.other.agg.map(o => Object.assign({ can: stormGW.other.games ? o.can / stormGW.other.games : null, avg: o.can ? o.sum / o.can : null }, Object.fromEntries(SK.map(k => [k, stormGW.other.games ? o[k] / stormGW.other.games : null])))) } : null,
+        names: deck.gwNames, copies: deck.gwCopies,
+        groups: GW_KEYS.filter(k => k !== 'some' || deck.gwCopies > 1).map(k => {
+          const o = stormGW[k], n = o.games;
+          return { key: k, games: n, share: n / iters,
+            rows: o.agg.map(a => Object.assign({ can: n ? a.can / n : null, avg: a.can ? a.sum / a.can : null }, Object.fromEntries(SK.map(q => [q, n ? a[q] / n : null])))) };
+        }) } : null,
       sacable: f(sacAgg), // 生け贄にできるパーマネント（土地・クリーチャー・アーティファクト）の平均
       // 色ごとに出せるマナの平均（その色だけを出すとしたとき）
       colorMana: cmAgg.map(a => Object.fromEntries(CK.map(k => [k, a[k] / iters]))),
@@ -2937,6 +2942,7 @@
     deck.hasBreach = deck.stormDeck && deck.cards.some(c => c.breach);
     // 墓地から唱え直すカード（Gaea's Will）を素引きした手札かどうかで、ストームの結果を分けて出す
     deck.gwNames = deck.stormDeck ? [...new Set(deck.cards.filter(c => c.recast && c.noCost).map(c => c.name))] : [];
+    deck.gwCopies = deck.cards.filter(c => deck.gwNames.includes(c.name)).length; // デッキに入っている枚数（全部が最初の手札にあればライブラリーから探せない）
     // 相手が唱える呪文の数（環境の平均。{ play: [1〜6T], draw: [...] }）と対戦相手の人数。Deep-Sea Kraken 型の待機に使う
     deck.oppSpells = opts.oppSpells || null;
     deck.opponents = opts.opponents || 1;

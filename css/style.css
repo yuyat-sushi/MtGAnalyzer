@@ -234,6 +234,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--gold-dim); 
 .mana-sim .sim-scroll { overflow-x: auto; }
 .mana-sim .key-table td:first-child { white-space: normal; min-width: 7em; }
 .mana-sim .sim-table td, .mana-sim .sim-table th { padding: 4px 3px; }
+.mana-sim .gw-table tr.few td { opacity: .45; }
 .mana-sim .big { font-size: 15px; font-weight: 700; color: var(--gold); }
 .meta-table tr.high td:nth-child(2) { color: var(--warn); font-weight: 700; }
 .meta-table tr.near td:nth-child(2) { color: var(--gold); }
