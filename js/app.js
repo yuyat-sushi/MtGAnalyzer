@@ -759,7 +759,7 @@
         <div class="sim-scroll"><table class="meta-table sim-table gw-table"><tr><th></th><th>割合</th>${T6.map(t => `<th>${t + 1}T</th>`).join('')}</tr>
         ${rows('撃てた率', o => o.can)}${rows('ストーム8以上', o => o[8])}
         </table></div>
-        <p class="hint">7枚の初手に${nm}があったゲームとなかったゲームに分けて、上の「ストームを撃てた率」「ストーム8以上」を数え直したものです（「割合」は、そのゲームが全体の何%か）。${g.copies > 1 ? `「残る」は${g.copies}枚のうち一部が初手に来て、ライブラリーにもまだあり Beseech the Mirror などで探せるゲーム、「探せない」は全部が初手に来たゲームです。` : '「探せない」は初手に来て、ライブラリーから探せないゲームです。'}素引きをマリガンするかの判断の参考に。${few ? `薄い行はゲーム数が${FEW}未満なので、参考程度に見てね。` : ''}</p>`;
+        <p class="hint">初手7枚に${nm}があったかで分けた結果です（割合＝全体に占める比率）。${g.copies > 1 ? '「残る」はライブラリーにもまだあり探せるゲーム、「探せない」は全部が初手に来たゲーム。' : '「探せない」は初手に来て探せなくなったゲーム。'}素引きをマリガンするかの参考に。${few ? '薄い行はゲーム数が少ないので参考程度に。' : ''}</p>`;
     }
     [2, 3].forEach(t => {
       if (t <= r.turns && r.play.idle[t - 1] > 0.25) tips.push({ level: 'warn', text: `${t}ターン目に何も唱えられず、妨害も構えられなかった率が${pctTxt(r.play.idle[t - 1])}（先手）。${t}マナ以下で動けるカードを増やすと安定するよ。` });
@@ -771,8 +771,8 @@
     } else tips.push({ level: 'info', text: '妨害（大カテゴリが【妨害】のカード）が入っていないよ。相手の動きに干渉しない、速さ勝負のデッキとして回した結果だよ。' });
 
     if (r.gyEngine) html += `<p class="hint bad-t">このデッキは墓地を使い切るデッキ（Bazaar of Baghdad・発掘）なので、一人回しの数字は参考になりません。今の一人回しは Bazaar の起動・発掘・墓地から戻るクリーチャーを扱っていません（墓地をカード単位で扱う改修は v1.0 の後の予定）。</p>`;
-    if (r.hasStorm) html += `<p class="hint">ストームは、儀式・Lotus Petal・サーチ・唱え直し（Past in Flames・Beseech the Mirror から Gaea's Will）を普段は溜めておき、そのターンに決めに行ったら撃てるか・ストームはいくつかを見積もっています（ターンごとに別々の見積もりで、実際には撃ちません）。キャントリップで引くカードは数えないので、少し低めに出るよ。${r.play.breachLoop ? '「Breach のループ」は、Underworld Breach と自分を削れる勝ち手段（Brain Freeze）と、脱出するたびにそのコスト以上のマナが出るカード（Black Lotus・儀式）がそろって、墓地を補充しながら脱出を続けられる率です（ストームは実質無限なので、ストームの表とは分けています）。' : ''}${(r.stormNoBlock || []).length ? `${r.stormNoBlock.join('・')}のコピーが効くのは、相手のブロッカーの数までです。` : ''}</p>`;
-    html += `<p class="hint">相手が何もしない前提で、マリガンなし・7枚キープで${r.iters.toLocaleString()}回一人回しした結果。妨害のインスタント・ソーサリーは唱えずに構えたものとして数え（ソーサリーの手札破壊は早めに唱え、妨害のパーマネントは唱えて盤面に置きます）、効果を読み取れないカードは「唱えた」ことだけを記録しています。カードの使い方は簡単なルールで決めているので、上手な人が回すより少し低めに出ることがあるよ。</p>`;
+    if (r.hasStorm) html += `<p class="hint">ストームは、そのターンに決めに行ったら撃てるかの見積もりで、少し低めに出るよ。${r.play.breachLoop ? '「Breach のループ」は Underworld Breach で脱出し続けられる率です（ストームの表とは別）。' : ''}${(r.stormNoBlock || []).length ? `${r.stormNoBlock.join('・')}のコピーは相手のブロッカーの数までで数えています。` : ''}</p>`;
+    html += `<p class="hint">相手が何もしない前提で、マリガンなし・7枚キープで${r.iters.toLocaleString()}回一人回しした結果。簡単なルールで回しているので、上手な人より少し低めに出ることがあるよ。</p>`;
     html += simExampleHTML();
     box.innerHTML = html;
     const det = box.querySelector('.sim-example');
