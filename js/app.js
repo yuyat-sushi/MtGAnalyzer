@@ -201,6 +201,8 @@
   }
   function renderLangMenu() {
     document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === uiLang));
+    const btn = document.getElementById('btnLang');
+    if (btn) btn.textContent = (uiLang === 'ja' ? '日本語' : 'EN') + ' ▾';
   }
   function esc(s) {
     return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1431,17 +1433,33 @@
   let popName = null;
 
   // 詳細の上半分: 画像・カード名・タイプ・テキスト（日本語表示のときは小さく原語版のオラクルも）
+  // 英語のオラクルを開いたままにするか（一度開いたら次も開く）
+  let oracleOpen = (() => { try { return localStorage.getItem('mtga.oracleOpen') === '1'; } catch (e) { return false; } })();
+  document.addEventListener('toggle', ev => {
+    if (!ev.target.matches || !ev.target.matches('[data-pop-oracle]')) return;
+    oracleOpen = ev.target.open;
+    try { localStorage.setItem('mtga.oracleOpen', oracleOpen ? '1' : '0'); } catch (e) { /* noop */ }
+  }, true);
+  // テキスト中の {T} {G} {1}{G} {G/U} {G/P} などをマナシンボルのアイコンにする（読めなければ元の表記）
+  function symText(s) {
+    return esc(s || '').replace(/\{([0-9A-Z½∞]+(?:\/[0-9A-Z]+){0,2})\}/g, (m, code) => {
+      const file = code.replace(/\//g, '');
+      return `<img class="sym" src="https://svgs.scryfall.io/card-symbols/${encodeURIComponent(file)}.svg" alt="${m}" title="${m}" onerror="this.replaceWith(document.createTextNode(this.alt))">`;
+    });
+  }
+
   function cardTextHTML(e) {
     const c = e.card;
     if (!c) return `<h4>${esc(e.name)}</h4>`;
-    const txt = s => esc(s || '').replace(/\n/g, '<br>');
+    const txt = s => symText(s).replace(/\n/g, '<br>');
     const label = displayName(c);
+    const oracleBox = `<details class="pop-oracle-box" data-pop-oracle${oracleOpen ? ' open' : ''}><summary>オラクル（英語）</summary><div class="pop-oracle">${txt(c.oracle)}</div></details>`;
     const j = uiLang === 'ja' ? Scryfall.jaPeek(c.name) : null;
     let body;
     if (uiLang !== 'ja') body = `<div class="pop-text">${txt(c.oracle)}</div>`;
-    else if (j && j.tx) body = `<div class="pop-text">${txt(j.tx)}</div><div class="pop-oracle">${txt(c.oracle)}</div>`;
+    else if (j && j.tx) body = `<div class="pop-text">${txt(j.tx)}</div>${oracleBox}`;
     else if (j && 'tx' in j) body = `<div class="pop-text">${txt(c.oracle)}</div><div class="muted pop-note">${j.none ? '日本語版なし' : '日本語のテキストなし'}</div>`;
-    else body = `<div class="muted pop-note">日本語のテキストを読み込み中…</div><div class="pop-oracle">${txt(c.oracle)}</div>`;
+    else body = `<div class="muted pop-note">日本語のテキストを読み込み中…</div>${oracleBox}`;
     const type = uiLang === 'ja' && j && j.ty ? j.ty : c.typeLine;
     return `<div class="pop-head">
         ${c.imgSmall || c.img ? `<img class="pop-thumb" data-pop="zoom" src="${esc(c.imgSmall || c.img)}" alt="" title="画像を拡大">` : ''}
