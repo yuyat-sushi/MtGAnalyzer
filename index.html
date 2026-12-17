@@ -19,6 +19,14 @@
       <span class="brand-name">MtG Analyzer</span>
       <span class="brand-sub">役割で考えるデッキ構築</span>
     </div>
+    <div class="menu lang-menu">
+      <button class="ghost" id="btnLang" data-menu="langMenu" title="カード名・テキストの表示言語">日本語 ▾</button>
+      <div id="langMenu" class="menu-pop">
+        <div class="menu-label first">カード名・テキストの表示言語</div>
+        <button data-lang="ja">日本語</button>
+        <button data-lang="en">English</button>
+      </div>
+    </div>
     <div class="deck-meta">
       <input id="deckName" class="deck-name" placeholder="デッキ名" maxlength="60">
       <select id="format" title="フォーマット"></select>
@@ -45,8 +53,6 @@
         <div id="saveMenu" class="menu-pop">
           <button id="btnSave">このデッキを保存</button>
           <button id="btnNewMobile" class="mobile-new">新しいデッキを作る</button>
-          <div class="menu-label">表示言語（カード名・テキスト）</div>
-          <div class="lang-seg"><button data-lang="ja">日本語</button><button data-lang="en">English</button></div>
           <div class="menu-label">保存済みデッキ</div>
           <div id="savedList"></div>
         </div>
