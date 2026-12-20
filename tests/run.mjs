@@ -942,6 +942,28 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   check('ANT', 'ANT: Gaea\'s Will の連鎖で3ターン目のストーム8以上が増える', withGW.play.storm[2][8] > noGW.play.storm[2][8] + 0.04, JSON.stringify([withGW.play.storm[2][8], noGW.play.storm[2][8]]));
 }
 
+// ---------- Breach のループの率（2026-12-21: ヴィンテージ Lurrus Breach で低すぎた） ----------
+{
+  const deck = l => l.map(([q, n]) => ({ qty: q, card: card(n), cat: /Land/.test(card(n).typeLine) ? 'land' : 'x' }));
+  eq('Breach', 'Stock Up は上5枚から2枚を手札に', [ManaSim.digSpec(card('Stock Up')).dig, ManaSim.digSpec(card('Stock Up')).digTake], [5, 2]);
+  check('Breach', 'Flow State は墓地にインスタントとソーサリーがあれば2枚', ManaSim.digSpec(card('Flow State')).digTake2 === true && ManaSim.digSpec(card('Flow State')).digTake === 1);
+  // 2枚取れるので手札と戦場の土地の合計が増える（1枚だけのつもりの同じカードと比べる。4ターン目の終わり）
+  const one = Object.assign({}, card('Stock Up'), { name: 'Test Stock One', oracle: card('Stock Up').oracle.replace('Put two of them', 'Put one of them') });
+  const su = l => l.map(([q, c]) => ({ qty: q, card: c, cat: /Land/.test(c.typeLine) ? 'land' : 'x' }));
+  const cards4 = c => { const r = ManaSim.simulate(su([[20, c], [20, card('Island')], [20, card('Fireblast')]]), { iters: 300, seed: 3, log: 300 }); return r.play.logs.reduce((a, l) => a + l.turns[3].hand + l.turns[3].landsOut, 0) / r.play.logs.length; };
+  const two = cards4(card('Stock Up')), one1 = cards4(one);
+  check('Breach', 'Stock Up で2枚取るので手札が増える', two > one1 + 0.3, `${one1.toFixed(2)} → ${two.toFixed(2)}`);
+  // Brain Freeze で自分を削った中の Black Lotus を脱出して続けられる: Lotus 1枚がデッキにあるだけでループの率が上がる
+  // （Dark Ritual もマナが出るカードになるので入れない）
+  const base = [[4, 'Underworld Breach'], [4, 'Brain Freeze'], [16, 'Ponder'], [8, 'Brainstorm'], [20, 'Volcanic Island']];
+  const lotus = ManaSim.simulate(deck([...base, [1, 'Black Lotus'], [7, 'Fireblast']]), { iters: 1500, seed: 5 });
+  const noLotus = ManaSim.simulate(deck([...base, [8, 'Fireblast']]), { iters: 1500, seed: 5 });
+  check('Breach', '削った山札の Black Lotus でループする（5ターン目）', lotus.play.breachLoop[4] > noLotus.play.breachLoop[4] + 0.25, `${noLotus.play.breachLoop[4].toFixed(3)} → ${lotus.play.breachLoop[4].toFixed(3)}`);
+  // Urza's Saga の3章でストームのデッキは Black Lotus を持ってきてマナにする
+  const saga = ManaSim.simulate(deck([[8, "Urza's Saga"], [12, 'Volcanic Island'], [4, 'Black Lotus'], [4, 'Mox Sapphire'], [4, 'Grapeshot'], [8, 'Dark Ritual'], [20, 'Ponder']]), { iters: 40, seed: 2, log: 40 });
+  check('Breach', "Urza's Saga で Black Lotus を持ってくる", saga.play.logs.some(lg => ManaSim.formatLog(lg).join('\n').includes("Urza's Saga で引く Black Lotus")));
+}
+
 // ---------- 結果 ----------
 for (const r of results) console.log(r);
 console.log(`\n${pass} passed, ${fail} failed` + (todoFail + todoPass ? `, todo ${todoFail}（通るようになった todo: ${todoPass}）` : ''));
