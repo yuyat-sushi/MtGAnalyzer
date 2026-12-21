@@ -119,6 +119,10 @@
         const n = num(lk[1]);
         if (/into your hand/i.test(line)) {
           out.dig = Math.max(out.dig, n);
+          // 手札に入れる枚数（Stock Up: 2枚）。Flow State は墓地にインスタントとソーサリーがあれば2枚（digTake2）
+          const tk = line.match(/\bput (one|two|three) of them into your hand\b/i);
+          if (tk) out.digTake = Math.max(out.digTake || 1, num(tk[1].toLowerCase()));
+          if (/if there (?:is|are) an instant card and a sorcery card in your graveyard, instead put two of them into your hand/i.test(line)) out.digTake2 = true;
           const f = (line.match(/reveal an? (.+?) card from among/i) || [])[1] || '';
           out.digLand = !f || /land|colorless|permanent/i.test(f) || !/creature|instant|sorcery|artifact|enchantment|noncreature/i.test(f);
         } else if (/put them back in any order|on the bottom|into your graveyard/i.test(line)) {
@@ -1417,6 +1421,16 @@
         const n = landsInHand();
         return n === 0 ? 2 : n === 1 ? 1 : 0.4;
       }
+      // Underworld Breach のストームのデッキ: ループのパーツ（Breach → Brain Freeze → Lotus・Petal・儀式 → サーチ → 3枚引く1マナの呪文 → Mox）を優先（2026-12-21）
+      if (deck.hasBreach && !c.land) {
+        if (c.breach) return hand.some(x => x.breach) ? 0.6 : 10;
+        if (c.selfMill && c.stormRole === 'finish') return hand.some(x => x.selfMill && x.stormRole === 'finish') ? 0.6 : 9;
+        if (c.fast && c.fast.hand) return 8;
+        if (c.tutorHand || c.tutorFind) return 7;
+        if (c.dig && c.dig.draw >= 3 && costN(c) <= 1) return 6;
+        if (c.rock) return 5;
+        if (c.gifts) return 4;
+      }
       if (c.key) return 1.5;
       if (c.search) return landsInHand() === 0 || (tron.length && missingTron().length) ? 1.2 : 0.6;
       return landsInHand() === 0 ? 0.3 : 0.5;
@@ -1482,6 +1496,7 @@
       lib.unshift(...keep); lib.push(...drop);
     };
     let riddlers = 0; // 戦場の Quantum Riddler の数
+    const sagaFree = new Map(); // Urza's Saga で出した Black Lotus（名前 → 枚数）。割ってもストームは増えない
     const draw = n => {
       if (n > 0 && riddlers && hand.length <= 1) n += riddlers;
       const got = [];
@@ -1509,11 +1524,14 @@
         if (!pick.land && /\b(Instant|Sorcery)\b/.test(frontType(pick.card))) { gy.is++; gyList.push(pick); } // 墓地から唱え直す・フラッシュバックできる
       }
     };
-    const dig = (n, landOk) => {
+    const dig = (n, landOk, take = 1) => {
       const top = lib.splice(0, Math.min(n, lib.length));
-      let best = -1, bv = -1;
-      top.forEach((c, i) => { if ((c.land && landOk) || !c.land) { const v = value(c); if (v > bv) { bv = v; best = i; } } });
-      if (best >= 0) hand.push(top.splice(best, 1)[0]);
+      for (let k = 0; k < take; k++) {
+        let best = -1, bv = -1;
+        top.forEach((c, i) => { if ((c.land && landOk) || !c.land) { const v = value(c); if (v > bv) { bv = v; best = i; } } });
+        if (best < 0) break;
+        hand.push(top.splice(best, 1)[0]);
+      }
       lib.push(...top);
     };
     const matches = (spec, c) => c.land && (!spec.basic || /\bBasic\b/.test(c.p.typeStr)) && (!spec.types || spec.types.some(t => c.p.typeStr.includes(t)));
@@ -2091,7 +2109,7 @@
         const d = c.dig;
         const h0 = hand.length, l0 = lib.length;
         if (d.scryFirst) { scry(d.scry); draw(d.draw); } else { draw(d.draw); if (d.scry) scry(d.scry); }
-        if (d.dig) dig(d.dig, d.digLand);
+        if (d.dig) dig(d.dig, d.digLand, d.digTake2 && gyList.some(x => /\bInstant\b/.test(frontType(x.card))) && gyList.some(x => /\bSorcery\b/.test(frontType(x.card))) ? 2 : (d.digTake || 1));
         if (d.putBack) putBackN(d.putBack.n, d.putBack.top);
         if (d.discard) discardN(d.discard);
         // めくってプレイする: 期限つきで手札に加える（期限までに使わなければ消える）
@@ -2258,6 +2276,7 @@
         const th = c.thresh && gy.n + used.length >= 7 ? c.thresh : 0;
         return { R: R + (fh ? fh.amt : 0) + th, n: 1 };
       };
+      const freeLeft = new Map(sagaFree);
       const burn = (list, onUse) => {
         let pend = list.slice();
         for (let progress = true; progress;) {
@@ -2265,6 +2284,7 @@
           for (const c of byCost(pend)) {
             const r = fuel(c, st.R);
             if (!r) continue;
+            if (freeLeft.get(c.name) > 0) { freeLeft.set(c.name, freeLeft.get(c.name) - 1); r.n = 0; }
             st.R = r.R; st.n += r.n; st.led += r.led || 0; if (c.led) st.ledN++;
             addCols(c.fast && c.fast.hand ? c.fast.hand.colors : c.tide ? ['U'] : c.jeska ? ['R'] : ['W', 'U', 'B', 'R', 'G']);
             pend.splice(pend.indexOf(c), 1); onUse(c); progress = true;
@@ -2333,7 +2353,12 @@
         }
         if (!mill) mill = fetch(c => c.stormRole === 'finish' && c.selfMill, true);
         if (!engine) engine = fetch(isEngine, true);
+        // マナが出るカードが見えていなくても、Brain Freeze で自分を削った中にあれば脱出して続けられる（2026-12-21）。
+        // 削る枚数は 3 ×（Brain Freeze より前の呪文＋1）。前の呪文 = 今のストーム＋サーチ＋Breach
+        if (mill && !engine && R >= costN(mill)) { const k = 3 * (st.n + usedT.size + 2); engine = lib.slice(li, li + k).find(isEngine) || null; }
         if (!mill || !engine) return false;
+        // Brain Freeze のマナが足りなくても、墓地の Lotus を先に脱出すればそのマナで払える
+        if (R < costN(mill) && R >= 0 && gain(engine) > 0 && !h.includes(engine) && gyObjs().includes(engine) && gy.n + used.length + usedT.size >= 4) R += gain(engine);
         return R >= costN(mill) && (h.includes(mill) || gy.n + used.length + usedT.size >= 4);
       };
       const br = h.find(c => c.breach && st.R >= costN(c) && okCol(c));
@@ -2534,8 +2559,20 @@
         const ok = x => !x.land && /\bArtifact\b/.test(frontType(x.card)) && /^(\{0\}|\{1\}|)$/.test(String(x.card.manaCost || '').trim()) && !/X/.test(x.card.manaCost || '');
         let ai = lib.findIndex(x => ok(x) && x.perm && x.perm.amulet && !untapFx.amulet);
         if (ai < 0) ai = lib.findIndex(x => ok(x) && x.perm && x.perm.amulet);
+        // ストームのデッキは Black Lotus 型（割ってマナ）→ マナの多いマナ・アーティファクトの順（2026-12-21）
+        if (ai < 0 && deck.stormDeck) {
+          const sc = x => x.fast && x.fast.hand && x.fast.hand.kind === 'petal' && !x.led ? 10 + x.fast.hand.amt : x.rock && !x.rock.creature && !x.rock.metal ? x.rock.amt : -1;
+          let bs = -1;
+          lib.forEach((x, j) => { if (ok(x) && sc(x) > bs) { bs = sc(x); ai = j; } });
+          if (bs < 0) ai = -1;
+        }
         if (ai < 0) ai = lib.findIndex(ok);
-        if (ai >= 0) { const x = takeFromLib(ai); addPerm(x); if (x.rock) rocks.push({ amt: x.rock.amt, colors: x.rock.colors, sick: false, used: 0 }); }
+        if (ai >= 0) {
+          const x = takeFromLib(ai);
+          // Black Lotus 型は戦場に置いて好きなときに割る。手札の Lotus と同じく扱い、割ったときに呪文を唱えた数には入れない
+          if (x.fast && x.fast.hand && x.fast.hand.kind === 'petal' && !x.rock) { hand.push(x); sagaFree.set(x.name, (sagaFree.get(x.name) || 0) + 1); if (lg && lg.cur) lg.cur.draws.push({ by: "Urza's Saga", names: [x.name] }); }
+          else { addPerm(x); if (x.rock) rocks.push({ amt: x.rock.amt, colors: x.rock.colors, sick: false, used: 0 }); }
+        }
       }
       // Summoner's Pact の支払い（払えなければ負け）
       while (pactDebt.length) { const d = pactDebt.shift(); if (!pay(d)) g.lost = g.lost || turn; }
