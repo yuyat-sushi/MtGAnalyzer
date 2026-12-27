@@ -964,6 +964,22 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   check('Breach', "Urza's Saga で Black Lotus を持ってくる", saga.play.logs.some(lg => ManaSim.formatLog(lg).join('\n').includes("Urza's Saga で引く Black Lotus")));
 }
 
+// ---------- Breach の第2弾（2026-12-26）: 決めに行くターンに掘る・墓地の脱出・Mox のマナ・準備ターンのサーチ ----------
+{
+  const deck = l => l.map(([q, n]) => ({ qty: q, card: card(n), cat: /Land/.test(card(n).typeLine) ? 'land' : 'x' }));
+  // マナが出続けるカードがなくても、Brain Freeze で自分を削って Mox を脱出し、相手のライブラリーを削り切れることがある
+  const moxen = ManaSim.simulate(deck([[4, 'Underworld Breach'], [4, 'Brain Freeze'], [12, 'Mox Sapphire'], [16, 'Ponder'], [24, 'Volcanic Island']]), { iters: 1500, seed: 4 });
+  check('Breach2', 'Lotus・儀式なしでも Mox の脱出で削り切る（6ターン目）', moxen.play.breachLoop[5] > 0.02, moxen.play.breachLoop[5].toFixed(3));
+  // 決めに行くターンに Ancestral Recall を唱えて掘る: Ancestral があるとループの率が上がる
+  const base = [[4, 'Underworld Breach'], [4, 'Brain Freeze'], [4, 'Black Lotus'], [20, 'Volcanic Island']];
+  const anc = ManaSim.simulate(deck([...base, [16, 'Ancestral Recall'], [12, 'Fireblast']]), { iters: 1500, seed: 6 });
+  const noAnc = ManaSim.simulate(deck([...base, [28, 'Fireblast']]), { iters: 1500, seed: 6 });
+  check('Breach2', 'Ancestral Recall で掘りながら探す（2ターン目）', anc.play.breachLoop[1] > noAnc.play.breachLoop[1] + 0.25, `${noAnc.play.breachLoop[1].toFixed(3)} → ${anc.play.breachLoop[1].toFixed(3)}`);
+  // 準備ターンに Merchant Scroll で Brain Freeze を探す
+  const sc = ManaSim.simulate(deck([[4, 'Underworld Breach'], [2, 'Brain Freeze'], [4, 'Merchant Scroll'], [4, 'Black Lotus'], [24, 'Volcanic Island'], [22, 'Fireblast']]), { iters: 40, seed: 2, log: 40 });
+  check('Breach2', '準備ターンに Merchant Scroll を唱える', sc.play.logs.some(lg => /唱える[^\n]*Merchant Scroll/.test(ManaSim.formatLog(lg).join('\n'))));
+}
+
 // ---------- 結果 ----------
 for (const r of results) console.log(r);
 console.log(`\n${pass} passed, ${fail} failed` + (todoFail + todoPass ? `, todo ${todoFail}（通るようになった todo: ${todoPass}）` : ''));

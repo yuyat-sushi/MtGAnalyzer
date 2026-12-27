@@ -610,7 +610,7 @@
     const combos = window.Combos ? Combos.detect({ main: state.main }, lands).filter(x => x.complete).map(x => ({ name: x.combo.name, pieces: x.combo.pieces })) : [];
     const opSig = (() => { const o = metaOppSpells(); return o ? o.play.join(',') : '-'; })();
     const sideSig = state.side.filter(e => e.card).map(e => `${e.qty}:${e.card.name}`).sort().join('|');
-    const sig = list.map(e => `${e.qty}:${e.card.name}:${catOf(e)}`).sort().join('|') + '#' + sideSig + '#' + combos.map(c => c.name).join('|') + '#' + opSig + '#v23';
+    const sig = list.map(e => `${e.qty}:${e.card.name}:${catOf(e)}`).sort().join('|') + '#' + sideSig + '#' + combos.map(c => c.name).join('|') + '#' + opSig + '#v24';
     if (simCache.sig !== sig) {
       simCache = { sig, result: null, pending: true };
       box.innerHTML = list.length ? '<p class="hint">一人回し中…</p>' : '';
@@ -806,7 +806,7 @@
     } else tips.push({ level: 'info', text: '妨害（大カテゴリが【妨害】のカード）が入っていないよ。相手の動きに干渉しない、速さ勝負のデッキとして回した結果だよ。' });
 
     if (r.gyEngine) html += `<p class="hint bad-t">このデッキは墓地を使い切るデッキ（Bazaar of Baghdad・発掘）なので、一人回しの数字は参考になりません。今の一人回しは Bazaar の起動・発掘・墓地から戻るクリーチャーを扱っていません（墓地をカード単位で扱う改修は v1.0 の後の予定）。</p>`;
-    if (r.hasStorm) html += `<p class="hint">ストームは、そのターンに決めに行ったら撃てるかの見積もりで、少し低めに出るよ。${r.play.breachLoop ? '「Breach のループ」は Underworld Breach で脱出し続けられる率です（ストームの表とは別）。' : ''}${(r.stormNoBlock || []).length ? `${r.stormNoBlock.join('・')}のコピーは相手のブロッカーの数までで数えています。` : ''}</p>`;
+    if (r.hasStorm) html += `<p class="hint">ストームは、そのターンに決めに行ったら撃てるかの見積もりで、少し低めに出るよ。${r.play.breachLoop ? '「Breach のループ」は Underworld Breach で脱出し続けられるか、Brain Freeze で相手のライブラリーを削り切れる率です（ストームの表とは別）。' : ''}${(r.stormNoBlock || []).length ? `${r.stormNoBlock.join('・')}のコピーは相手のブロッカーの数までで数えています。` : ''}</p>`;
     html += `<p class="hint">相手が何もしない前提で、マリガンなし・7枚キープで${r.iters.toLocaleString()}回一人回しした結果。簡単なルールで回しているので、上手な人より少し低めに出ることがあるよ。</p>`;
     html += simExampleHTML();
     box.innerHTML = html;

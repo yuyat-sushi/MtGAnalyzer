@@ -2100,6 +2100,26 @@
         if (rc.rock.imprint) { const x = imprintPick(rc); fromHand(x, '刻印'); colors = (x.card.colors || []).slice(); }
         castFromHand(rc); rocks.push({ name: rc.name, amt: rc.rock.amt, colors, sick: rc.rock.creature, used: 0, metal: !!rc.rock.metal }); return true;
       }
+      // 3.5 Breach のデッキの準備ターンのサーチ（2026-12-26）: Merchant Scroll は Brain Freeze がなければ Brain Freeze、あれば Ancestral Recall（3枚引く1マナ）。
+      // Demonic Tutor はループのパーツ（Breach・Brain Freeze・マナが出続けるカード）が1つだけ足りないときにそれを探す
+      if (deck.hasBreach && !reserve) {
+        const have = p => hand.some(p) || gyList.some(p);
+        const isMill = c => c.stormRole === 'finish' && c.selfMill;
+        const isEng = c => c.fast && c.fast.hand && c.fast.hand.kind !== 'exile' && !c.led && c.fast.hand.amt >= 2;
+        const anc = c => c.dig && c.dig.draw >= 3 && costN(c) <= 1;
+        const sc = hand.find(c => c.tutorFind && canPay(effCost(c)));
+        if (sc) {
+          const want = have(isMill) ? anc : isMill;
+          const i = lib.findIndex(x => want(x) && findOk(sc.tutorFind, x));
+          if (i >= 0) { castFromHand(sc); hand.push(takeFromLib(i)); return true; }
+        }
+        const dt = hand.find(c => c.tutorHand && !c.hellbent && canPay(effCost(c)));
+        const miss = [c => c.breach, isMill, isEng].filter(p => !have(p));
+        if (dt && miss.length === 1) {
+          const i = lib.findIndex(miss[0]);
+          if (i >= 0) { castFromHand(dt); hand.push(takeFromLib(i)); return true; }
+        }
+      }
       // 4. 土地がないときの占術・キャントリップ
       // 妨害のドローは、軽いもの（2マナ以下: Prismari Charm など）は今までどおりキャントリップとして唱え、重いものは構える
       // マナ・コストのないカード（Ancestral Vision）は手札から唱えられない（待機は別の手順）
@@ -2326,40 +2346,117 @@
       // ループのパーツ（Breach・Brain Freeze・マナが出るカード）が手札にも墓地にもなければ、サーチで探す。
       // なんでも探せるサーチ（Demonic Tutor）は1枚、色・種類つき（Merchant Scroll）は合うものを1枚、Gifts Ungiven は Breach を唱えたあとなら残りのパーツを全部
       // （Breach がないときの Gifts は、相手が Breach を墓地に送るのでループは成立しない扱い）
+      // Breach の下では墓地のカードを脱出で唱えられる（3枚追放）。決めに行くターンには、余ったマナで引く呪文を唱えて掘り、
+      // Breach を唱えたあとは墓地の引く呪文・サーチも脱出して、パーツがそろうまで探す（2026-12-26）。
+      // マナが出続けるカードがなくても、墓地の Mox・Mana Crypt を脱出したマナで Brain Freeze を相手に撃ち続け、相手のライブラリーを削り切れれば成立
+      const isMillC = c => c.stormRole === 'finish' && c.selfMill;
+      const oppLib = () => 54 - turn - (onPlay ? 0 : 1);
       const loopCheck = () => {
-        const tutors = h.filter(c => (c.tutorHand || c.tutorFind || c.gifts) && okCol(c));
-        const usedT = new Set();
-        let R = st.R;
-        const fetch = (pred, gifts) => {
-          const x = lib.find(pred);
-          if (!x) return null;
-          const t = byCost(tutors.filter(t => !usedT.has(t) && (t.tutorHand || (t.tutorFind && findOk(t.tutorFind, x)) || (gifts && t.gifts))))[0];
-          if (!t) return null;
-          usedT.add(t); R -= costN(t); return x;
+        const hh = h.slice(), gyAdd = [];
+        let R0 = st.R, n0 = st.n, liL = li, exiled = 0, brPaid = false;
+        const gyAll = () => [...gyObjs(), ...gyAdd];
+        const gyN = () => gy.n + used.length + gyAdd.length - exiled; // 墓地の枚数（脱出の追放に使える）
+        const libRest = () => lib.slice(liL);
+        const attempt = () => {
+          let R = R0, fod = gyN();
+          const usedT = new Set();
+          const handT = hh.filter(c => (c.tutorHand || c.tutorFind || c.gifts) && okCol(c));
+          let brOn = brPaid;
+          const fetch = (pred, gifts) => {
+            const x = libRest().find(pred);
+            if (!x) return null;
+            const okT = t => !usedT.has(t) && (t.tutorHand || (t.tutorFind && findOk(t.tutorFind, x)) || (gifts && t.gifts));
+            const t = byCost(handT.filter(okT))[0];
+            if (t) { usedT.add(t); R -= costN(t); fod++; return x; }
+            // Breach を唱えたあとは墓地のサーチを脱出（3枚追放。サーチは墓地に戻る）
+            const tg = brOn && fod >= 4 && byCost(gyAll().filter(c => (c.tutorHand || (c.tutorFind && findOk(c.tutorFind, x))) && R >= costN(c)))[0];
+            if (tg) { R -= costN(tg); fod -= 3; usedT.add({}); return x; }
+            return null;
+          };
+          const pool = [...hh, ...gyAll()];
+          if (!brOn) {
+            const brc = hh.find(c => c.breach) || fetch(c => c.breach, false);
+            if (!brc) return false;
+            R -= costN(brc); brOn = true;
+          }
+          let mill = pool.find(isMillC);
+          const millCost = mill ? costN(mill) : Math.min(99, ...libRest().filter(isMillC).map(costN));
+          const isEngine = c => isFuel(c) && !c.led && gain(c) >= millCost;
+          let engine = [...gyAll(), ...hh].find(isEngine);
+          // 両方ないときは、Gifts 1枚で両方
+          if (!mill && !engine) {
+            const g = handT.find(t => t.gifts && !usedT.has(t));
+            const m = libRest().find(isMillC), e = libRest().find(isEngine);
+            if (g && m && e) { usedT.add(g); R -= costN(g); fod++; mill = m; engine = e; }
+          }
+          if (!mill) mill = fetch(isMillC, true);
+          if (!mill) return false;
+          if (!engine) engine = fetch(isEngine, true);
+          const inHand = hh.includes(mill) || (!pool.includes(mill));  // サーチで手札に持ってきたものも手札
+          const storm0 = n0 + usedT.size + (brPaid ? 0 : 1); // Brain Freeze より前の呪文
+          if (engine) {
+            // Brain Freeze のマナが足りなくても、墓地の Lotus を先に脱出すればそのマナで払える
+            if (R < costN(mill) && R >= 0 && gain(engine) > 0 && gyAll().includes(engine) && fod >= 4) { R += gain(engine); fod -= 3; }
+            if (R >= costN(mill) && (inHand || fod >= 4)) return true;
+          }
+          // 有限: Mox・Mana Crypt を脱出してマナとストームに（戦場に残るので1回ずつ）→ Brain Freeze を相手に撃ち続けて、相手のライブラリーを削り切れるか
+          const okRock = c => c.rock && !c.rock.creature && !c.rock.metal && c.rock.amt >= costN(c);
+          const finite = (R1, s, fod1, fromHand, rocks) => {
+            let milled = 0;
+            for (const r of rocks.slice().sort((a, b) => (b.rock.amt - costN(b)) - (a.rock.amt - costN(a)))) { if (fod1 < 4 + (fromHand ? 0 : 3) || R1 < costN(r)) break; R1 += r.rock.amt - costN(r); s++; fod1 -= 4; }
+            for (let k = 0; k < 20 && R1 >= costN(mill) && milled < oppLib(); k++) {
+              if (fromHand) { fromHand = false; fod1++; } else if (fod1 >= 4) fod1 -= 3; else break;
+              R1 -= costN(mill); milled += 3 * (s + 1); s++;
+            }
+            return milled >= oppLib();
+          };
+          if (finite(R, storm0, fod, inHand, gyAll().filter(okRock))) return true;
+          if (!engine) {
+            // マナが出続けるカードが見えていなくても、Brain Freeze で自分を削った中にあれば脱出して続けられる（2026-12-21）。
+            // 見つからなければ脱出してもう一度自分を削る（削るたびに墓地が増える）。削った Mox・Mana Crypt は脱出してマナに（2026-12-26）
+            let R2 = R, s2 = storm0, off = liL, fromH = inHand, fod2 = fod;
+            const milledRocks = [];
+            for (let k = 0; k < 6; k++) {
+              while (R2 < costN(mill) && milledRocks.length && fod2 >= 7) { const r = milledRocks.shift(); R2 += r.rock.amt - costN(r); s2++; fod2 -= 4; }
+              if (R2 < costN(mill) || (!fromH && fod2 < 4)) break;
+              R2 -= costN(mill); if (fromH) fromH = false; else fod2 -= 3;
+              const m = lib.slice(off, off + 3 * (s2 + 1)); off += m.length; s2++; fod2 += m.length;
+              if (m.some(isEngine)) return true;
+              milledRocks.push(...m.filter(okRock));
+              if (finite(R2, s2, fod2, false, [...gyAll().filter(okRock), ...milledRocks])) return true;
+              if (!m.length) break;
+            }
+          }
+          return false;
         };
-        const pool = [...h, ...gyObjs()];
-        let brc = h.find(c => c.breach) || fetch(c => c.breach, false);
-        if (!brc) return false;
-        R -= costN(brc);
-        let mill = pool.find(c => c.stormRole === 'finish' && c.selfMill);
-        const millCost = mill ? costN(mill) : Math.min(99, ...lib.filter(c => c.stormRole === 'finish' && c.selfMill).map(costN));
-        const isEngine = c => isFuel(c) && !c.led && gain(c) >= millCost;
-        let engine = [...gyObjs(), ...h].find(isEngine);
-        // 両方ないときは、Gifts 1枚で両方
-        if (!mill && !engine) {
-          const g = tutors.find(t => t.gifts && !usedT.has(t));
-          const m = lib.find(c => c.stormRole === 'finish' && c.selfMill), e = lib.find(isEngine);
-          if (g && m && e) { usedT.add(g); R -= costN(g); mill = m; engine = e; }
+        for (let k = 0; k < 10; k++) {
+          if (attempt()) return true;
+          // 掘る: 手札の引く呪文（安い順）。なければ Breach を唱えて墓地の引く呪文を脱出
+          const digOk = c => c.dig && (c.dig.draw >= 1 || c.dig.dig >= 1) && isIS(c);
+          let d = byCost(hh.filter(c => digOk(c) && costN(c) <= R0 && okCol(c)))[0], fromGy = false;
+          if (!d) {
+            const brx = !brPaid && hh.find(c => c.breach && okCol(c));
+            const extra = brPaid ? 0 : brx ? costN(brx) : null;
+            if (extra != null && gyN() >= 4) d = byCost(gyAll().filter(c => digOk(c) && costN(c) + extra <= R0))[0];
+            if (d) { fromGy = true; if (!brPaid) { R0 -= costN(brx); n0++; hh.splice(hh.indexOf(brx), 1); brPaid = true; } }
+          }
+          if (!d) return false;
+          R0 -= costN(d); n0++;
+          if (fromGy) exiled += 3; else { hh.splice(hh.indexOf(d), 1); gyAdd.push(d); }
+          const ps = c => c.breach || isMillC(c) ? 5 : c.fast && c.fast.hand ? 4 : c.tutorHand || c.tutorFind || c.gifts ? 3 : c.dig ? 2 : c.land ? -1 : 0;
+          if (d.dig.draw) {
+            const got = lib.slice(liL, liL + d.dig.draw); liL += got.length;
+            got.forEach(x => { if (!x.land) hh.push(x); });
+            // Brainstorm: 戻すのはパーツから遠いカード
+            if (d.dig.putBack) for (let j = 0; j < d.dig.putBack.n && hh.length; j++) { let lo = 0; hh.forEach((c, i) => { if (ps(c) < ps(hh[lo])) lo = i; }); hh.splice(lo, 1); }
+          } else {
+            // 上から見て手札に入れる（Stock Up は2枚、Flow State は墓地にインスタントとソーサリーがあれば2枚）。残りはライブラリーの下へ（このあと引くことはない）
+            const top = lib.slice(liL, liL + d.dig.dig); liL += top.length;
+            const take = d.dig.digTake2 && [...gyAll(), d].some(x => /\bInstant\b/.test(frontType(x.card))) && [...gyAll(), d].some(x => /\bSorcery\b/.test(frontType(x.card))) ? 2 : (d.dig.digTake || 1);
+            top.sort((a, b) => ps(b) - ps(a)).slice(0, take).forEach(x => { if (!x.land) hh.push(x); });
+          }
         }
-        if (!mill) mill = fetch(c => c.stormRole === 'finish' && c.selfMill, true);
-        if (!engine) engine = fetch(isEngine, true);
-        // マナが出るカードが見えていなくても、Brain Freeze で自分を削った中にあれば脱出して続けられる（2026-12-21）。
-        // 削る枚数は 3 ×（Brain Freeze より前の呪文＋1）。前の呪文 = 今のストーム＋サーチ＋Breach
-        if (mill && !engine && R >= costN(mill)) { const k = 3 * (st.n + usedT.size + 2); engine = lib.slice(li, li + k).find(isEngine) || null; }
-        if (!mill || !engine) return false;
-        // Brain Freeze のマナが足りなくても、墓地の Lotus を先に脱出すればそのマナで払える
-        if (R < costN(mill) && R >= 0 && gain(engine) > 0 && !h.includes(engine) && gyObjs().includes(engine) && gy.n + used.length + usedT.size >= 4) R += gain(engine);
-        return R >= costN(mill) && (h.includes(mill) || gy.n + used.length + usedT.size >= 4);
+        return false;
       };
       const br = h.find(c => c.breach && st.R >= costN(c) && okCol(c));
       let breachOn = false;
