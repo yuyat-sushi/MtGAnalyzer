@@ -980,6 +980,37 @@ const eq = (group, label, got, want, todo) => check(group, label, JSON.stringify
   check('Breach2', '準備ターンに Merchant Scroll を唱える', sc.play.logs.some(lg => /唱える[^\n]*Merchant Scroll/.test(ManaSim.formatLog(lg).join('\n'))));
 }
 
+// ---------- 相棒（2027-01-01） ----------
+{
+  const DeckIO = require(path.join(ROOT, 'js/deckio.js'));
+  const ar = DeckIO.parseText('Companion\n1 Lurrus of the Dream-Den\n\nDeck\n4 Island\n\nSideboard\n1 Pyroblast');
+  eq('相棒', 'Arena 形式の Companion はサイドボードへ', [ar.main.map(e => e.name), ar.side.map(e => e.name).sort()], [['Island'], ['Lurrus of the Dream-Den', 'Pyroblast']]);
+  const E = l => l.map(([q, n]) => ({ qty: q, card: card(n) }));
+  const co = (m, sd) => { const r = ManaSim.companionOf(E(m), E(sd)); return r && [r.name, r.ok]; };
+  eq('相棒', '相棒のカードがなければ null', ManaSim.companionOf(E([[4, 'Island']]), E([[2, 'Brainstorm']])), null);
+  eq('相棒', 'Lurrus: パーマネントが全部マナ総量2以下', co([[20, 'Island'], [4, 'Mox Sapphire'], [4, 'Brainstorm'], [4, 'Force of Will']], [[1, 'Lurrus of the Dream-Den']]), ['Lurrus of the Dream-Den', true]);
+  eq('相棒', 'Lurrus: マナ総量3のパーマネントがあると満たさない', co([[20, 'Island'], [4, 'Dress Down'], [4, 'Seasoned Pyromancer']], [[1, 'Lurrus of the Dream-Den']]), ['Lurrus of the Dream-Den', false]);
+  eq('相棒', 'Yorion: 80枚以上', [co([[60, 'Island']], [[1, 'Yorion, Sky Nomad']]), co([[80, 'Island']], [[1, 'Yorion, Sky Nomad']])], [['Yorion, Sky Nomad', false], ['Yorion, Sky Nomad', true]]);
+  eq('相棒', 'Lutri: 土地でないカードは1枚ずつ', [co([[20, 'Island'], [1, 'Brainstorm'], [1, 'Ponder']], [[1, 'Lutri, the Spellchaser']]), co([[20, 'Island'], [2, 'Brainstorm']], [[1, 'Lutri, the Spellchaser']])], [['Lutri, the Spellchaser', true], ['Lutri, the Spellchaser', false]]);
+  eq('相棒', 'Jegantha: 同じマナ・シンボルが2つ', [co([[20, 'Island'], [4, 'Stock Up']], [[1, 'Jegantha, the Wellspring']]), co([[20, 'Island'], [4, 'Force of Will']], [[1, 'Jegantha, the Wellspring']])], [['Jegantha, the Wellspring', true], ['Jegantha, the Wellspring', false]]);
+  eq('相棒', 'Keruga・Obosh・Gyruda: マナ総量の条件', [co([[20, 'Island'], [4, 'Stock Up']], [[1, 'Keruga, the Macrosage']]), co([[20, 'Island'], [4, 'Stock Up'], [4, 'Brainstorm']], [[1, 'Obosh, the Preypiercer']]), co([[20, 'Island'], [4, 'Time Walk']], [[1, 'Gyruda, Doom of Depths']])], [['Keruga, the Macrosage', true], ['Obosh, the Preypiercer', true], ['Gyruda, Doom of Depths', true]]);
+  // 一人回し: 相棒を手札に加えて唱える（監査で出所不明にならない）。ヴィンテージ Lurrus Breach（2026-12 のユーザーのリスト）
+  const lb = [[1, 'Mox Ruby'], [1, 'Flooded Strand'], [2, 'Tundra'], [1, 'Mox Sapphire'], [1, 'Merchant Scroll'], [4, 'Force of Will'], [1, 'Underground Sea'], [1, 'Mox Jet'], [1, 'Ancestral Recall'], [1, 'Brain Freeze'], [1, 'Mana Crypt'], [1, 'Scalding Tarn'], [1, 'Mental Misstep'], [1, 'Mox Pearl'], [2, 'Flusterstorm'], [4, 'Flow State'], [2, 'Force of Negation'], [1, 'Island'], [1, 'Mox Emerald'], [1, 'Time Walk'], [1, 'Gitaxian Probe'], [3, 'Underworld Breach'], [1, 'Meticulous Archive'], [1, 'Brainstorm'], [4, 'Stock Up'], [3, 'Prismatic Ending'], [1, 'Vexing Bauble'], [1, 'Gifts Ungiven'], [1, 'Demonic Tutor'], [1, 'Black Lotus'], [1, 'Sink into Stupor // Soporific Springs'], [2, 'Hexing Squelcher'], [3, 'Volcanic Island'], [1, "Urza's Saga"], [1, 'Dress Down'], [1, 'Tolarian Academy'], [1, 'Sol Ring'], [4, 'Lórien Revealed']];
+  const lbE = lb.map(([q, n]) => ({ qty: q, card: card(n), cat: /Land/.test(card(n).typeLine) ? 'land' : 'x' }));
+  eq('相棒', 'Lurrus Breach のリストは 60枚で Lurrus の条件を満たす', [lbE.reduce((a, e) => a + e.qty, 0), ManaSim.companionOf(lbE, E([[1, 'Lurrus of the Dream-Den'], [3, 'Force of Will']])).ok], [60, true]);
+  const withL = ManaSim.simulate(lbE, { iters: 600, seed: 1, companion: card('Lurrus of the Dream-Den'), audit: 100 });
+  check('相棒', 'Lurrus を手札に加えて戦場に出す（6ターン目）', withL.play.companion && withL.play.companion.hand[5] > 0.5 && withL.play.companion.bf[5] > 0.4, withL.play.companion && `${withL.play.companion.hand[5].toFixed(2)} / ${withL.play.companion.bf[5].toFixed(2)}`);
+  check('相棒', '監査で相棒が出所不明にならない', !Object.keys((withL.play.audit || {}).counts || {}).length, JSON.stringify((withL.play.audit || {}).counts));
+  eq('相棒', '相棒を渡さなければ行は出ない', ManaSim.simulate(lbE, { iters: 50, seed: 1 }).play.companion, null);
+  const lg = ManaSim.simulate(lbE, { iters: 30, seed: 2, companion: card('Lurrus of the Dream-Den'), log: 30 });
+  check('相棒', 'ゲームログに相棒を手札に加えた行', lg.play.logs.some(l => ManaSim.formatLog(l).join('\n').includes('相棒を手札に加える（{3}） Lurrus of the Dream-Den')));
+  // Lurrus が戦場にいれば、決めに行くターンに使った Black Lotus を墓地からもう一度唱える（能力のない同じ重さの相棒と比べる）
+  const plain = Object.assign({}, card('Lurrus of the Dream-Den'), { name: 'Test Companion Cat', oracle: card('Lurrus of the Dream-Den').oracle.split('\nOnce during')[0] });
+  const sE = [[4, 'Black Lotus'], [4, 'Grapeshot'], [24, 'Volcanic Island'], [4, 'Mox Sapphire'], [24, 'Fireblast']].map(([q, n]) => ({ qty: q, card: card(n), cat: /Land/.test(card(n).typeLine) ? 'land' : 'x' }));
+  const a = ManaSim.simulate(sE, { iters: 800, seed: 3, companion: card('Lurrus of the Dream-Den') }), b = ManaSim.simulate(sE, { iters: 800, seed: 3, companion: plain });
+  check('相棒', 'Lurrus で Black Lotus を唱え直してストームが増える（6ターン目）', a.play.storm[5].avg > b.play.storm[5].avg + 0.3, `${b.play.storm[5].avg.toFixed(2)} → ${a.play.storm[5].avg.toFixed(2)}`);
+}
+
 // ---------- 結果 ----------
 for (const r of results) console.log(r);
 console.log(`\n${pass} passed, ${fail} failed` + (todoFail + todoPass ? `, todo ${todoFail}（通るようになった todo: ${todoPass}）` : ''));

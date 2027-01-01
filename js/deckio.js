@@ -26,7 +26,9 @@
       }
       if (/^\/\//.test(line) || /^#/.test(line)) continue;              // コメント
       if (/^(sideboard|サイドボード)\s*:?$/i.test(line)) { zone = 'side'; continue; }
-      if (/^(deck|main ?deck|メインデッキ|commander|companion)\s*:?$/i.test(line)) { zone = 'main'; continue; }
+      // Arena 形式の相棒（Companion）はサイドボードに入れる（メインの枚数に数えない。相棒かどうかはサイドボードのカードとメインから判定する）
+      if (/^(companion|相棒)\s*:?$/i.test(line)) { zone = 'side'; continue; }
+      if (/^(deck|main ?deck|メインデッキ|commander)\s*:?$/i.test(line)) { zone = 'main'; continue; }
       let z = zone;
       const sb = line.match(/^SB:\s*(.*)$/i);
       if (sb) { z = 'side'; line = sb[1]; }
