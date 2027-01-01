@@ -337,12 +337,12 @@ function simOf(ds, archName) {
   const combos = Combos.detect({ main: rep.cards.map(c => ({ name: c.name, qty: c.qty })) }, lands)
     .filter(x => x.complete).map(x => ({ name: x.combo.name, pieces: x.combo.pieces }));
   LAND_BY_NAME = new Map(rep.cards.filter(c => c.card).flatMap(c => [[String(c.card.name), c.card], [String(c.card.name).split(' // ')[0], c.card]]));
-  const r = ManaSim.simulate(rep.cards.map(c => ({ qty: c.qty, card: c.card, cat: c.cat })), { iters: 800, combos, trace: 6, mulligan: true, side: rep.sideStorm || [], audit: AUDIT ? AUDIT_GAMES : 0 }); // 対戦相手として見る数字なので、キープ基準でマリガンした結果
+  const r = ManaSim.simulate(rep.cards.map(c => ({ qty: c.qty, card: c.card, cat: c.cat })), { iters: 800, combos, trace: 6, mulligan: true, side: rep.sideStorm || [], companion: rep.companion || undefined, audit: AUDIT ? AUDIT_GAMES : 0 }); // 対戦相手として見る数字なので、キープ基準でマリガンした結果
   if (!r) return null;
   if (AUDIT) {
     auditRows.push({ archetype: archName, play: r.play.audit, draw: r.draw.audit });
     // ゲームログは乱数を固定した別の3ゲーム（ベンチマークの数字には影響しない）
-    const lr = ManaSim.simulate(rep.cards.map(c => ({ qty: c.qty, card: c.card, cat: c.cat })), { iters: 3, combos, mulligan: true, side: rep.sideStorm || [], log: 3, seed: 1 });
+    const lr = ManaSim.simulate(rep.cards.map(c => ({ qty: c.qty, card: c.card, cat: c.cat })), { iters: 3, combos, mulligan: true, side: rep.sideStorm || [], companion: rep.companion || undefined, log: 3, seed: 1 });
     auditLogs[archName] = ((lr && lr.play.logs) || []).map(l => ManaSim.formatLog(l));
     // 読み取り表: 代表リストのカードと、6ターン目までに引いた・唱えた率（先手）
     rep.cards.filter(c => c.card).forEach(c => {
@@ -367,6 +367,8 @@ function simOf(ds, archName) {
     // ストームのカードを持つデッキ: 3・4・5ターン目にストームのカードを撃てた率とストームの平均
     ...(s.storm.some(o => o.can > 0) ? { storm: [3, 4, 5].map(t => ({ can: +s.storm[t - 1].can.toFixed(2), avg: s.storm[t - 1].avg == null ? null : +s.storm[t - 1].avg.toFixed(1) })) } : {}),
     ...(s.breachLoop && s.breachLoop.some(v => v > 0) ? { breachLoop: [3, 4, 5].map(t => +s.breachLoop[t - 1].toFixed(2)) } : {}),
+    // 相棒を手札に加えた率・戦場に出した率（3・4・5ターン目）
+    ...(s.companion ? { companion: { name: s.companion.name, hand: r2([3, 4, 5].map(t => s.companion.hand[t - 1])), bf: r2([3, 4, 5].map(t => s.companion.bf[t - 1])) } } : {}),
     // 3・4・5ターン目に色ごとに出せるマナ（その色だけを出すとしたとき。Nykthos は信心の多い色）
     colorMana: [3, 4, 5].map(t => r2o(s.colorMana[t - 1])),
     // カーブどおりに唱えられる率（枚数で重み付け）と、払えなかった内訳
@@ -522,7 +524,12 @@ async function main() {
         combos: Combos.detect({ main }, roles.land).filter(x => x.complete).map(x => x.combo.id),
         avgMV: nonLand ? +(mvSum / nonLand).toFixed(2) : 0, mainCount, cards,
         // サイドボードのストームのカード（Wish で持ってくる勝ち手段。一人回しに渡す）
-        sideStorm: side.map(e => ({ qty: e.qty, card: lookup(e.name) })).filter(e => e.card && (e.card.keywords || []).some(k => /^storm$/i.test(k)))
+        sideStorm: side.map(e => ({ qty: e.qty, card: lookup(e.name) })).filter(e => e.card && (e.card.keywords || []).some(k => /^storm$/i.test(k))),
+        // 相棒（サイドボードの相棒のカードで、メインデッキが条件を満たすもの。大会データに相棒の欄はない）
+        companion: (() => {
+          const co = ManaSim.companionOf(main.map(e => ({ qty: e.qty, card: lookup(e.name) })), side.map(e => ({ qty: e.qty, card: lookup(e.name) })));
+          return co && co.ok !== false ? co.card : null;
+        })()
       });
       events[fmt].add(eventId);
     }

@@ -1138,7 +1138,7 @@
     const rocks = []; // マナを出すパーマネント {amt, colors, sick, used}
     const perms = []; // 起動型のサーチを持つパーマネント（Expedition Map など）
     const tron = deck.tronTypes;
-    const g = { selfTime: [], sacable: [], oppGy: [], storm: [], breach: [], spells: [], oppCast: [], mana: [], idle: [], unused: [], held: [], inHand: [], cast: {}, seen: {}, board: [], combo: [], names: [], lands: [], groups: [], acts: [], colorMana: [], curve: {}, alt: {}, cycled: {}, bargained: {}, bargainOk: [], via: {}, haste: {}, lost: 0, mull };
+    const g = { selfTime: [], sacable: [], oppGy: [], storm: [], breach: [], compHand: [], compBf: [], spells: [], oppCast: [], mana: [], idle: [], unused: [], held: [], inHand: [], cast: {}, seen: {}, board: [], combo: [], names: [], lands: [], groups: [], acts: [], colorMana: [], curve: {}, alt: {}, cycled: {}, bargained: {}, bargainOk: [], via: {}, haste: {}, lost: 0, mull };
     if (doTrace) { g.trace = []; g.castNames = []; }
     // 確認用のゲームログ（deck.logN ゲーム。2026-12-08 合意の「一人回しの精査」C）: ターンごとに引いた・置いた・唱えた・戻した・捨てたカードとマナ・ストーム
     const lg = doLog ? { ctx: null, cur: null } : null;
@@ -1147,6 +1147,10 @@
     // 確認用の監査（deck.auditN）: カードの出入り・マナ・土地プレイなど、起きてはいけないことを記録する（数字には影響しない）
     // 同じカードの複数枚は同じオブジェクトなので、カード名ごとの枚数で追う
     const au = doAudit ? { issues: [], left: new Map(), castNow: [], lands: 0, allowed: 1, over7: 0, prev: null, qty: deck.cards.reduce((m, c) => m.set(c.name, (m.get(c.name) || 0) + 1), new Map()) } : null;
+    // 相棒（2027-01-01）: 'side'（ゲームの外）→ 'hand'（{3} で手札に加えた）。戦場に出たかは board.creatures の名前で見る
+    let compZone = deck.companion ? 'side' : null;
+    if (au && deck.companion) au.qty.set(deck.companion.name, 1);
+    const compOnBf = () => !!deck.companion && board.creatures.some(x => x.name === deck.companion.name.split(' // ')[0]);
     const flag = (kind, msg) => { if (au) au.issues.push({ t: turn, kind, msg, cast: au.castNow.slice() }); };
     // 手札から1枚取り除く。手札にないカードを取り除こうとしたら記録する（今までどおり末尾のカードが消える: splice(-1, 1)）
     const fromHand = (c, why) => {
@@ -2134,14 +2138,16 @@
         if (d.discard) discardN(d.discard);
         // めくってプレイする: 期限つきで手札に加える（期限までに使わなければ消える）
         if (d.impulse) for (let i = 0; i < d.impulse.n && lib.length; i++) { const x = lib.shift(); impulse.set(x, turn + (d.impulse.next ? 1 : 0)); hand.push(x); }
-        // 監査: 手札の増減がカードの文から計算した数と合うか（引く − 戻す − 捨てる ＋ めくる。上を見て手札に入れるのは 0〜1 枚。ライブラリーが尽きたら少なくてよい）
+        // 監査: 手札の増減がカードの文から計算した数と合うか（引く − 戻す − 捨てる ＋ めくる。上を見て手札に入れるのは 0〜digTake 枚。ライブラリーが尽きたら少なくてよい）
         if (au) {
           const got = Math.min(d.draw, l0) + (d.impulse ? Math.min(d.impulse.n, Math.max(0, l0 - d.draw)) : 0);
           const want = got - (d.putBack ? Math.min(d.putBack.n, h0 + got) : 0) - (d.discard ? Math.min(d.discard, h0 + got) : 0);
           const diff = hand.length - h0;
           // Quantum Riddler があれば、手札1枚以下で引くたびに枚数が増える（2026-12-08: 監査の誤検出）
           const okRiddler = riddlers && diff > want && diff <= want + riddlers * 3;
-          if (diff !== want && !(d.dig && diff === want + 1) && !okRiddler) flag('handDelta', `${c.name}: 手札が ${diff >= 0 ? '+' : ''}${diff} 枚（文からは ${want >= 0 ? '+' : ''}${want}${d.dig ? '〜+' + (want + 1) : ''}）`);
+          // 上を見て手札に入れる枚数は 0〜digTake 枚（Stock Up は2枚、Flow State は条件つきで2枚。#112 から）
+          const tk = d.dig ? (d.digTake2 ? 2 : (d.digTake || 1)) : 0;
+          if (!(diff >= want && diff <= want + tk) && !okRiddler) flag('handDelta', `${c.name}: 手札が ${diff >= 0 ? '+' : ''}${diff} 枚（文からは ${want >= 0 ? '+' : ''}${want}${d.dig ? '〜+' + (want + tk) : ''}）`);
         }
         return true;
       };
@@ -2149,9 +2155,10 @@
       const cheapDigs = digs.filter(c => costN(c) <= 2);
       if (!reserve && !landsInHand() && landDrop && cheapDigs.length) return castDig(cheapDigs[0]);
       // 5. 主力 → それ以外（妨害は構えるので唱えない）。重いものから唱えてマナを使い切る
+      // 相棒は、ほかの呪文・キャントリップを終えてマナが余ったときだけ唱える（2027-01-01）
       // 普通に払えなければ代替コスト（想起・疾駆・威迫・「rather than pay」など）を使う
       // 待機は、普通にも代替コストでも唱えられないときに、待機コストを払えれば待機する（唱えられるターンに唱える）
-      const spells = hand.filter(c => !c.land && !c.stormRole && !c.stormHold && !c.disrupt && !(c.needOwnCreature && !board.creatures.length) && !(c.wheel && hand.length - 1 > 2) && !c.endTurn && !c.rock && !c.search && !c.dig && !c.pact && !c.gsz && !c.digPerm && !c.scapeshift && !(c.fast && c.fast.hand) && (canHard(c) || altOpt(c) || (suspOk(c) && canPay(c.susp.cost))));
+      const spells = hand.filter(c => !c.land && !c.stormRole && !c.stormHold && !c.disrupt && !(c.needOwnCreature && !board.creatures.length) && !(c.wheel && hand.length - 1 > 2) && !c.endTurn && !c.rock && !c.search && !c.dig && !c.pact && !c.gsz && !c.digPerm && !c.scapeshift && !(c.fast && c.fast.hand) && (c !== deck.companion || lateCantrips) && (canHard(c) || altOpt(c) || (suspOk(c) && canPay(c.susp.cost))));
       if (spells.length && !reserve) {
         spells.sort((a, b) => (b.key - a.key) || (b.cmc - a.cmc));
         const c = spells[0];
@@ -2181,6 +2188,13 @@
       }
       // 6. 余ったマナで占術・キャントリップ
       if (lateCantrips && digs.length) return castDig(digs.slice().sort((a, b) => costN(b) - costN(a))[0]);
+      // 6z. 相棒（2027-01-01）: 決めに行かないターンにマナが3つ余ったら、{3} で相棒を手札に加える（ソーサリーのタイミング、1ゲームに1回）。
+      // そのあとは手札のカードとして普通に唱える
+      if (lateCantrips && compZone === 'side' && canPay(GENERIC(3))) {
+        pay(GENERIC(3)); compZone = 'hand'; hand.push(deck.companion);
+        if (lg && lg.cur) lg.cur.draws.push({ by: '相棒', names: [deck.companion.name] });
+        return true;
+      }
       // 6a. フラッシュバック: 手札の呪文・キャントリップ・土地をぜんぶ終えてマナが余ったら、墓地のインスタント・ソーサリーを唱える（そのあと追放）。
       // フラッシュバックは基本的にコストパフォーマンスが悪いので、ほかに動きがないときだけ。妨害は構えるので唱えない
       if (lateCantrips && !landDrop || lateCantrips && !landsInHand()) {
@@ -2225,6 +2239,7 @@
       const inc = (m, c, k) => { if (!c) return; const n = (c.mdfcOf || c).name; m.set(n, (m.get(n) || 0) + 1); if (!where2.has(n)) where2.set(n, new Set()); where2.get(n).add(k); };
       hand.forEach(c => inc(H, c, '手札')); lib.forEach(c => inc(Lb, c, 'ライブラリー'));
       bf.forEach(l => inc(O, l.card, '戦場の土地')); suspended.forEach(x => inc(O, x.c, '待機')); dashBack.forEach(c => inc(O, c, '疾駆')); gyList.forEach(c => inc(O, c, '墓地'));
+      if (compZone === 'side') inc(O, deck.companion, '相棒');
       const get = (m, n) => m.get(n) || 0;
       for (const [n, ks] of where2) {
         const q = au.qty.get(n);
@@ -2312,6 +2327,12 @@
         }
       };
       burn(h.filter(isFuel), c => used.push(c));
+      // Lurrus of the Dream-Den が戦場にいれば、使った Black Lotus などのマナ総量2以下のパーマネントを墓地からもう一度唱える（1ターンに1回）
+      if (deck.companion && deck.companion.lurrus && compOnBf()) {
+        const x = used.filter(c => PERM_RE.test(frontType(c.card)) && c.cmc <= 2 && isFuel(c)).sort((a, b) => ((b.fast && b.fast.hand && b.fast.hand.amt) || 0) - ((a.fast && a.fast.hand && a.fast.hand.amt) || 0))[0];
+        const r = x && fuel(x, st.R);
+        if (r) { st.R = r.R; st.n += r.n; }
+      }
       // 手札に残っている Mox Opal（金属術が成立せず出さなかったもの）: 唱えてストーム1つ。
       // このターンの Petal・LED が戦場にあるうちにタップすれば、アーティファクト3つ以上でマナが出る（伝説なので戦場にない1枚だけ）
       const metalCast = () => {
@@ -2711,6 +2732,7 @@
       // ストーム: このターンに決めに行ったら、ストームのカードを撃てるか・ストームはいくつか（見積もりだけで、実際には使わない）
       // 土地を置いた直後と、ほかの呪文を唱えたあとの、よいほう
       { const post = deck.stormDeck ? goOff() : null; g.storm.push(post == null ? stormPre : stormPre == null ? post : Math.max(stormPre, post)); g.breach.push(breachPre || breachLoop); }
+      if (deck.companion) { g.compHand.push(compZone === 'hand'); g.compBf.push(compOnBf()); }
       g.spells.push(spellsNow);
       g.bargainOk.push(bargainAvail(null));
       // 終了ステップの発見（Chimil）
@@ -2855,6 +2877,7 @@
     const spellsAgg = Array(turns).fill(0), spellsGe = Array.from({ length: turns }, () => Object.fromEntries(SK.map(k => [k, 0])));
     const stormAgg = Array.from({ length: turns }, () => Object.assign({ can: 0, sum: 0 }, Object.fromEntries(SK.map(k => [k, 0]))));
     const breachAgg = Array(turns).fill(0); // Breach のループが成立したゲーム数
+    const compHandAgg = Array(turns).fill(0), compBfAgg = Array(turns).fill(0); // 相棒を手札に加えた・戦場に出したゲーム数
     // 最初の手札の Gaea's Will（なし・ライブラリーにも残る・全部手札）で分けたストーム
     const GW_KEYS = ['none', 'some', 'all'];
     const stormGW = Object.fromEntries(GW_KEYS.map(k => [k, { games: 0, agg: Array.from({ length: turns }, () => Object.assign({ can: 0, sum: 0 }, Object.fromEntries(SK.map(k => [k, 0])))) }]));
@@ -2900,6 +2923,8 @@
       r.spells.forEach((n, t) => { spellsAgg[t] += n; SK.forEach(k => { if (n >= k) spellsGe[t][k]++; }); });
       r.storm.forEach((v, t) => { if (v == null) return; const o = stormAgg[t]; o.can++; o.sum += v; SK.forEach(k => { if (v >= k) o[k]++; }); });
       (r.breach || []).forEach((v, t) => { if (v) breachAgg[t]++; });
+      r.compHand.forEach((v, t) => { if (v) compHandAgg[t]++; });
+      r.compBf.forEach((v, t) => { if (v) compBfAgg[t]++; });
       if (deck.gwNames && deck.gwNames.length) {
         const side = stormGW[r.gwHand];
         side.games++;
@@ -2973,6 +2998,8 @@
       storm: stormAgg.map(o => Object.assign({ can: o.can / iters, avg: o.can ? o.sum / o.can : null }, Object.fromEntries(SK.map(k => [k, o[k] / iters])))),
       // Underworld Breach のループ（Brain Freeze＋Black Lotus など）が成立した率（Breach 入りのストームのデッキだけ）
       breachLoop: deck.hasBreach ? breachAgg.map(n => n / iters) : null,
+      // 相棒: そのターンの終わりまでに手札に加えていた率（hand）と、戦場にいた率（bf）
+      companion: deck.companion ? { name: deck.companion.name, hand: compHandAgg.map(n => n / iters), bf: compBfAgg.map(n => n / iters) } : null,
       // 最初の手札の Gaea's Will で分けたストーム（率はそれぞれのゲームの数に対して）。groups の key: none なし・some 素引きしたがライブラリーにも残る・all 全部素引き（探せない）。
       // some は2枚以上入れているときだけ。share: 全体のうちそのゲームの割合、games: ゲーム数
       stormGW: deck.gwNames && deck.gwNames.length ? {
@@ -3041,6 +3068,35 @@
    *   play/draw.held          = 妨害を構えられた確率
    *   play/draw.inHand        = ターン終了時に妨害を手札に持っていた確率
    */
+  const PERM_RE = /\b(Artifact|Creature|Enchantment|Planeswalker|Battle)\b/;
+  // 相棒（2027-01-01）: サイドボードの相棒のカードのうち、メインデッキ（開始時のデッキ）が相棒の条件を満たしているもの。
+  // 戻り値 { card, name, ok, why }。ok: true 満たす・false 満たさない・null 条件を読めない。相棒のカードがなければ null
+  const COMP_TYPES = ['Artifact', 'Creature', 'Enchantment', 'Instant', 'Sorcery', 'Planeswalker', 'Battle', 'Kindred', 'Tribal'];
+  const ACT_KW = /^(Equip|Cycling|\w+cycling|Ninjutsu|Crew|Reconfigure|Level up|Outlast|Scavenge|Unearth|Embalm|Eternalize|Transmute|Channel|Fortify|Boast|Forecast|Transfigure|Craft)$/i;
+  function companionOf(main, side) {
+    const cands = (side || []).filter(e => e.card && e.qty > 0 && /(^|\n)Companion —/.test(norm(e.card.oracle)));
+    if (!cands.length) return null;
+    const ms = (main || []).filter(e => e.card && e.qty > 0), cs = ms.map(e => e.card);
+    const nonland = cs.filter(c => !isLandCard(c));
+    const mv = c => Math.round(c.cmc || 0);
+    const check = card => {
+      const t = (norm(card.oracle).match(/Companion — ([^\n(]*)/) || [])[1] || '';
+      let m;
+      if (/Each permanent card in your starting deck has mana value 2 or less/i.test(t)) return cs.filter(c => PERM_RE.test(frontType(c)) || isLandCard(c)).every(c => mv(c) <= 2) ? null : 'マナ総量3以上のパーマネント・カードがある';
+      if (/No card in your starting deck has more than one of the same mana symbol/i.test(t)) return cs.every(c => { const sy = String(c.manaCost || '').split('//')[0].match(/\{[^}]+\}/g) || []; return new Set(sy).size === sy.length; }) ? null : '同じマナ・シンボルが2つ以上あるカードがある';
+      if (/Each permanent card in your starting deck has an activated ability/i.test(t)) return cs.filter(c => PERM_RE.test(frontType(c)) || isLandCard(c)).every(c => /(^|\n)[^"\n]*(\{[^}]+\}|Sacrifice|Pay|Discard|Exile|Remove|Tap)[^"\n:]*:/.test(norm(c.oracle)) || (c.keywords || []).some(k => ACT_KW.test(k))) ? null : '起動型能力のないパーマネント・カードがある';
+      if ((m = t.match(/Each creature card in your starting deck is an? (.+?) card/i))) { const ts = m[1].split(/,\s*(?:or\s+)?|\s+or\s+/).map(x => x.trim()).filter(Boolean); return cs.filter(c => /\bCreature\b/.test(frontType(c))).every(c => ts.some(x => new RegExp(`\\b${x}\\b`).test(frontType(c)))) ? null : `${ts.join('・')}でないクリーチャー・カードがある`; }
+      if (/at least twenty cards more than the minimum deck size/i.test(t)) return ms.reduce((a, e) => a + e.qty, 0) >= 80 ? null : 'メインデッキが80枚未満';
+      if (/Each nonland card in your starting deck has a different name/i.test(t)) return ms.filter(e => !isLandCard(e.card)).every(e => e.qty === 1) ? null : '2枚以上入っている土地でないカードがある';
+      if (/only cards with odd mana values and land cards/i.test(t)) return nonland.every(c => mv(c) % 2 === 1) ? null : 'マナ総量が偶数の土地でないカードがある';
+      if (/Each nonland card in your starting deck shares a card type/i.test(t)) return COMP_TYPES.some(x => nonland.every(c => new RegExp(`\\b${x}\\b`).test(frontType(c)))) ? null : '土地でないカードに共通のカード・タイプがない';
+      if (/only cards with mana value 3 or greater and land cards/i.test(t)) return nonland.every(c => mv(c) >= 3) ? null : 'マナ総量2以下の土地でないカードがある';
+      if (/only cards with even mana values/i.test(t)) return cs.every(c => mv(c) % 2 === 0) ? null : 'マナ総量が奇数のカードがある';
+      return undefined; // 読めない条件
+    };
+    const res = cands.map(e => { const why = check(e.card); return { card: e.card, name: e.card.name, ok: why === undefined ? null : !why, why: why || null }; });
+    return res.find(x => x.ok === true) || res.find(x => x.ok === null) || res[0];
+  }
   function simulate(entries, opts = {}) {
     const turns = opts.turns || 6, iters = opts.iters || 2000;
     const keyNames = (opts.keys || []).slice();
@@ -3071,6 +3127,9 @@
     deck.sideTutors = deck.cards.some(c => c.wish === 'pick2') ? sidePrep.filter(x => x.tutorCast) : [];
     deck.pick2Ok = new Set([...deck.sideShots, ...deck.sideTutors].map(x => x.name)).size >= 2;
     deck.wishOk = wishOk;
+    // 相棒（opts.companion: カード）。手札に加えたあとは普通のカードとして扱う。Lurrus は墓地のマナ総量2以下のパーマネントを唱え直す
+    deck.companion = opts.companion ? prepare([{ qty: 1, card: opts.companion, cat: 'x' }], []).cards[0] : null;
+    if (deck.companion) deck.companion.lurrus = /Once during each of your turns, you may cast a permanent spell with mana value 2 or less from your graveyard/i.test(norm(opts.companion.oracle));
     deck.stormDeck = deck.cards.some(c => STORM_SHOT.includes(c.stormRole)) || deck.sideShots.length > 0;
     deck.cards.forEach(c => { c.stormHold = deck.stormDeck && !c.land && !!((c.fast && c.fast.hand) || c.tutorCast || c.tutorHand || (c.recast && !c.noCost) || c.manaNeutral || c.tide || c.untapLands || c.jeska || c.adNaus || c.wheel || c.breach || c.tutorFind || c.gifts || (c.wish && (c.wish === 'pick2' ? deck.pick2Ok : deck.sideShots.length))); });
     deck.hasBreach = deck.stormDeck && deck.cards.some(c => c.breach);
@@ -3143,7 +3202,7 @@
     lines.push(`${log.mull ? `マリガン ${log.mull} 回、` : ''}初手: ${log.hand.join(', ')}`);
     for (const t of log.turns) {
       const parts = [];
-      t.draws.forEach(d => parts.push(`${d.by === 'ドロー' || !d.by ? '引く' : d.by === '誘発' || d.by === 'サイクリング' ? d.by + 'で引く' : d.by + ' で引く'} ${d.names.join(', ')}`));
+      t.draws.forEach(d => parts.push(d.by === '相棒' ? `相棒を手札に加える（{3}） ${d.names.join(', ')}` : `${d.by === 'ドロー' || !d.by ? '引く' : d.by === '誘発' || d.by === 'サイクリング' ? d.by + 'で引く' : d.by + ' で引く'} ${d.names.join(', ')}`));
       if (t.lands.length) parts.push(`土地 ${t.lands.join(', ')}`);
       if (t.cast.length) parts.push(`唱える ${t.cast.join(' → ')}`);
       const outs = {};
@@ -3238,7 +3297,7 @@
     return out;
   }
 
-  const api = { _test: { prepare: (...a) => prepare(...a), keepable: (...a) => keepable(...a) }, simulate, readTable, formatLog, landProfile, landTargetOf, ldOf, searchSpec, digSpec, rockSpec, costOf, actionKinds, selfRemovalOf, altCostsOf, selfReduceOf, cyclingOf, keepRates };
+  const api = { _test: { prepare: (...a) => prepare(...a), keepable: (...a) => keepable(...a) }, simulate, companionOf, readTable, formatLog, landProfile, landTargetOf, ldOf, searchSpec, digSpec, rockSpec, costOf, actionKinds, selfRemovalOf, altCostsOf, selfReduceOf, cyclingOf, keepRates };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else global.ManaSim = api;
 })(typeof window !== 'undefined' ? window : globalThis);

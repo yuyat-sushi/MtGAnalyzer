@@ -271,7 +271,11 @@
     const sideN = state.side.reduce((s, e) => s + e.qty, 0);
     $('#mainCount').textContent = mainN;
     $('#tabCount').textContent = mainN;
-    $('#sideCount').textContent = 'SB ' + sideN;
+    // 相棒（サイドボードの相棒のカードのうち、メインデッキが条件を満たすもの）
+    const comp = companionInfo();
+    $('#sideCount').textContent = 'SB ' + sideN + (comp ? ` · 相棒 ${comp.name}${comp.ok === false ? '（条件を満たしていない）' : ''}` : '');
+    $('#sideCount').title = comp ? (comp.ok === false ? `相棒の条件を満たしていません: ${comp.why}` : comp.ok === null ? '相棒の条件は読めなかったので、相棒として扱います' : '相棒の条件を満たしています') : '';
+    $('#sideCount').classList.toggle('comp-warn', !!(comp && comp.ok === false));
 
     renderLegality();
     renderList($('#deckList'), state.main, 'main', true);
@@ -296,6 +300,12 @@
       if (l === 'banned' || l === 'not_legal' || (l === 'restricted' && qty > 1)) out.push({ card, status: l });
     }
     return out;
+  }
+  // 相棒の判定（ManaSim.companionOf）。サイドボードに相棒のカードがなければ null
+  function companionInfo() {
+    const main = state.main.filter(e => e.card).map(e => ({ qty: e.qty, card: e.card }));
+    const side = state.side.filter(e => e.card).map(e => ({ qty: e.qty, card: e.card }));
+    return ManaSim.companionOf ? ManaSim.companionOf(main, side) : null;
   }
   function renderLegality() {
     const box = $('#legalWarn');
@@ -610,7 +620,7 @@
     const combos = window.Combos ? Combos.detect({ main: state.main }, lands).filter(x => x.complete).map(x => ({ name: x.combo.name, pieces: x.combo.pieces })) : [];
     const opSig = (() => { const o = metaOppSpells(); return o ? o.play.join(',') : '-'; })();
     const sideSig = state.side.filter(e => e.card).map(e => `${e.qty}:${e.card.name}`).sort().join('|');
-    const sig = list.map(e => `${e.qty}:${e.card.name}:${catOf(e)}`).sort().join('|') + '#' + sideSig + '#' + combos.map(c => c.name).join('|') + '#' + opSig + '#v24';
+    const sig = list.map(e => `${e.qty}:${e.card.name}:${catOf(e)}`).sort().join('|') + '#' + sideSig + '#' + combos.map(c => c.name).join('|') + '#' + opSig + '#v25';
     if (simCache.sig !== sig) {
       simCache = { sig, result: null, pending: true };
       box.innerHTML = list.length ? '<p class="hint">一人回し中…</p>' : '';
@@ -628,9 +638,12 @@
           const oppSpells = metaOppSpells();
           // サイドボード: Wish で持ってくるストームの勝ち手段を見る
           const side = state.side.filter(e => e.card).map(e => ({ qty: e.qty, card: e.card }));
-          r = ManaSim.simulate(ents, { combos, groups, oppSpells, side });
-          simCache.ents = ents; simCache.simOpts = { combos, oppSpells, side };
-          if (r) { r.oneMull = ManaSim.simulate(ents, { combos, iters: 600, forceMull: 1, side }); r.keep = ManaSim.keepRates(ents); }
+          // 相棒: 条件を満たさないものは使わない
+          const ci = companionInfo();
+          const companion = ci && ci.ok !== false ? ci.card : undefined;
+          r = ManaSim.simulate(ents, { combos, groups, oppSpells, side, companion });
+          simCache.ents = ents; simCache.simOpts = { combos, oppSpells, side, companion };
+          if (r) { r.oneMull = ManaSim.simulate(ents, { combos, iters: 600, forceMull: 1, side, companion }); r.keep = ManaSim.keepRates(ents); }
         } catch (err) { console.error(err); }
         if (r) r.comboNames = combos.map(c => c.name);
         simCache = { sig, result: r, pending: false, ents: simCache.ents, simOpts: simCache.simOpts };
@@ -781,6 +794,7 @@
       ${r.hasStorm ? row('ストームを撃てた率', t => pctTxt(r.play.storm[t].can)) + row('撃てたときのストーム', t => r.play.storm[t].avg == null ? '-' : r.play.storm[t].avg.toFixed(1)) +
         [4, 6, 8, 10].map(k => row(`ストーム${k}以上`, t => pctTxt(r.play.storm[t][k]))).join('') : ''}
       ${r.hasStorm && r.play.breachLoop ? row('Breach のループが成立', t => pctTxt(r.play.breachLoop[t])) : ''}
+      ${r.play.companion ? row(`相棒（${esc(r.play.companion.name.split(',')[0].split(' of ')[0])}）を手札に加えた`, t => pctTxt(r.play.companion.hand[t])) + row('相棒を出せた', t => pctTxt(r.play.companion.bf[t])) : ''}
       ${r.hasDisrupt ? row('妨害を手札に持つ', t => pctTxt(r.play.inHand[t])) : ''}
       ${r.hasDisrupt ? row('妨害を構えられた', t => pctTxt(r.play.held[t])) : ''}
       </table></div>`;
@@ -1242,6 +1256,7 @@
         ${m.sim.play.spells ? brow('唱えた呪文（回）', (s, i) => m.sim[s].spells[i + 2] || 0) : ''}
         ${m.sim.play.storm ? brow('ストームを撃てた率', (s, i) => m.sim[s].storm[i].can, pct) : ''}
         ${m.sim.play.breachLoop ? brow('Breach のループが成立', (s, i) => m.sim[s].breachLoop[i], pct) : ''}
+        ${m.sim.play.companion ? brow(`相棒（${esc(m.sim.play.companion.name.split(',')[0].split(' of ')[0])}）を出せた`, (s, i) => m.sim[s].companion.bf[i], pct) : ''}
         ${m.sim.hasDisrupt ? brow('妨害を構える', (s, i) => m.sim[s].held[i], pct) : ''}
         ${m.sim.gyEngine ? `<tr><td colspan="4" class="muted">墓地を使い切るデッキ（Bazaar of Baghdad・発掘）なので、この表は参考になりません（一人回しで扱っていない）</td></tr>` : ''}
         ${m.sim.combos && m.sim.combos.length ? brow('コンボがそろう', (s, i) => m.sim[s].combo[i], pct) : ''}
